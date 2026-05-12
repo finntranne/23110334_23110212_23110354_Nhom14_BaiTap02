@@ -35,7 +35,7 @@ class UserRepository {
    * Cập nhật mật khẩu
    */
   async updatePassword(userId, newPassword) {
-    const query = 'UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?';
+    const query = 'UPDATE users SET password = ?, updatedAt = NOW() WHERE id = ?';
     const [result] = await pool.query(query, [newPassword, userId]);
     return result.affectedRows > 0;
   }
@@ -78,9 +78,9 @@ class UserRepository {
   async saveOTP(userId, otp) {
     const expiresAt = new Date(Date.now() + parseInt(process.env.OTP_EXPIRE) * 60000);
     const query = `
-      INSERT INTO password_reset_tokens (user_id, token, expires_at, created_at)
-      VALUES (?, ?, ?, NOW())
-      ON DUPLICATE KEY UPDATE token = ?, expires_at = ?
+      INSERT INTO otps (userId, code, type, expiresAt, isUsed, createdAt)
+      VALUES (?, ?, 'forgot_password', ?, 0, NOW())
+      ON DUPLICATE KEY UPDATE code = ?, expiresAt = ?
     `;
     await pool.query(query, [userId, otp, expiresAt, otp, expiresAt]);
   }
@@ -90,8 +90,8 @@ class UserRepository {
    */
   async verifyOTP(userId, otp) {
     const query = `
-      SELECT * FROM password_reset_tokens 
-      WHERE user_id = ? AND token = ? AND expires_at > NOW()
+      SELECT * FROM otps 
+      WHERE userId = ? AND code = ? AND expiresAt > NOW() AND type = 'forgot_password'
     `;
     const [rows] = await pool.query(query, [userId, otp]);
     return rows[0];
@@ -101,7 +101,7 @@ class UserRepository {
    * Xóa OTP đã sử dụng
    */
   async deleteOTP(userId) {
-    const query = 'DELETE FROM password_reset_tokens WHERE user_id = ?';
+    const query = 'DELETE FROM otps WHERE userId = ? AND type = "forgot_password"';
     await pool.query(query, [userId]);
   }
 }

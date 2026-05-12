@@ -49,19 +49,19 @@ const validatePasswordStrength = (password) => {
   }
 
   if (!/[A-Z]/.test(password)) {
-    errors.push('Mật khẩu phải chứa ít nhất một chữ hoa');
+    errors.push('Mật khẩu phải chứa ít nhất 1 chữ hoa');
   }
 
   if (!/[a-z]/.test(password)) {
-    errors.push('Mật khẩu phải chứa ít nhất một chữ thường');
+    errors.push('Mật khẩu phải chứa ít nhất 1 chữ thường');
   }
 
   if (!/[0-9]/.test(password)) {
-    errors.push('Mật khẩu phải chứa ít nhất một chữ số');
+    errors.push('Mật khẩu phải chứa ít nhất 1 chữ số');
   }
 
   if (!/[!@#$%^&*]/.test(password)) {
-    errors.push('Mật khẩu phải chứa ít nhất một ký tự đặc biệt (!@#$%^&*)');
+    errors.push('Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*)');
   }
 
   return {
