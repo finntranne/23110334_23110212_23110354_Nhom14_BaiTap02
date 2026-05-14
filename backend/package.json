@@ -11,6 +11,8 @@
     "start": "nodemon --exec babel-node src/server.js"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.11.2",
+    "axios": "^1.16.1",
     "bcryptjs": "^3.0.3",
     "body-parser": "^2.2.2",
     "cors": "^2.8.6",
@@ -22,13 +24,19 @@
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.22.3",
     "nodemailer": "^8.0.7",
+    "react-redux": "^9.2.0",
+    "react-router-dom": "^7.15.0",
     "sequelize": "^6.37.8"
   },
   "devDependencies": {
+    "@babel/cli": "^7.28.6",
     "@babel/core": "^7.29.0",
     "@babel/node": "^7.29.0",
     "@babel/preset-env": "^7.29.5",
+    "autoprefixer": "^10.5.0",
     "nodemon": "^3.1.14",
-    "sequelize-cli": "^6.6.5"
+    "postcss": "^8.5.14",
+    "sequelize-cli": "^6.6.5",
+    "tailwindcss": "^4.3.0"
   }
 }
