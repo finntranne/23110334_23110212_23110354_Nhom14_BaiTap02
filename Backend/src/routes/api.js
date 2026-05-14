@@ -18,7 +18,7 @@ const initApiRoute = (app) => {
 
   router.post("/verify-otp", authController.verifyOTPController);
 
-  return app.use("/api/auth", router);
+  return app.use("/v1/api", router);
 };
 
 export default initApiRoute;
