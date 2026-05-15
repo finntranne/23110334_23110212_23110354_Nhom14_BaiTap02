@@ -14,35 +14,28 @@ export const login = createAsyncThunk(
   "auth/login",
   async ({ email, password }, { rejectWithValue }) => {
     try {
-      const data = await authAPI.login(
+      const response = await authAPI.login(
         email,
         password
       );
 
       const {
         token,
-        refreshToken,
         user,
-      } = data.data;
+        redirectUrl,
+      } = response.data;
 
       localStorage.setItem("token", token);
 
-      if (refreshToken) {
-        localStorage.setItem(
-          "refreshToken",
-          refreshToken
-        );
-      }
-
       return {
         token,
-        refreshToken,
         user,
+        redirectUrl,
       };
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message ||
-          "Đăng nhập thất bại"
+        "Đăng nhập thất bại"
       );
     }
   }
@@ -226,9 +219,6 @@ const authSlice = createSlice({
 
           state.token =
             action.payload.token;
-
-          state.refreshToken =
-            action.payload.refreshToken;
 
           state.isAuthenticated = true;
 

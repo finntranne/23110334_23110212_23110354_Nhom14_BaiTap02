@@ -3,40 +3,45 @@ const router = express.Router();
 
 const authController = require("../controllers/authController");
 
-const authenticate = require("../middlewares/authMiddleware");
+const {
+  authenticate,
+} = require("../middlewares/authMiddleware");
 
 const authorize = require("../middlewares/roleMiddleware");
 
 const validate = require("../middlewares/validationMiddleware");
 
 const {
-    loginValidation
-} = require("../validations/authValidation");
+  loginValidation,
+} = require("../validators/authValidator");
 
 const {
-    loginLimiter
+  loginLimiter,
 } = require("../middlewares/rateLimitMiddleware");
 
+// LOGIN
 router.post(
-    "/login",
-    loginLimiter,
-    loginValidation,
-    validate,
-    authController.login
+  "/login",
+  loginLimiter,
+  ...loginValidation,
+  validate,
+  authController.login
 );
 
+// USER
 router.get(
-    "/user/profile",
-    authenticate,
-    authorize("user"),
-    authController.userProfile
+  "/user/profile",
+  authenticate,
+  authorize("user"),
+  authController.userProfile
 );
 
+// ADMIN
 router.get(
-    "/admin/profile",
-    authenticate,
-    authorize("admin"),
-    authController.adminProfile
+  "/admin/profile",
+  authenticate,
+  authorize("admin"),
+  authController.adminProfile
 );
 
 module.exports = router;

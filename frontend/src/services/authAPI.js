@@ -1,51 +1,59 @@
-import api from './api';
+import api from "./api";
 
-// Forgot Password APIs
 export const authAPI = {
-  /**
-   * Gửi OTP để reset mật khẩu
-   */
-  sendPasswordResetOTP: (email) => {
-    return api.post('/auth/forgot-password', { email });
-  },
-
-  /**
-   * Xác minh OTP
-   */
-  verifyPasswordResetOTP: (userId, otp) => {
-    return api.post('/auth/verify-otp', { userId, otp });
-  },
-
-  /**
-   * Reset mật khẩu với OTP
-   */
-  resetPasswordWithOTP: (userId, otp, newPassword, confirmPassword) => {
-    return api.post('/auth/reset-password', {
-      userId,
-      otp,
-      newPassword,
-      confirmPassword
+  // LOGIN
+  login: (email, password) => {
+    return api.post("/login", {
+      email,
+      password,
     });
   },
 
-  /**
-   * Đăng nhập
-   */
-  login: (email, password) => {
-    return api.post('/auth/login', { email, password });
-  },
-
-  /**
-   * Đăng ký
-   */
-  register: (email, password, confirmPassword, fullName) => {
-    return api.post('/auth/register', {
+  // REGISTER
+  register: (
+    email,
+    password,
+    confirmPassword,
+    fullName
+  ) => {
+    return api.post("/register", {
       email,
       password,
       confirmPassword,
-      fullName
+      fullName,
     });
-  }
+  },
+
+  // FORGOT PASSWORD
+  sendPasswordResetOTP: (email) => {
+    return api.post("/forgot-password", {
+      email,
+    });
+  },
+
+  verifyPasswordResetOTP: (
+    userId,
+    otp
+  ) => {
+    return api.post("/verify-otp", {
+      userId,
+      otp,
+    });
+  },
+
+  resetPasswordWithOTP: (
+    userId,
+    otp,
+    newPassword,
+    confirmPassword
+  ) => {
+    return api.post("/reset-password", {
+      userId,
+      otp,
+      newPassword,
+      confirmPassword,
+    });
+  },
 };
 
 export default authAPI;
