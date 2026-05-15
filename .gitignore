@@ -1,38 +1,68 @@
-# Dependencies
+# ==========================================
+# 1. THƯ VIỆN & PHỤ THUỘC
+# ==========================================
 node_modules/
-npm-debug.log
 package-lock.json
 yarn.lock
 
-# Environment
+# ==========================================
+# 2. FILE MÔI TRƯỜNG & BẢO MẬT
+# ==========================================
 .env
+.env.*
+*.local
 .env.local
 .env.*.local
+frontend/.env
+backend/.env
 
-# IDE
+# ==========================================
+# 3. BUILD FILES
+# ==========================================
+dist/
+build/
+frontend/dist/
+frontend/dist-ssr/
+frontend/build/
+
+# ==========================================
+# 4. LOGS
+# ==========================================
+logs/
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ==========================================
+# 5. TEMP FILES
+# ==========================================
+tmp/
+temp/
+
+# ==========================================
+# 6. IDE / EDITOR
+# ==========================================
 .vscode/
 .idea/
 *.swp
 *.swo
+*.sw?
 *~
-.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
 
-# OS
+# ==========================================
+# 7. OS FILES
+# ==========================================
+.DS_Store
 Thumbs.db
-.DS_Store
 
-# Logs
-logs/
-*.log
-
-# Temporary
-tmp/
-temp/
-
-# Build
-dist/
-build/
-
-# Database
+# ==========================================
+# 8. DATABASE / BACKUP
+# ==========================================
 *.sql~
 *.bak

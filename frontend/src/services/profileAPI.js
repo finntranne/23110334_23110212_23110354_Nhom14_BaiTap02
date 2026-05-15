@@ -1,48 +1,69 @@
-import api from './api';
+import api from "./api";
 
-// Profile APIs
 export const profileAPI = {
-  /**
-   * Lấy thông tin profile
-   */
-  getProfile: () => {
-    return api.get('/profile');
+  // Get profile
+  getProfile: async () => {
+    const response = await api.get("/profile");
+
+    return response.data;
   },
 
-  /**
-   * Cập nhật toàn bộ profile
-   */
-  updateProfile: (data) => {
-    return api.put('/profile', data);
+  // Update full profile
+  updateProfile: async (data) => {
+    const response = await api.put("/profile", data);
+
+    return response.data;
   },
 
-  /**
-   * Cập nhật tên
-   */
-  updateName: (fullName) => {
-    return api.patch('/profile/name', { full_name: fullName });
+  // Update name
+  updateName: async (fullName) => {
+    const response = await api.patch(
+      "/profile/name",
+      {
+        full_name: fullName,
+      }
+    );
+
+    return response.data;
   },
 
-  /**
-   * Cập nhật số điện thoại
-   */
-  updatePhone: (phone) => {
-    return api.patch('/profile/phone', { phone });
+  // Update phone
+  updatePhone: async (phone) => {
+    const response = await api.patch(
+      "/profile/phone",
+      {
+        phone,
+      }
+    );
+
+    return response.data;
   },
 
-  /**
-   * Cập nhật địa chỉ
-   */
-  updateAddress: (address) => {
-    return api.patch('/profile/address', { address });
+  // Update address
+  updateAddress: async (address) => {
+    const response = await api.patch(
+      "/profile/address",
+      {
+        address,
+      }
+    );
+
+    return response.data;
   },
 
-  /**
-   * Cập nhật ảnh đại diện
-   */
-  updateProfileImage: (profileImage) => {
-    return api.patch('/profile/image', { profile_image: profileImage });
-  }
+  // Update avatar
+  updateProfileImage: async (
+    profileImage
+  ) => {
+    const response = await api.patch(
+      "/profile/image",
+      {
+        profile_image: profileImage,
+      }
+    );
+
+    return response.data;
+  },
 };
 
 export default profileAPI;

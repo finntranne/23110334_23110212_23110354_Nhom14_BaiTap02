@@ -1,8 +1,8 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+// Vite sử dụng import.meta.env. Đổi về port 3000 theo đúng backend của bạn.
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
-// Tạo axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
@@ -11,9 +11,10 @@ const api = axios.create({
   }
 });
 
-// Interceptor request - thêm token vào header
+// Interceptor Request: Tự động gắn Token vào header trước khi gửi API
 api.interceptors.request.use(
   (config) => {
+    // Giả sử sau khi login bạn lưu token vào localStorage với key là 'token'
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -23,14 +24,15 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Interceptor response - xử lý lỗi
+// Interceptor Response: Xử lý lỗi trả về từ Backend
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Token expired, clear storage
+      // Nếu Backend báo lỗi 401 (Chưa xác thực / Hết hạn token)
       localStorage.removeItem('token');
       localStorage.removeItem('refreshToken');
+      // Ép chuyển hướng về trang đăng nhập
       window.location.href = '/login';
     }
     return Promise.reject(error);

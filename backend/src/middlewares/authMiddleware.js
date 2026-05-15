@@ -1,49 +1,78 @@
-const { verifyToken } = require('../utils/jwtService');
+const { verifyToken } = require(
+  "../utils/jwtService"
+);
 
-/**
- * Middleware xác thực JWT token
- */
-const authenticate = (req, res, next) => {
+// ======================
+// AUTHENTICATE MIDDLEWARE
+// ======================
+
+const authenticate = (
+  req,
+  res,
+  next
+) => {
   try {
-    const authHeader = req.headers.authorization;
+    const authHeader =
+      req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (
+      !authHeader ||
+      !authHeader.startsWith("Bearer ")
+    ) {
       return res.status(401).json({
         success: false,
-        message: 'Token không được cung cấp'
+        message: "No token provided",
       });
     }
 
-    const token = authHeader.slice(7);
-    const decoded = verifyToken(token);
+    const token =
+      authHeader.split(" ")[1];
+
+    const decoded =
+      verifyToken(token);
 
     req.user = decoded;
+
     next();
   } catch (error) {
     return res.status(401).json({
       success: false,
-      message: error.message
+      message:
+        error.message ||
+        "Invalid token",
     });
   }
 };
 
-/**
- * Middleware kiểm tra lỗi xác thực
- */
-const errorHandler = (err, req, res, next) => {
-  console.error('Lỗi:', err);
+// ======================
+// GLOBAL ERROR HANDLER
+// ======================
 
-  const status = err.status || 500;
-  const message = err.message || 'Lỗi server nội bộ';
+const errorHandler = (
+  err,
+  req,
+  res,
+  next
+) => {
+  console.error(err);
 
-  res.status(status).json({
+  return res.status(
+    err.status || 500
+  ).json({
     success: false,
-    message: message,
-    ...(process.env.NODE_ENV === 'development' && { error: err })
+
+    message:
+      err.message ||
+      "Internal server error",
+
+    ...(process.env.NODE_ENV ===
+      "development" && {
+      stack: err.stack,
+    }),
   });
 };
 
 module.exports = {
   authenticate,
-  errorHandler
+  errorHandler,
 };
