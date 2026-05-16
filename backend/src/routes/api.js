@@ -57,4 +57,13 @@ router.get(
   authController.adminProfile,
 );
 
+router.post("/forgot-password", authController.sendPasswordResetOTP);
+
+router.post(
+  "/verify-reset-password-otp",
+  authController.verifyPasswordResetOTP,
+);
+
+router.post("/reset-password", authController.resetPasswordWithOTP);
+
 module.exports = router;

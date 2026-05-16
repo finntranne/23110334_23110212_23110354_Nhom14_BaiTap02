@@ -84,10 +84,87 @@ const adminProfile = (req, res) => {
   });
 };
 
+const sendPasswordResetOTP = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email là bắt buộc",
+      });
+    }
+
+    const result = await authService.sendPasswordResetOTP(email);
+    return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Xác minh OTP
+ * POST /api/auth/verify-otp
+ */
+const verifyPasswordResetOTP = async (req, res, next) => {
+  try {
+    const { userId, otp } = req.body;
+
+    if (!userId || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: "userId và otp là bắt buộc",
+      });
+    }
+
+    const result = await authService.verifyPasswordResetOTP(userId, otp);
+    return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Đặt lại mật khẩu với OTP
+ * POST /api/auth/reset-password
+ */
+const resetPasswordWithOTP = async (req, res, next) => {
+  try {
+    const { userId, otp, newPassword, confirmPassword } = req.body;
+
+    // Xác thực dữ liệu
+    if (!userId || !otp || !newPassword || !confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "userId, otp, newPassword và confirmPassword là bắt buộc",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Mật khẩu không khớp",
+      });
+    }
+
+    const result = await authService.resetPasswordWithOTP(
+      userId,
+      otp,
+      newPassword,
+    );
+    return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   handleRegister,
   verifyOTPController,
   login,
   userProfile,
   adminProfile,
+  sendPasswordResetOTP,
+  verifyPasswordResetOTP,
+  resetPasswordWithOTP,
 };

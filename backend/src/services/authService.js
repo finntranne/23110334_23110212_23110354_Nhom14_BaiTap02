@@ -4,9 +4,18 @@ const bcrypt = require("bcryptjs");
 
 const sendOTPEmail_SignUp = require("./emailService").sendOTPEmail_SignUp;
 
-const generateOTP = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-};
+const UserRepository = require("../repositories/UserRepository");
+const {
+  generateOTP,
+  hashPassword,
+  comparePassword,
+  validatePasswordStrength,
+} = require("../utils/passwordService");
+const { generateToken, generateRefreshToken } = require("../utils/jwtService");
+const {
+  sendOTPEmail,
+  sendProfileUpdateEmail,
+} = require("../services/emailService");
 
 const salt = bcrypt.genSaltSync(10);
 
@@ -200,8 +209,81 @@ const handleUserLogin = async (email, password) => {
   }
 };
 
+const sendPasswordResetOTP = async (email) => {
+  // Kiểm tra người dùng có tồn tại không
+  const user = await UserRepository.getUserByEmail(email);
+  if (!user) {
+    throw new Error("Email không tồn tại trong hệ thống");
+  }
+
+  // Tạo và lưu OTP
+  const otp = generateOTP();
+  await UserRepository.saveOTP(user.id, otp);
+
+  // Gửi OTP qua email
+  await sendOTPEmail(email, otp);
+
+  return {
+    success: true,
+    message: "OTP đã được gửi vào email của bạn",
+    userId: user.id,
+  };
+};
+
+/**
+ * Xác minh OTP
+ */
+const verifyPasswordResetOTP = async (userId, otp) => {
+  const otpRecord = await UserRepository.verifyOTP(userId, otp);
+
+  if (!otpRecord) {
+    throw new Error("OTP không hợp lệ hoặc hết hạn");
+  }
+
+  return {
+    success: true,
+    message: "OTP hợp lệ",
+  };
+};
+
+/**
+ * Đặt lại mật khẩu với OTP
+ */
+const resetPasswordWithOTP = async (userId, otp, newPassword) => {
+  // Xác minh OTP
+  const otpRecord = await UserRepository.verifyOTP(userId, otp);
+  if (!otpRecord) {
+    throw new Error("OTP không hợp lệ hoặc hết hạn");
+  }
+
+  // Kiểm tra độ mạnh mật khẩu
+  const strengthCheck = validatePasswordStrength(newPassword);
+  if (!strengthCheck.isStrong) {
+    throw new Error(
+      `Mật khẩu không đủ mạnh: ${strengthCheck.errors.join(", ")}`,
+    );
+  }
+
+  // Mã hóa mật khẩu mới
+  const hashedPassword = await hashPassword(newPassword);
+
+  // Cập nhật mật khẩu
+  await UserRepository.updatePassword(userId, hashedPassword);
+
+  // Xóa OTP đã sử dụng
+  await UserRepository.deleteOTP(userId);
+
+  return {
+    success: true,
+    message: "Mật khẩu đã được đặt lại thành công",
+  };
+};
+
 module.exports = {
   handleUserLogin,
   handleRegister,
   verifyOTP,
+  sendPasswordResetOTP,
+  verifyPasswordResetOTP,
+  resetPasswordWithOTP,
 };
