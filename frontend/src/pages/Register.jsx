@@ -94,7 +94,11 @@ const RegisterPage = () => {
   // Xử lý sau khi đăng ký thành công
   useEffect(() => {
     if (registerSuccess) {
-      localStorage.setItem("email", form.email);
+      const emailToSave = form.email.trim(); // Lưu giá trị trước khi reset
+
+      if (emailToSave) {
+        localStorage.setItem("email", emailToSave);
+      }
 
       // Reset form
       setForm({
@@ -105,7 +109,7 @@ const RegisterPage = () => {
       });
       setErrors({});
 
-      navigate("/verify-otp");
+      navigate("/verify-signup-otp");
     }
   }, [registerSuccess, navigate, form.email]);
 
