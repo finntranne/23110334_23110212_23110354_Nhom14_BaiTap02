@@ -19,14 +19,14 @@ module.exports = (sequelize, DataTypes) => {
     {
       email: DataTypes.STRING,
       password: DataTypes.STRING,
-      firstName: DataTypes.STRING,
-      lastName: DataTypes.STRING,
+      fullName: DataTypes.STRING,
       address: DataTypes.STRING,
       phoneNumber: DataTypes.STRING,
       gender: DataTypes.BOOLEAN,
       image: DataTypes.STRING,
       roleId: DataTypes.INTEGER,
       positionId: DataTypes.STRING,
+      isVerified: DataTypes.BOOLEAN,
     },
     {
       sequelize,
@@ -36,4 +36,3 @@ module.exports = (sequelize, DataTypes) => {
   );
   return User;
 };
-

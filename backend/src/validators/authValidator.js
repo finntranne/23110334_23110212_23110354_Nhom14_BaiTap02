@@ -1,8 +1,6 @@
 const { body } = require("express-validator");
 
-const {
-  validatePasswordStrength,
-} = require("../utils/passwordService");
+const { validatePasswordStrength } = require("../utils/passwordService");
 
 // ======================
 // LOGIN VALIDATION
@@ -15,9 +13,7 @@ exports.loginValidation = [
     .isEmail()
     .withMessage("Email không hợp lệ"),
 
-  body("password")
-    .notEmpty()
-    .withMessage("Mật khẩu là bắt buộc"),
+  body("password").notEmpty().withMessage("Mật khẩu là bắt buộc"),
 ];
 
 // ======================
@@ -27,51 +23,15 @@ exports.loginValidation = [
 exports.registerValidation = [
   body("email")
     .notEmpty()
-    .withMessage("Email là bắt buộc")
+    .withMessage("Email is required")
     .isEmail()
-    .withMessage("Email không hợp lệ"),
+    .withMessage("Invalid email"),
 
   body("password")
     .notEmpty()
-    .withMessage("Mật khẩu là bắt buộc")
-
-    .custom((value) => {
-      const result =
-        validatePasswordStrength(value);
-
-      if (!result.isStrong) {
-        throw new Error(
-          result.errors.join(", ")
-        );
-      }
-
-      return true;
-    }),
-
-  body("confirmPassword")
-    .notEmpty()
-    .withMessage(
-      "Xác nhận mật khẩu là bắt buộc"
-    )
-
-    .custom((value, { req }) => {
-      if (value !== req.body.password) {
-        throw new Error(
-          "Mật khẩu xác nhận không khớp"
-        );
-      }
-
-      return true;
-    }),
-
-  body("full_name")
-    .notEmpty()
-    .withMessage("Họ tên là bắt buộc")
-
-    .isLength({ min: 2 })
-    .withMessage(
-      "Họ tên phải có ít nhất 2 ký tự"
-    ),
+    .withMessage("Password is required")
+    .isLength({ min: 6 })
+    .withMessage("Password must be at least 6 characters"),
 ];
 
 // ======================
@@ -92,9 +52,7 @@ exports.forgotPasswordValidation = [
 // ======================
 
 exports.verifyOTPValidation = [
-  body("userId")
-    .notEmpty()
-    .withMessage("userId là bắt buộc"),
+  body("userId").notEmpty().withMessage("userId là bắt buộc"),
 
   body("otp")
     .notEmpty()
@@ -109,41 +67,29 @@ exports.verifyOTPValidation = [
 // ======================
 
 exports.resetPasswordValidation = [
-  body("userId")
-    .notEmpty()
-    .withMessage("userId là bắt buộc"),
+  body("userId").notEmpty().withMessage("userId là bắt buộc"),
 
-  body("otp")
-    .notEmpty()
-    .withMessage("OTP là bắt buộc"),
+  body("otp").notEmpty().withMessage("OTP là bắt buộc"),
 
   body("newPassword")
     .notEmpty()
     .withMessage("Mật khẩu mới là bắt buộc")
 
     .custom((value) => {
-      const result =
-        validatePasswordStrength(value);
+      const result = validatePasswordStrength(value);
 
       if (!result.isStrong) {
-        throw new Error(
-          result.errors.join(", ")
-        );
+        throw new Error(result.errors.join(", "));
       }
 
       return true;
     }),
 
-  body("confirmPassword")
-    .custom((value, { req }) => {
-      if (
-        value !== req.body.newPassword
-      ) {
-        throw new Error(
-          "Mật khẩu xác nhận không khớp"
-        );
-      }
+  body("confirmPassword").custom((value, { req }) => {
+    if (value !== req.body.newPassword) {
+      throw new Error("Mật khẩu xác nhận không khớp");
+    }
 
-      return true;
-    }),
+    return true;
+  }),
 ];

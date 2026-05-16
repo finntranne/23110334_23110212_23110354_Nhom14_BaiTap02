@@ -1,14 +1,13 @@
-const nodemailer = require('nodemailer');
-require('dotenv').config();
+const nodemailer = require("nodemailer");
+require("dotenv").config();
 
 const transporter = nodemailer.createTransport({
-  host: process.env.MAIL_HOST,
-  port: process.env.MAIL_PORT,
-  secure: false,
+  service: "gmail",
+
   auth: {
-    user: process.env.MAIL_USER,
-    pass: process.env.MAIL_PASSWORD
-  }
+    user: process.env.EMAIL_APP,
+    pass: process.env.EMAIL_APP_PASSWORD,
+  },
 });
 
 /**
@@ -22,7 +21,7 @@ const sendOTPEmail = async (email, otp) => {
     const mailOptions = {
       from: process.env.MAIL_FROM,
       to: email,
-      subject: 'Mã OTP Đặt lại Mật Khẩu - Trang Web Học Lập Trình',
+      subject: "Mã OTP Đặt lại Mật Khẩu - Trang Web Học Lập Trình",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #333;">Đặt Lại Mật Khẩu</h2>
@@ -35,13 +34,13 @@ const sendOTPEmail = async (email, otp) => {
             Nếu bạn không yêu cầu này, vui lòng bỏ qua email này.
           </p>
         </div>
-      `
+      `,
     };
 
     await transporter.sendMail(mailOptions);
-    return { success: true, message: 'OTP đã được gửi thành công' };
+    return { success: true, message: "OTP đã được gửi thành công" };
   } catch (error) {
-    console.error('Lỗi gửi email:', error);
+    console.error("Lỗi gửi email:", error);
     throw error;
   }
 };
@@ -57,28 +56,51 @@ const sendProfileUpdateEmail = async (email, name) => {
     const mailOptions = {
       from: process.env.MAIL_FROM,
       to: email,
-      subject: 'Thông báo: Thông tin tài khoản đã được cập nhật',
+      subject: "Thông báo: Thông tin tài khoản đã được cập nhật",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #333;">Thông tin Tài Khoản Đã Cập Nhật</h2>
           <p>Xin chào <strong>${name}</strong>,</p>
-          <p>Thông tin tài khoản của bạn đã được cập nhật thành công vào lúc <strong>${new Date().toLocaleString('vi-VN')}</strong></p>
+          <p>Thông tin tài khoản của bạn đã được cập nhật thành công vào lúc <strong>${new Date().toLocaleString("vi-VN")}</strong></p>
           <p style="color: #666; font-size: 12px;">
             Nếu bạn không thực hiện thay đổi này, vui lòng liên hệ với bộ phận hỗ trợ.
           </p>
         </div>
-      `
+      `,
     };
 
     await transporter.sendMail(mailOptions);
-    return { success: true, message: 'Email xác nhận đã được gửi' };
+    return { success: true, message: "Email xác nhận đã được gửi" };
   } catch (error) {
-    console.error('Lỗi gửi email:', error);
+    console.error("Lỗi gửi email:", error);
     throw error;
   }
 };
 
+const sendOTPEmail_SignUp = async (email, otp) => {
+  await transporter.verify();
+
+  await transporter.sendMail({
+    from: process.env.MAIL_USER,
+
+    to: email,
+
+    subject: "Verify your account",
+
+    html: `
+         <h2>Your OTP Code</h2>
+
+         <h1>${otp}</h1>
+
+         <p>
+            OTP expires in 5 minutes
+         </p>
+      `,
+  });
+};
+
 module.exports = {
   sendOTPEmail,
-  sendProfileUpdateEmail
+  sendProfileUpdateEmail,
+  sendOTPEmail_SignUp,
 };

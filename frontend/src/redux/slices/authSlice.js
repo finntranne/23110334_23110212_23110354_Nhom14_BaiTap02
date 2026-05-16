@@ -1,126 +1,125 @@
-import {
-  createSlice,
-  createAsyncThunk,
-} from "@reduxjs/toolkit";
-
-import authAPI from "../../services/authAPI";
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import authAPI from "../../services/authAPI"; // <-- Sửa import nếu cần
+import { createUserApi } from "../../util/api"; // giữ nếu bạn vẫn dùng file này
 
 // ======================
 // ASYNC THUNKS
 // ======================
 
-// Login
+export const registerUser = createAsyncThunk(
+  "auth/register",
+  async (userData, { rejectWithValue }) => {
+    try {
+      const res = await authAPI.register(userData);
+
+      const data = res?.data || res; // Một số API trả về response.data
+
+      console.log("📨 Cleaned Response:", data);
+
+      return {
+        errCode: data.errCode,
+        message: data.message,
+      };
+    } catch (error) {
+      const errorData = error.response?.data || error;
+
+      return rejectWithValue({
+        message:
+          errorData.message || errorData.errMessage || "Đăng ký thất bại",
+      });
+    }
+  },
+);
+
+export const verifySignUpOTP = createAsyncThunk(
+  "auth/verifySignUpOTP",
+  async ({ email, code }, { rejectWithValue }) => {
+    try {
+      const res = await authAPI.verifySignUpOTP(email, code);
+      return res;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || "Xác thực OTP thất bại",
+      );
+    }
+  },
+);
+
+// Login, Forgot Password... (giữ nguyên như cũ, chỉ tinh chỉnh nhẹ)
 export const login = createAsyncThunk(
   "auth/login",
   async ({ email, password }, { rejectWithValue }) => {
     try {
-      const response = await authAPI.login(
-        email,
-        password
-      );
-
-      const {
-        token,
-        user,
-        redirectUrl,
-      } = response.data;
+      const response = await authAPI.login(email, password);
+      const { token, user, redirectUrl } = response.data || response;
 
       localStorage.setItem("token", token);
 
-      return {
-        token,
-        user,
-        redirectUrl,
-      };
+      return { token, user, redirectUrl };
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message ||
-        "Đăng nhập thất bại"
+        error.response?.data?.message || "Đăng nhập thất bại",
       );
     }
-  }
+  },
 );
 
 // Forgot Password
-export const sendPasswordResetOTP =
-  createAsyncThunk(
-    "auth/sendPasswordResetOTP",
-    async (email, { rejectWithValue }) => {
-      try {
-        const data =
-          await authAPI.sendPasswordResetOTP(
-            email
-          );
+export const sendPasswordResetOTP = createAsyncThunk(
+  "auth/sendPasswordResetOTP",
+  async (email, { rejectWithValue }) => {
+    try {
+      const data = await authAPI.sendPasswordResetOTP(email);
 
-        return data;
-      } catch (error) {
-        return rejectWithValue(
-          error.response?.data?.message ||
-            "Có lỗi xảy ra"
-        );
-      }
+      return data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Có lỗi xảy ra");
     }
-  );
+  },
+);
 
 // Verify OTP
-export const verifyPasswordResetOTP =
-  createAsyncThunk(
-    "auth/verifyPasswordResetOTP",
-    async (
-      { userId, otp },
-      { rejectWithValue }
-    ) => {
-      try {
-        const data =
-          await authAPI.verifyPasswordResetOTP(
-            userId,
-            otp
-          );
+export const verifyPasswordResetOTP = createAsyncThunk(
+  "auth/verifyPasswordResetOTP",
+  async ({ userId, otp }, { rejectWithValue }) => {
+    try {
+      const data = await authAPI.verifyPasswordResetOTP(userId, otp);
 
-        return {
-          ...data,
-          otp,
-        };
-      } catch (error) {
-        return rejectWithValue(
-          error.response?.data?.message ||
-            "OTP không hợp lệ"
-        );
-      }
+      return {
+        ...data,
+        otp,
+      };
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || "OTP không hợp lệ",
+      );
     }
-  );
+  },
+);
 
 // Reset Password
-export const resetPasswordWithOTP =
-  createAsyncThunk(
-    "auth/resetPasswordWithOTP",
-    async (
-      {
+export const resetPasswordWithOTP = createAsyncThunk(
+  "auth/resetPasswordWithOTP",
+  async (
+    { userId, otp, newPassword, confirmPassword },
+    { rejectWithValue },
+  ) => {
+    try {
+      const data = await authAPI.resetPasswordWithOTP(
         userId,
         otp,
         newPassword,
         confirmPassword,
-      },
-      { rejectWithValue }
-    ) => {
-      try {
-        const data =
-          await authAPI.resetPasswordWithOTP(
-            userId,
-            otp,
-            newPassword,
-            confirmPassword
-          );
+      );
 
-        return data;
-      } catch (error) {
-        return rejectWithValue(
-          error.response?.data?.message ||
-            "Đặt lại mật khẩu thất bại"
-        );
-      }
+      return data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || "Đặt lại mật khẩu thất bại",
+      );
     }
-  );
+  },
+);
 
 // ======================
 // INITIAL STATE
@@ -129,15 +128,16 @@ export const resetPasswordWithOTP =
 const initialState = {
   user: null,
   token: localStorage.getItem("token"),
-  refreshToken:
-    localStorage.getItem("refreshToken"),
-
-  isAuthenticated:
-    !!localStorage.getItem("token"),
+  refreshToken: localStorage.getItem("refreshToken"),
+  isAuthenticated: !!localStorage.getItem("token"),
 
   loading: false,
   error: null,
   successMessage: null,
+
+  // Register specific
+  registerSuccess: false,
+  registeredEmail: null,
 
   // Forgot password states
   forgotPasswordStep: "email",
@@ -163,20 +163,18 @@ const authSlice = createSlice({
       state.successMessage = null;
     },
 
-    setForgotPasswordStep: (
-      state,
-      action
-    ) => {
-      state.forgotPasswordStep =
-        action.payload;
+    resetRegisterState: (state) => {
+      state.registerSuccess = false;
+      state.registeredEmail = null;
+      state.error = null;
     },
 
-    setForgotPasswordEmail: (
-      state,
-      action
-    ) => {
-      state.forgotPasswordEmail =
-        action.payload;
+    setForgotPasswordStep: (state, action) => {
+      state.forgotPasswordStep = action.payload;
+    },
+
+    setForgotPasswordEmail: (state, action) => {
+      state.forgotPasswordEmail = action.payload;
     },
 
     resetForgotPassword: (state) => {
@@ -193,152 +191,150 @@ const authSlice = createSlice({
       state.token = null;
       state.refreshToken = null;
       state.isAuthenticated = false;
+      state.registerSuccess = false;
+      state.registeredEmail = null;
 
       localStorage.removeItem("token");
-      localStorage.removeItem(
-        "refreshToken"
-      );
+      localStorage.removeItem("refreshToken");
     },
   },
 
   extraReducers: (builder) => {
-    // LOGIN
+    builder
+      // ==================== REGISTER ====================
+      // ==================== REGISTER ====================
+      .addCase(registerUser.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.registerSuccess = false;
+      })
+
+      .addCase(registerUser.fulfilled, (state, action) => {
+        state.loading = false;
+
+        const payload = action.payload;
+
+        if (payload?.errCode === 0 || payload?.errCode === "0") {
+          state.registerSuccess = true;
+          state.registeredEmail = action.meta.arg.email;
+          state.error = null;
+          state.successMessage = payload.message || "Đăng ký thành công!";
+        } else {
+          state.registerSuccess = false;
+          state.error = payload?.message || "Đăng ký thất bại";
+        }
+      })
+
+      .addCase(registerUser.rejected, (state, action) => {
+        state.loading = false;
+        state.registerSuccess = false;
+        state.error = action.payload?.message || "Có lỗi xảy ra khi đăng ký";
+      });
+
+    // ==================== VERIFY SIGN UP OTP ====================
+    builder
+      .addCase(verifySignUpOTP.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(verifySignUpOTP.fulfilled, (state, action) => {
+        state.loading = false;
+        state.successMessage = action.payload.message || "Xác thực thành công";
+        // Có thể set user hoặc redirect ở component
+      })
+      .addCase(verifySignUpOTP.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
+
+    // ==================== LOGIN ====================
     builder
       .addCase(login.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-
-      .addCase(
-        login.fulfilled,
-        (state, action) => {
-          state.loading = false;
-
-          state.user =
-            action.payload.user;
-
-          state.token =
-            action.payload.token;
-
-          state.isAuthenticated = true;
-
-          state.successMessage =
-            "Đăng nhập thành công";
-        }
-      )
-
-      .addCase(
-        login.rejected,
-        (state, action) => {
-          state.loading = false;
-          state.error = action.payload;
-        }
-      );
+      .addCase(login.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload.user;
+        state.token = action.payload.token;
+        state.isAuthenticated = true;
+        state.successMessage = "Đăng nhập thành công";
+      })
+      .addCase(login.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
 
     // SEND OTP
     builder
-      .addCase(
-        sendPasswordResetOTP.pending,
-        (state) => {
-          state.loading = true;
-          state.error = null;
-        }
-      )
+      .addCase(sendPasswordResetOTP.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
 
-      .addCase(
-        sendPasswordResetOTP.fulfilled,
-        (state, action) => {
-          state.loading = false;
+      .addCase(sendPasswordResetOTP.fulfilled, (state, action) => {
+        state.loading = false;
 
-          state.forgotPasswordStep =
-            "otp";
+        state.forgotPasswordStep = "otp";
 
-          state.forgotPasswordUserId =
-            action.payload.userId;
+        state.forgotPasswordUserId = action.payload.userId;
 
-          state.successMessage =
-            action.payload.message;
-        }
-      )
+        state.successMessage = action.payload.message;
+      })
 
-      .addCase(
-        sendPasswordResetOTP.rejected,
-        (state, action) => {
-          state.loading = false;
-          state.error = action.payload;
-        }
-      );
+      .addCase(sendPasswordResetOTP.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
 
     // VERIFY OTP
     builder
-      .addCase(
-        verifyPasswordResetOTP.pending,
-        (state) => {
-          state.loading = true;
-          state.error = null;
-        }
-      )
+      .addCase(verifyPasswordResetOTP.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
 
-      .addCase(
-        verifyPasswordResetOTP.fulfilled,
-        (state, action) => {
-          state.loading = false;
+      .addCase(verifyPasswordResetOTP.fulfilled, (state, action) => {
+        state.loading = false;
 
-          state.forgotPasswordStep =
-            "password";
+        state.forgotPasswordStep = "password";
 
-          state.forgotPasswordOTP =
-            action.payload.otp;
+        state.forgotPasswordOTP = action.payload.otp;
 
-          state.successMessage =
-            action.payload.message;
-        }
-      )
+        state.successMessage = action.payload.message;
+      })
 
-      .addCase(
-        verifyPasswordResetOTP.rejected,
-        (state, action) => {
-          state.loading = false;
-          state.error = action.payload;
-        }
-      );
+      .addCase(verifyPasswordResetOTP.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
 
     // RESET PASSWORD
     builder
-      .addCase(
-        resetPasswordWithOTP.pending,
-        (state) => {
-          state.loading = true;
-          state.error = null;
-        }
-      )
+      .addCase(resetPasswordWithOTP.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
 
-      .addCase(
-        resetPasswordWithOTP.fulfilled,
-        (state, action) => {
-          state.loading = false;
+      .addCase(resetPasswordWithOTP.fulfilled, (state, action) => {
+        state.loading = false;
 
-          state.forgotPasswordStep =
-            "success";
+        state.forgotPasswordStep = "success";
 
-          state.successMessage =
-            action.payload.message;
-        }
-      )
+        state.successMessage = action.payload.message;
+      })
 
-      .addCase(
-        resetPasswordWithOTP.rejected,
-        (state, action) => {
-          state.loading = false;
-          state.error = action.payload;
-        }
-      );
+      .addCase(resetPasswordWithOTP.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
   },
 });
 
 export const {
   clearError,
   clearSuccessMessage,
+  resetRegisterState,
   setForgotPasswordStep,
   setForgotPasswordEmail,
   resetForgotPassword,

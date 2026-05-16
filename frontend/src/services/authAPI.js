@@ -10,17 +10,15 @@ export const authAPI = {
   },
 
   // REGISTER
-  register: (
-    email,
-    password,
-    confirmPassword,
-    fullName
-  ) => {
-    return api.post("/register", {
+  register: (data) => {
+    console.log("Register data sent to API:", data);
+    return api.post("/register", data);
+  },
+
+  verifySignUpOTP: (email, code) => {
+    return api.post("/verify-signup-otp", {
       email,
-      password,
-      confirmPassword,
-      fullName,
+      code,
     });
   },
 
@@ -31,22 +29,14 @@ export const authAPI = {
     });
   },
 
-  verifyPasswordResetOTP: (
-    userId,
-    otp
-  ) => {
-    return api.post("/verify-otp", {
+  verifyPasswordResetOTP: (userId, otp) => {
+    return api.post("/verify-reset-password-otp", {
       userId,
       otp,
     });
   },
 
-  resetPasswordWithOTP: (
-    userId,
-    otp,
-    newPassword,
-    confirmPassword
-  ) => {
+  resetPasswordWithOTP: (userId, otp, newPassword, confirmPassword) => {
     return api.post("/reset-password", {
       userId,
       otp,

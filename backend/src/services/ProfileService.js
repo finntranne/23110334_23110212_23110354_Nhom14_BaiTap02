@@ -1,6 +1,6 @@
-const UserRepository = require('../repositories/UserRepository');
-const { sendProfileUpdateEmail } = require('../utils/emailService');
-const Joi = require('joi');
+const UserRepository = require("../repositories/UserRepository");
+const { sendProfileUpdateEmail } = require("../services/emailService");
+const Joi = require("joi");
 
 class ProfileService {
   /**
@@ -9,12 +9,12 @@ class ProfileService {
   async getProfile(userId) {
     const user = await UserRepository.getUserById(userId);
     if (!user) {
-      throw new Error('Người dùng không tồn tại');
+      throw new Error("Người dùng không tồn tại");
     }
 
     return {
       success: true,
-      data: user
+      data: user,
     };
   }
 
@@ -25,23 +25,27 @@ class ProfileService {
     // Xác thực dữ liệu
     const schema = Joi.object({
       full_name: Joi.string().min(2).max(255),
-      phone: Joi.string().regex(/^[0-9]{10,11}$/).messages({
-        'string.pattern.base': 'Số điện thoại không hợp lệ (10-11 chữ số)'
-      }),
+      phone: Joi.string()
+        .regex(/^[0-9]{10,11}$/)
+        .messages({
+          "string.pattern.base": "Số điện thoại không hợp lệ (10-11 chữ số)",
+        }),
       address: Joi.string().max(500),
-      profile_image: Joi.string().uri()
+      profile_image: Joi.string().uri(),
     });
 
-    const { error, value } = schema.validate(profileData, { abortEarly: false });
+    const { error, value } = schema.validate(profileData, {
+      abortEarly: false,
+    });
     if (error) {
-      const messages = error.details.map(d => d.message).join('; ');
+      const messages = error.details.map((d) => d.message).join("; ");
       throw new Error(`Dữ liệu không hợp lệ: ${messages}`);
     }
 
     // Lấy thông tin người dùng hiện tại
     const user = await UserRepository.getUserById(userId);
     if (!user) {
-      throw new Error('Người dùng không tồn tại');
+      throw new Error("Người dùng không tồn tại");
     }
 
     // Cập nhật profile
@@ -49,7 +53,7 @@ class ProfileService {
     const updated = await UserRepository.updateProfile(userId, updateData);
 
     if (!updated) {
-      throw new Error('Cập nhật profile thất bại');
+      throw new Error("Cập nhật profile thất bại");
     }
 
     // Gửi email xác nhận
@@ -60,8 +64,8 @@ class ProfileService {
 
     return {
       success: true,
-      message: 'Profile đã được cập nhật thành công',
-      data: updatedUser
+      message: "Profile đã được cập nhật thành công",
+      data: updatedUser,
     };
   }
 
@@ -71,16 +75,20 @@ class ProfileService {
   validateProfileData(profileData) {
     const schema = Joi.object({
       full_name: Joi.string().min(2).max(255),
-      phone: Joi.string().regex(/^[0-9]{10,11}$/).messages({
-        'string.pattern.base': 'Số điện thoại không hợp lệ (10-11 chữ số)'
-      }),
+      phone: Joi.string()
+        .regex(/^[0-9]{10,11}$/)
+        .messages({
+          "string.pattern.base": "Số điện thoại không hợp lệ (10-11 chữ số)",
+        }),
       address: Joi.string().max(500),
-      profile_image: Joi.string().uri()
+      profile_image: Joi.string().uri(),
     }).min(1);
 
-    const { error, value } = schema.validate(profileData, { abortEarly: false });
+    const { error, value } = schema.validate(profileData, {
+      abortEarly: false,
+    });
     if (error) {
-      const messages = error.details.map(d => d.message).join('; ');
+      const messages = error.details.map((d) => d.message).join("; ");
       throw new Error(`Dữ liệu không hợp lệ: ${messages}`);
     }
 

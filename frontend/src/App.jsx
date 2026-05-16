@@ -1,47 +1,32 @@
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
+import RegisterPage from "./pages/Register";
+import VerifySignUpOTPPage from "./pages/VerifySignUpOTP";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Register */}
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Verify Sign Up OTP */}
+        <Route path="/verify-signup-otp" element={<VerifySignUpOTPPage />} />
 
         {/* Login */}
-        <Route
-          path="/login"
-          element={<Login />}
-        />
+        <Route path="/login" element={<Login />} />
 
         {/* Forgot Password */}
-        <Route
-          path="/forgot-password"
-          element={<ForgotPasswordPage />}
-        />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         {/* Profile */}
-        <Route
-          path="/profile"
-          element={<ProfilePage />}
-        />
+        <Route path="/profile" element={<ProfilePage />} />
 
         {/* Default Route */}
-        <Route
-          path="*"
-          element={
-            <Navigate
-              to="/login"
-              replace
-            />
-          }
-        />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
