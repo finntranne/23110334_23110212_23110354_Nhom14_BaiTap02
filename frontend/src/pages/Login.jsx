@@ -28,24 +28,23 @@ const Login = () => {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  const resultAction = await dispatch(
-    login({
-      email: formData.email,
-      password: formData.password,
-    })
-  );
+    const resultAction = await dispatch(
+      login({
+        email: formData.email,
+        password: formData.password,
+      })
+    );
 
-  if (login.fulfilled.match(resultAction)) {
+    if (login.fulfilled.match(resultAction)) {
+      // lấy redirectUrl từ backend
+      const redirectUrl =
+        resultAction.payload.redirectUrl;
 
-    // lấy redirectUrl từ backend
-    const redirectUrl =
-      resultAction.payload.redirectUrl;
-
-    navigate(redirectUrl);
-  }
-};
+      navigate(redirectUrl);
+    }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">

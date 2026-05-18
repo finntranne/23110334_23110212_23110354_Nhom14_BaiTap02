@@ -36,6 +36,7 @@ const login = async (req, res) => {
 
   if (!email || !password) {
     return res.status(400).json({
+      errCode: 1,
       message: "Vui lòng nhập đầy đủ email và mật khẩu",
     });
   }
@@ -45,27 +46,48 @@ const login = async (req, res) => {
 
     if (userData.errCode !== 0) {
       return res.status(401).json({
+        errCode: userData.errCode,
         message: userData.message,
       });
     }
 
+    // Validate user data before token generation
+    if (!userData.user || !userData.user.id || !userData.user.email) {
+      console.error("Invalid user data from authService:", userData.user);
+      return res.status(500).json({
+        errCode: -1,
+        message: "Dữ liệu người dùng không hợp lệ",
+      });
+    }
+
     // Tạo token dựa trên dữ liệu thật từ DB
-    const token = generateToken(userData.user);
+    let token;
+    try {
+      token = generateToken(userData.user);
+    } catch (tokenError) {
+      console.error("Token generation error:", tokenError.message);
+      return res.status(500).json({
+        errCode: -1,
+        message: "Lỗi tạo token: " + tokenError.message,
+      });
+    }
 
     // Logic điều hướng dựa trên Role trong DB
     let redirectUrl =
       userData.user.role === "admin" ? "/admin/profile" : "/user/profile";
 
     return res.status(200).json({
+      errCode: 0,
       message: "Đăng nhập thành công",
       token,
       user: userData.user,
       redirectUrl,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Login error:", error);
     return res.status(500).json({
-      message: "Lỗi máy chủ nội bộ",
+      errCode: -1,
+      message: error.message || "Lỗi máy chủ nội bộ",
     });
   }
 };

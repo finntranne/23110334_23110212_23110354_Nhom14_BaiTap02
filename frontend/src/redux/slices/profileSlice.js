@@ -7,7 +7,8 @@ export const fetchProfile = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await profileAPI.getProfile();
-      return response.data.data;
+      // profileAPI.getProfile() trả về response.data của axios = { success, data: user }
+      return response.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || 'Không thể lấy thông tin profile'
@@ -21,7 +22,7 @@ export const updateProfile = createAsyncThunk(
   async (profileData, { rejectWithValue }) => {
     try {
       const response = await profileAPI.updateProfile(profileData);
-      return response.data.data;
+      return response.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || 'Cập nhật profile thất bại'
@@ -35,7 +36,7 @@ export const updateName = createAsyncThunk(
   async (fullName, { rejectWithValue }) => {
     try {
       const response = await profileAPI.updateName(fullName);
-      return response.data.data;
+      return response.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || 'Cập nhật tên thất bại'
@@ -49,7 +50,7 @@ export const updatePhone = createAsyncThunk(
   async (phone, { rejectWithValue }) => {
     try {
       const response = await profileAPI.updatePhone(phone);
-      return response.data.data;
+      return response.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || 'Cập nhật số điện thoại thất bại'
@@ -63,7 +64,7 @@ export const updateAddress = createAsyncThunk(
   async (address, { rejectWithValue }) => {
     try {
       const response = await profileAPI.updateAddress(address);
-      return response.data.data;
+      return response.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || 'Cập nhật địa chỉ thất bại'

@@ -66,4 +66,11 @@ router.post(
 
 router.post("/reset-password", authController.resetPasswordWithOTP);
 
+const homeController = require("../controllers/homeController");
+// HOME
+router.get("/home-data", homeController.getHomePageData);
+router.get("/courses", homeController.getCourses);
+router.get("/featured-courses", homeController.getFeaturedCourses);
+
 module.exports = router;
+ 

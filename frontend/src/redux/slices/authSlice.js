@@ -36,7 +36,7 @@ export const verifySignUpOTP = createAsyncThunk(
   async ({ email, code }, { rejectWithValue }) => {
     try {
       const res = await authAPI.verifySignUpOTP(email, code);
-      return res;
+      return res?.data || res;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || "Xác thực OTP thất bại",
@@ -51,15 +51,24 @@ export const login = createAsyncThunk(
   async ({ email, password }, { rejectWithValue }) => {
     try {
       const response = await authAPI.login(email, password);
-      const { token, user, redirectUrl } = response.data || response;
+      const data = response?.data || response;
+
+      if (!data.token || !data.user) {
+        return rejectWithValue(data.message || "Phản hồi từ máy chủ không hợp lệ");
+      }
+
+      const { token, user, redirectUrl } = data;
 
       localStorage.setItem("token", token);
 
       return { token, user, redirectUrl };
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Đăng nhập thất bại",
-      );
+      console.error("Login error:", error);
+      const errorMessage = 
+        error.response?.data?.message || 
+        error.message || 
+        "Đăng nhập thất bại";
+      return rejectWithValue(errorMessage);
     }
   },
 );
@@ -71,7 +80,7 @@ export const sendPasswordResetOTP = createAsyncThunk(
     try {
       const data = await authAPI.sendPasswordResetOTP(email);
 
-      return data;
+      return data?.data || data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || "Có lỗi xảy ra");
     }
@@ -84,9 +93,10 @@ export const verifyPasswordResetOTP = createAsyncThunk(
   async ({ userId, otp }, { rejectWithValue }) => {
     try {
       const data = await authAPI.verifyPasswordResetOTP(userId, otp);
+      const resData = data?.data || data;
 
       return {
-        ...data,
+        ...resData,
         otp,
       };
     } catch (error) {
@@ -112,7 +122,7 @@ export const resetPasswordWithOTP = createAsyncThunk(
         confirmPassword,
       );
 
-      return data;
+      return data?.data || data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || "Đặt lại mật khẩu thất bại",

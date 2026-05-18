@@ -1,12 +1,23 @@
 const express = require("express");
 const cors = require("cors");
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const authRoutes = require("./routes/authRoutes");
 const api = require("./routes/api");
 const profileRoutes = require("./routes/profileRoutes");
+const db = require("./models");
 
 const app = express();
+
+// ========== DATABASE SYNC ==========
+const { seedMoreCourses } = require("./utils/seed_more");
+db.sequelize.sync({ alter: true }).then(() => {
+  seedMoreCourses();
+}).catch(err => {
+  console.error("❌ Lỗi đồng bộ database:", err);
+  process.exit(1);
+});
 
 // ========== MIDDLEWARE ==========
 app.use(express.json());
@@ -22,13 +33,16 @@ app.use(
 );
 
 // ========== ROUTES ==========
+const homeController = require("./controllers/homeController");
+app.get("/api/home-data", homeController.getHomePageData);
+
 app.use("/api", api);
 app.use("/api/profile", profileRoutes);
 
 // Route kiểm tra server
 app.get("/", (req, res) => {
   res.json({
-    message: "API Xây dựng website học lập trình",
+    message: "HELLO_FROM_ANTIGRAVITY",
     version: "1.0.0",
     status: "running",
   });

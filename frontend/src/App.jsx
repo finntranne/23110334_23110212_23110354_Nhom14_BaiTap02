@@ -5,11 +5,15 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/Register";
 import VerifySignUpOTPPage from "./pages/VerifySignUpOTP";
+import HomePage from "./pages/HomePage";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Home */}
+        <Route path="/" element={<HomePage />} />
+        
         {/* Register */}
         <Route path="/register" element={<RegisterPage />} />
 
@@ -26,7 +30,7 @@ function App() {
         <Route path="/profile" element={<ProfilePage />} />
 
         {/* Default Route */}
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

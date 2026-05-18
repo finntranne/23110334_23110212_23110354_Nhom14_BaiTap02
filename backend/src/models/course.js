@@ -14,11 +14,11 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "courseId",
       });
 
-      Course.belongsToMany(models.CourseOutcome, {
+      Course.hasMany(models.CourseOutcome, {
         foreignKey: "courseId",
       });
 
-      Course.belongsToMany(models.CourseTarget, {
+      Course.hasMany(models.CourseTarget, {
         foreignKey: "courseId",
       });
 

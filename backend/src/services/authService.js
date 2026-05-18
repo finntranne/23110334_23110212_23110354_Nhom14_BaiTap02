@@ -166,10 +166,15 @@ const verifyOTP = async (email, code) => {
 };
 
 const checkUserEmail = async (userEmail) => {
-  return await db.User.findOne({
-    where: { email: userEmail },
-    include: [{ model: db.Role }], // Bao gồm thông tin Role để kiểm tra quyền
-  });
+  try {
+    return await db.User.findOne({
+      where: { email: userEmail },
+      include: [{ model: db.Role }], // Bao gồm thông tin Role để kiểm tra quyền
+    });
+  } catch (error) {
+    console.error("checkUserEmail error:", error);
+    throw error;
+  }
 };
 
 const handleUserLogin = async (email, password) => {
@@ -180,6 +185,13 @@ const handleUserLogin = async (email, password) => {
       return {
         errCode: 1,
         message: "Email không tồn tại trong hệ thống",
+      };
+    }
+
+    if (!user.password) {
+      return {
+        errCode: 3,
+        message: "Dữ liệu người dùng không hợp lệ",
       };
     }
 
@@ -205,7 +217,8 @@ const handleUserLogin = async (email, password) => {
       },
     };
   } catch (error) {
-    throw error;
+    console.error("handleUserLogin error:", error);
+    throw new Error("Lỗi xác thực: " + (error.message || "Không xác định được lỗi"));
   }
 };
 

@@ -13,7 +13,7 @@ module.exports = (sequelize, DataTypes) => {
   Lesson.init(
     {
       title: DataTypes.STRING,
-      lesson_type: DataTypes.Enum("video", "article", "quiz"),
+      lesson_type: DataTypes.ENUM("video", "article", "quiz"),
       video_url: DataTypes.STRING,
       content: DataTypes.TEXT,
       duration: DataTypes.INTEGER,

@@ -14,7 +14,7 @@ class UserRepository {
    * Lấy người dùng theo ID
    */
   async getUserById(id) {
-    const query = 'SELECT id, email, full_name, phone, address, profile_image, role, created_at, updated_at FROM users WHERE id = ?';
+    const query = 'SELECT id, email, fullName as full_name, phoneNumber as phone, address, image as profile_image, roleId as role, createdAt as created_at, updatedAt as updated_at FROM users WHERE id = ?';
     const [rows] = await pool.query(query, [id]);
     return rows[0];
   }
@@ -48,11 +48,11 @@ class UserRepository {
     const values = [];
 
     if (profileData.full_name !== undefined) {
-      fields.push('full_name = ?');
+      fields.push('fullName = ?');
       values.push(profileData.full_name);
     }
     if (profileData.phone !== undefined) {
-      fields.push('phone = ?');
+      fields.push('phoneNumber = ?');
       values.push(profileData.phone);
     }
     if (profileData.address !== undefined) {
@@ -60,11 +60,11 @@ class UserRepository {
       values.push(profileData.address);
     }
     if (profileData.profile_image !== undefined) {
-      fields.push('profile_image = ?');
+      fields.push('image = ?');
       values.push(profileData.profile_image);
     }
 
-    fields.push('updated_at = NOW()');
+    fields.push('updatedAt = NOW()');
     values.push(userId);
 
     const query = `UPDATE users SET ${fields.join(', ')} WHERE id = ?`;
