@@ -1,6 +1,7 @@
 import api from "./api"; // axios instance đã có của bạn
 
 /**
+ * Lấy danh sách khoá học (có phân trang, tìm kiếm, lọc)
  * @param {Object} params
  * @param {string}  params.search    - từ khoá tìm kiếm
  * @param {string}  params.category  - "Tất cả" | "C++" | "Python" | ...
@@ -15,4 +16,20 @@ export const fetchCourses = (params = {}) => {
     Object.entries(params).filter(([, v]) => v !== "" && v !== undefined)
   );
   return api.get("/courses", { params: cleanParams });
+};
+
+export const courseAPI = {
+  // Fetch course detail by ID
+  getCourseDetail: async (courseId) => {
+    const response = await api.get(`/course/${courseId}`);
+    return response.data;
+  },
+};
+
+export const sectionAPI = {
+  // Fetch sections by course ID
+  getSectionsByCourseId: async (courseId) => {
+    const response = await api.get(`/course/${courseId}/sections`);
+    return response.data;
+  },
 };

@@ -21,10 +21,10 @@ module.exports = {
       title: {
         type: Sequelize.STRING,
       },
-      lesson_type: {
+      lessonType: {
         type: Sequelize.ENUM("video", "article", "quiz"),
       },
-      video_url: {
+      videoUrl: {
         type: Sequelize.STRING,
       },
       content: {

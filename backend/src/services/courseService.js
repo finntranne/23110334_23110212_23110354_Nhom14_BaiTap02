@@ -1,6 +1,12 @@
 const { Op } = require("sequelize");
 const db = require("../models");
 
+const courseRepository = require("../repositories/CourseRepository");
+const courseObjectiveRepository = require("../repositories/CourseObjectiveRepository");
+const courseOutcomeRepository = require("../repositories/CourseOutcomeRepository");
+const courseTargetRepository = require("../repositories/CourseTargetRepository");
+const courseReasonRepository = require("../repositories/CourseReasonRepository");
+
 /**
  * Xây dựng điều kiện WHERE từ query params
  */
@@ -69,46 +75,79 @@ const buildOrderClause = (sort) => {
   return orderMap[sort] || [["id", "ASC"]];
 };
 
-/**
- * Service chính: tìm kiếm + lọc + phân trang
- */
-const searchCourses = async (query) => {
-  const {
-    search   = "",
-    type     = "Tất cả",
-    category = "Tất cả",
-    sort     = "newest",
-    page     = 1,
-    limit    = 8,
-    minPrice,
-    maxPrice,
-    minRating,
-  } = query;
 
-  const pageNum  = Math.max(1, parseInt(page));
-  const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
-  const offset   = (pageNum - 1) * limitNum;
+class CourseService {
+  /**
+   * Lấy chi tiết khoá học
+   */
+  async getCourseDetail(courseId) {
+    if (!courseId) {
+      throw new Error("Course id is required");
+    }
 
-  const where = buildWhereClause({ search, type, category, minPrice, maxPrice, minRating });
-  const order = buildOrderClause(sort);
+    const course = await courseRepository.getCourseById(courseId);
 
-  const { count, rows } = await db.Course.findAndCountAll({
-    where,
-    order,
-    limit:  limitNum,
-    offset,
-    distinct: true,
-  });
+    if (!course) {
+      throw new Error("Course not found");
+    }
 
-  return {
-    courses:    rows,
-    total:      count,
-    page:       pageNum,
-    limit:      limitNum,
-    totalPages: Math.ceil(count / limitNum),
-    hasNext:    pageNum < Math.ceil(count / limitNum),
-    hasPrev:    pageNum > 1,
-  };
-};
+    const [objectives, outcomes, targets, reasons] = await Promise.all([
+      courseObjectiveRepository.getObjectivesByCourseId(courseId),
+      courseOutcomeRepository.getOutcomesByCourseId(courseId),
+      courseTargetRepository.getTargetsByCourseId(courseId),
+      courseReasonRepository.getReasonsByCourseId(courseId),
+    ]);
 
-module.exports = { searchCourses };
+    return {
+      ...course,
+      objectives,
+      outcomes,
+      targets,
+      reasons,
+    };
+  }
+
+  /**
+   * Tìm kiếm + lọc + phân trang khoá học
+   */
+  async searchCourses(query) {
+    const {
+      search   = "",
+      type     = "Tất cả",
+      category = "Tất cả",
+      sort     = "newest",
+      page     = 1,
+      limit    = 8,
+      minPrice,
+      maxPrice,
+      minRating,
+    } = query;
+
+    const pageNum  = Math.max(1, parseInt(page));
+    const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
+    const offset   = (pageNum - 1) * limitNum;
+
+    const where = buildWhereClause({ search, type, category, minPrice, maxPrice, minRating });
+    const order = buildOrderClause(sort);
+
+    const { count, rows } = await db.Course.findAndCountAll({
+      where,
+      order,
+      limit:  limitNum,
+      offset,
+      distinct: true,
+    });
+
+    return {
+      courses:    rows,
+      total:      count,
+      page:       pageNum,
+      limit:      limitNum,
+      totalPages: Math.ceil(count / limitNum),
+      hasNext:    pageNum < Math.ceil(count / limitNum),
+      hasPrev:    pageNum > 1,
+    };
+  }
+}
+
+module.exports = new CourseService();

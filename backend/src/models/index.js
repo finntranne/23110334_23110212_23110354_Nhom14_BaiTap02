@@ -21,11 +21,10 @@ const sequelize = new Sequelize(
   {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT || 3306,
-    dialect:
-      process.env.DB_DIALECT || "mysql",
+    dialect: process.env.DB_DIALECT || "mysql",
 
     logging: false,
-  }
+  },
 );
 
 // ======================
@@ -43,11 +42,9 @@ fs.readdirSync(__dirname)
   })
 
   .forEach((file) => {
-    const model = require(
-      path.join(__dirname, file)
-    )(
+    const model = require(path.join(__dirname, file))(
       sequelize,
-      Sequelize.DataTypes
+      Sequelize.DataTypes,
     );
 
     db[model.name] = model;

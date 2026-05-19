@@ -2,7 +2,7 @@
 /** @type {import('sequelize-cli') .Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable("course-reasons", {
+    await queryInterface.createTable("course_reasons", {
       id: {
         allowNull: false,
         autoIncrement: true,
@@ -18,20 +18,15 @@ module.exports = {
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
       },
-      description: {
+      content: {
         type: Sequelize.STRING,
       },
-      createdAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
-      },
-      updatedAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
+      orderIndex: {
+        type: Sequelize.INTEGER,
       },
     });
   },
   async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable("course-reasons");
+    await queryInterface.dropTable("course_reasons");
   },
 };

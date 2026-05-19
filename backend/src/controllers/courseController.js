@@ -1,9 +1,5 @@
 const courseService = require("../services/courseService");
 
-/**
- * GET /api/courses
- * Query params: search, type, category, sort, page, limit, minPrice, maxPrice, minRating
- */
 const getCourses = async (req, res) => {
   try {
     const result = await courseService.searchCourses(req.query);
@@ -21,4 +17,21 @@ const getCourses = async (req, res) => {
   }
 };
 
-module.exports = { getCourses };
+const getCourseDetail = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const result = await courseService.getCourseDetail(id);
+    return res.status(200).json({
+      success: true,
+      message: "Lấy chi tiết khóa học thành công",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  getCourseDetail,getCourses
+};
+

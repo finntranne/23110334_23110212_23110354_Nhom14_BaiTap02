@@ -6,7 +6,11 @@ require("dotenv").config({ path: path.join(__dirname, "../.env") });
 const authRoutes = require("./routes/authRoutes");
 const api = require("./routes/api");
 const profileRoutes = require("./routes/profileRoutes");
+
 const db = require("./models");
+
+const courseRoutes = require("./routes/courseRoutes");
+const sectionRoutes = require("./routes/sectionRoutes");
 
 const app = express();
 
@@ -38,6 +42,8 @@ app.get("/api/home-data", homeController.getHomePageData);
 
 app.use("/api", api);
 app.use("/api/profile", profileRoutes);
+app.use("/api/course", courseRoutes);
+app.use("/api/section", sectionRoutes);
 
 // Route kiểm tra server
 app.get("/", (req, res) => {

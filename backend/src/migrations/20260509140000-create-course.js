@@ -15,6 +15,9 @@ module.exports = {
       description: {
         type: Sequelize.TEXT,
       },
+      overview: {
+        type: Sequelize.TEXT,
+      },
       price: {
         type: Sequelize.DECIMAL(10, 2),
       },

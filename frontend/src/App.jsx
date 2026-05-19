@@ -8,6 +8,9 @@ import VerifySignUpOTPPage from "./pages/VerifySignUpOTP";
 import HomePage from "./pages/HomePage";
 import CoursesPage from "./pages/CoursesPage";
 
+import CourseDetailPage from "./pages/CourseDetailPage";
+
+
 function App() {
   return (
     <BrowserRouter>
@@ -29,6 +32,9 @@ function App() {
 
         {/* Profile */}
         <Route path="/profile" element={<ProfilePage />} />
+
+        {/* Course Detail */}
+        <Route path="/course/:id" element={<CourseDetailPage />} />
 
         {/* Default Route */}
         <Route path="*" element={<Navigate to="/" replace />} />
