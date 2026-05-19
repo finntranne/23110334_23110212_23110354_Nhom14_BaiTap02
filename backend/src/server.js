@@ -5,6 +5,8 @@ require("dotenv").config();
 const authRoutes = require("./routes/authRoutes");
 const api = require("./routes/api");
 const profileRoutes = require("./routes/profileRoutes");
+const courseRoutes = require("./routes/courseRoutes");
+const sectionRoutes = require("./routes/sectionRoutes");
 
 const app = express();
 
@@ -24,6 +26,8 @@ app.use(
 // ========== ROUTES ==========
 app.use("/api", api);
 app.use("/api/profile", profileRoutes);
+app.use("/api/course", courseRoutes);
+app.use("/api/section", sectionRoutes);
 
 // Route kiểm tra server
 app.get("/", (req, res) => {

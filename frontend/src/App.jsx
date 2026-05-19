@@ -5,6 +5,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/Register";
 import VerifySignUpOTPPage from "./pages/VerifySignUpOTP";
+import CourseDetailPage from "./pages/CourseDetailPage";
 
 function App() {
   return (
@@ -24,6 +25,9 @@ function App() {
 
         {/* Profile */}
         <Route path="/profile" element={<ProfilePage />} />
+
+        {/* Course Detail */}
+        <Route path="/course/:id" element={<CourseDetailPage />} />
 
         {/* Default Route */}
         <Route path="*" element={<Navigate to="/login" replace />} />
