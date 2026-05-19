@@ -4,6 +4,7 @@ import "./HomePage.css";
 import { Link } from "react-router-dom";
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../redux/slices/authSlice';
+import { fetchCourses } from "../services/courseAPI";
 
 // === STATIC UI DATA ===
 const MOCK_STATS = [
@@ -11,17 +12,6 @@ const MOCK_STATS = [
   { id: 2, num: "12+", label: "Khóa học" },
   { id: 3, num: "4.9 ★", label: "Đánh giá" },
   { id: 4, num: "UTE", label: "Đại học" },
-];
-
-const MOCK_FILTERS = [
-  { id: 1, label: "Tất cả" },
-  { id: 2, label: "Zoom Live" },
-  { id: 3, label: "Video" },
-  { id: 4, label: "C++" },
-  { id: 5, label: "Web" },
-  { id: 6, label: "Backend" },
-  { id: 7, label: "Java" },
-  { id: 8, label: "Python" },
 ];
 
 const MOCK_REASONS = [
@@ -48,16 +38,11 @@ const MOCK_REASONS = [
   }
 ];
 
-// Stylings mapped by index since DB doesn't have these UI fields
 const COURSE_STYLES = [
   { headerClass: "navy", badges: [{ text: "ZOOM", class: "home-badge-zoom" }, { text: "-55%", class: "home-badge-sale" }] },
   { headerClass: "blue", badges: [{ text: "ZOOM", class: "home-badge-zoom" }, { text: "-57%", class: "home-badge-sale" }] },
   { headerClass: "green", badges: [{ text: "VIDEO", class: "home-badge-video" }, { text: "-41%", class: "home-badge-sale" }] },
   { headerClass: "purple", badges: [{ text: "ZOOM", class: "home-badge-zoom" }, { text: "-50%", class: "home-badge-sale" }] },
-  { headerClass: "teal", badges: [{ text: "VIDEO", class: "home-badge-video" }, { text: "-45%", class: "home-badge-sale" }] },
-  { headerClass: "navy", badges: [{ text: "ZOOM", class: "home-badge-zoom" }, { text: "-48%", class: "home-badge-sale" }] },
-  { headerClass: "blue", badges: [{ text: "VIDEO", class: "home-badge-video" }, { text: "-38%", class: "home-badge-sale" }] },
-  { headerClass: "green", badges: [{ text: "ZOOM", class: "home-badge-zoom" }, { text: "-52%", class: "home-badge-sale" }] }
 ];
 
 const AVATAR_COLORS = ["#185FA5", "#3B6D11", "#534AB7"];
@@ -72,16 +57,7 @@ const renderStars = (rating) => {
   return (
     <div className="home-star-rating-container" style={{ display: 'inline-flex', gap: '2px', color: '#EF9F27' }}>
       {[...Array(5)].map((_, i) => (
-        <svg
-          key={i}
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill={i < count ? "#EF9F27" : "none"}
-          stroke="#EF9F27"
-          strokeWidth="2"
-          style={{ verticalAlign: 'middle' }}
-        >
+        <svg key={i} width="13" height="13" viewBox="0 0 24 24" fill={i < count ? "#EF9F27" : "none"} stroke="#EF9F27" strokeWidth="2" style={{ verticalAlign: 'middle' }}>
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
         </svg>
       ))}
@@ -90,10 +66,10 @@ const renderStars = (rating) => {
 };
 
 const HomePage = () => {
-  const [activeFilter, setActiveFilter] = useState(1);
-  const [courses, setCourses] = useState([]);
+  const [featuredCourses, setFeaturedCourses] = useState([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
   const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingReviews, setLoadingReviews] = useState(true);
 
   // User Auth State
   const { user, isAuthenticated } = useSelector(state => state.auth);
@@ -105,7 +81,6 @@ const HomePage = () => {
     setIsDropdownOpen(false);
   };
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (!event.target.closest('.home-user-nav')) {
@@ -116,45 +91,62 @@ const HomePage = () => {
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
+  // Fetch Featured Courses (Lấy 4 khoá nổi bật)
   useEffect(() => {
-    const fetchHomeData = async () => {
+    const loadFeaturedCourses = async () => {
+      setLoadingCourses(true);
+      try {
+        const res = await fetchCourses({ page: 1, limit: 4, sort: "popular" });
+        if (res.data && res.data.data && res.data.data.courses) {
+          const list = res.data.data.courses;
+          const formatted = list.map((c, index) => {
+            const style = COURSE_STYLES[index % COURSE_STYLES.length];
+            return {
+              id: c.id,
+              featured: index === 1,
+              featuredLabel: index === 1 ? "⭐ Phổ biến nhất" : "",
+              headerClass: style.headerClass,
+              badges: style.badges,
+              title: c.title,
+              price: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(c.price || 0),
+              meta: c.description ? c.description.split('.')[0] : "",
+              schedule: c.description ? c.description.split('.').slice(1).join('.').trim() : "",
+              thumbnail: c.thumbnail,
+              rating: "★★★★★",
+              reviews: Math.floor(Math.random() * 200) + 50,
+              oldPrice: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format((c.price || 0) * 2)
+            };
+          });
+          setFeaturedCourses(formatted);
+        }
+      } catch (err) {
+        console.error("Error fetching featured courses:", err);
+      } finally {
+        setLoadingCourses(false);
+      }
+    };
+
+    loadFeaturedCourses();
+  }, []);
+
+  // Fetch Reviews
+  useEffect(() => {
+    const fetchReviewsData = async () => {
+      setLoadingReviews(true);
       try {
         const response = await axios.get("http://localhost:3000/api/home-data");
         if (response.data.success) {
-          const dbCourses = response.data.data.courses;
           const dbReviews = response.data.data.reviews;
-
-          if (dbCourses && dbCourses.length > 0) {
-            setCourses(dbCourses.map((c, index) => {
-              const style = COURSE_STYLES[index % COURSE_STYLES.length];
-              return {
-                id: c.id,
-                featured: index === 1,
-                featuredLabel: index === 1 ? "⭐ Phổ biến nhất" : "",
-                headerClass: style.headerClass,
-                badges: style.badges,
-                title: c.title,
-                price: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(c.price),
-                meta: c.description ? c.description.split('.')[0] : "",
-                schedule: c.description ? c.description.split('.').slice(1).join('.').trim() : "",
-                thumbnail: c.thumbnail,
-                rating: "★★★★★",
-                reviews: Math.floor(Math.random() * 200) + 50,
-                oldPrice: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(c.price * 2)
-              };
-            }));
-          }
-
           if (dbReviews && dbReviews.length > 0) {
             setReviews(dbReviews.map((r, index) => {
-              const user = r.User || {};
+              const userObj = r.User || {};
               let name = "Học viên UTE";
-              if (user.firstName && user.lastName) {
-                name = `${user.lastName} ${user.firstName}`;
-              } else if (user.fullName) {
-                name = user.fullName;
-              } else if (user.email) {
-                const emailName = user.email.split('@')[0];
+              if (userObj.firstName && userObj.lastName) {
+                name = `${userObj.lastName} ${userObj.firstName}`;
+              } else if (userObj.fullName) {
+                name = userObj.fullName;
+              } else if (userObj.email) {
+                const emailName = userObj.email.split('@')[0];
                 name = emailName.charAt(0).toUpperCase() + emailName.slice(1);
               }
               const avatar = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
@@ -172,13 +164,13 @@ const HomePage = () => {
           }
         }
       } catch (error) {
-        console.error("Error fetching homepage data:", error);
+        console.error("Error fetching reviews data:", error);
       } finally {
-        setLoading(false);
+        setLoadingReviews(false);
       }
     };
 
-    fetchHomeData();
+    fetchReviewsData();
   }, []);
 
   return (
@@ -195,8 +187,7 @@ const HomePage = () => {
 
         <div className="home-navbar-links">
           <Link to="/" className="active">Trang chủ</Link>
-          <a href="#zoom">Khóa học Zoom</a>
-          <a href="#video">Khóa học Video</a>
+          <Link to="/courses">Khóa học</Link>
           <a href="#blog">Blog</a>
           <a href="#tutorial">Tutorial</a>
         </div>
@@ -262,7 +253,7 @@ const HomePage = () => {
             Nền tảng khóa học lập trình dành cho sinh viên Đại học Công nghệ Kỹ thuật và cộng đồng lập trình viên Việt Nam. Học với giảng viên thực chiến, chấm bài tự động OJ.
           </p>
           <div className="home-hero-cta">
-            <button className="home-btn-primary">Xem Khóa Học</button>
+            <Link to="/courses" className="home-btn-primary" style={{ textDecoration: 'none' }}>Xem Khóa Học</Link>
             <button className="home-btn-outline">Liên hệ Zalo</button>
           </div>
 
@@ -282,61 +273,56 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* FILTER BAR */}
-      <div className="home-filter-bar">
-        <span className="home-filter-label">Lọc:</span>
-        {MOCK_FILTERS.map((filter) => (
-          <button
-            key={filter.id}
-            className={`home-pill ${activeFilter === filter.id ? 'active' : 'default'}`}
-            onClick={() => setActiveFilter(filter.id)}
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
-
-      {/* COURSES */}
+      {/* COURSES SECTION (Featured only) */}
       <section className="home-section">
-        <h2 className="home-section-title">Khóa Học Tại UTE Tech</h2>
-        {loading ? (
+        <h2 className="home-section-title">Khóa Học Nổi Bật</h2>
+        
+        {loadingCourses ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: '#85B7EB' }}>Đang tải khóa học...</div>
-        ) : courses.length > 0 ? (
-          <div className="home-course-grid">
-            {courses.map((course) => (
-              <div key={course.id} className={`home-course-card ${course.featured ? 'featured' : ''}`}>
-                {course.featured && (
-                  <div className="home-featured-label">{course.featuredLabel}</div>
-                )}
+        ) : featuredCourses.length > 0 ? (
+          <>
+            <div className="home-course-grid">
+              {featuredCourses.map((course) => (
+                <div key={course.id} className={`home-course-card ${course.featured ? 'featured' : ''}`}>
+                  {course.featured && (
+                    <div className="home-featured-label">{course.featuredLabel}</div>
+                  )}
 
-                <div
-                  className={`home-card-header ${course.headerClass}`}
-                  style={course.thumbnail ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(/images/courses/${course.thumbnail})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
-                >
-                  <div className="home-card-badges">
-                    {course.badges.map((badge, index) => (
-                      <span key={index} className={`home-badge ${badge.class}`}>
-                        {badge.text}
-                      </span>
-                    ))}
+                  <div
+                    className={`home-card-header ${course.headerClass}`}
+                    style={course.thumbnail ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(/images/courses/${course.thumbnail})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+                  >
+                    <div className="home-card-badges">
+                      {course.badges.map((badge, index) => (
+                        <span key={index} className={`home-badge ${badge.class}`}>
+                          {badge.text}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="home-card-title-text">{course.title}</div>
                   </div>
-                  <div className="home-card-title-text">{course.title}</div>
-                </div>
 
-                <div className="home-card-body">
-                  <div className="home-card-meta">{course.meta}</div>
-                  <div className="home-card-schedule">{course.schedule}</div>
-                  <div className="home-card-rating">
-                    {renderStars(course.rating)} <span>({course.reviews})</span>
-                  </div>
-                  <div className="home-card-price">
-                    {course.price}
-                    <span className="home-card-price-old">{course.oldPrice}</span>
+                  <div className="home-card-body">
+                    <div className="home-card-meta">{course.meta}</div>
+                    <div className="home-card-schedule">{course.schedule}</div>
+                    <div className="home-card-rating">
+                      {renderStars(course.rating)} <span>({course.reviews})</span>
+                    </div>
+                    <div className="home-card-price">
+                      {course.price}
+                      <span className="home-card-price-old">{course.oldPrice}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            
+            <div style={{ textAlign: 'center', marginTop: '40px' }}>
+              <Link to="/courses" className="home-btn-outline" style={{ textDecoration: 'none', padding: '12px 32px', fontSize: '15px' }}>
+                Xem tất cả khóa học →
+              </Link>
+            </div>
+          </>
         ) : (
           <div style={{ textAlign: 'center', padding: '40px 0', color: '#85B7EB' }}>Chưa có khóa học nào.</div>
         )}
@@ -359,7 +345,7 @@ const HomePage = () => {
       {/* TESTIMONIALS */}
       <section className="home-testimonial-section">
         <h2 className="home-section-title">Học viên nói gì về UTE Tech?</h2>
-        {loading ? (
+        {loadingReviews ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: '#85B7EB' }}>Đang tải đánh giá...</div>
         ) : reviews.length > 0 ? (
           <div className="home-testimonial-grid">
@@ -403,8 +389,8 @@ const HomePage = () => {
         <div className="home-footer-links-container">
           <div className="home-footer-links-col">
             <h4>Khóa Học</h4>
-            <a href="#zoom">Khóa học Zoom</a>
-            <a href="#video">Khóa học Video</a>
+            <Link to="/courses">Khóa học Zoom</Link>
+            <Link to="/courses">Khóa học Video</Link>
             <a href="#blog">Blog</a>
             <a href="#tutorial">Tutorial</a>
           </div>

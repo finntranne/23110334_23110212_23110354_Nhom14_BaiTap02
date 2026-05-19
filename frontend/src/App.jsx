@@ -6,6 +6,7 @@ import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/Register";
 import VerifySignUpOTPPage from "./pages/VerifySignUpOTP";
 import HomePage from "./pages/HomePage";
+import CoursesPage from "./pages/CoursesPage";
 
 function App() {
   return (
@@ -31,6 +32,8 @@ function App() {
 
         {/* Default Route */}
         <Route path="*" element={<Navigate to="/" replace />} />
+
+        <Route path="/courses" element={<CoursesPage />} />
       </Routes>
     </BrowserRouter>
   );

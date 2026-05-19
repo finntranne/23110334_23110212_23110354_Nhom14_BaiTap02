@@ -3,6 +3,8 @@ const router = express.Router();
 
 const authController = require("../controllers/authController");
 
+const courseController = require("../controllers/courseController");
+
 const { authenticate } = require("../middlewares/authMiddleware");
 
 const authorize = require("../middlewares/roleMiddleware");
@@ -69,7 +71,7 @@ router.post("/reset-password", authController.resetPasswordWithOTP);
 const homeController = require("../controllers/homeController");
 // HOME
 router.get("/home-data", homeController.getHomePageData);
-router.get("/courses", homeController.getCourses);
+router.get("/courses", courseController.getCourses);
 router.get("/featured-courses", homeController.getFeaturedCourses);
 
 module.exports = router;
