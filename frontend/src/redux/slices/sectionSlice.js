@@ -8,8 +8,6 @@ export const fetchLessonsBySectionId = createAsyncThunk(
     try {
       const res = await lessonAPI.getLessonsBySectionId(sectionId);
 
-      console.log(res.data);
-
       return {
         sectionId,
         lessons: res.data,

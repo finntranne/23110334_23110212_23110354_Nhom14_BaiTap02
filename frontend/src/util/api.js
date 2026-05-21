@@ -23,4 +23,15 @@ const getUserApi = () => {
   return axios.get(URL_API);
 };
 
-export { createUserApi, loginApi, getUserApi, verifyOTPApi };
+const getReviewsByCourseIdApi = (courseId) => {
+  const URL_API = `/api/review/course/${courseId}`;
+  return axios.get(URL_API);
+};
+
+export {
+  createUserApi,
+  loginApi,
+  getUserApi,
+  verifyOTPApi,
+  getReviewsByCourseIdApi,
+};
