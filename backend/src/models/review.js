@@ -6,11 +6,13 @@ module.exports = (sequelize, DataTypes) => {
       Review.belongsTo(models.Course, {
         foreignKey: "courseId",
         targetKey: "id",
+        onDelete: "CASCADE",
       });
 
       Review.belongsTo(models.User, {
         foreignKey: "userId",
         targetKey: "id",
+        onDelete: "CASCADE",
       });
     }
   }

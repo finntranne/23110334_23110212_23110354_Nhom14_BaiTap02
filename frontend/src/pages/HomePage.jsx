@@ -4,7 +4,8 @@ import "./HomePage.css";
 import { Link } from "react-router-dom";
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../redux/slices/authSlice';
-import { fetchCourses } from "../services/courseAPI";
+import { fetchCourses, fetchFeaturedCourses } from "../services/courseAPI";
+import HorizontalCourseSlider from "../components/HorizontalCourseSlider";
 
 // === STATIC UI DATA ===
 const MOCK_STATS = [
@@ -70,6 +71,10 @@ const HomePage = () => {
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [reviews, setReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(true);
+  
+  const [bestSelling, setBestSelling] = useState([]);
+  const [mostViewed, setMostViewed] = useState([]);
+  const [loadingFeatured, setLoadingFeatured] = useState(true);
 
   // User Auth State
   const { user, isAuthenticated } = useSelector(state => state.auth);
@@ -127,6 +132,26 @@ const HomePage = () => {
     };
 
     loadFeaturedCourses();
+  }, []);
+
+  // Fetch Best Selling & Most Viewed Courses (10 items each)
+  useEffect(() => {
+    const loadFeaturedAndPopular = async () => {
+      setLoadingFeatured(true);
+      try {
+        const res = await fetchFeaturedCourses();
+        if (res.data && res.data.success && res.data.data) {
+          setBestSelling(res.data.data.bestSelling || []);
+          setMostViewed(res.data.data.mostViewed || []);
+        }
+      } catch (err) {
+        console.error("Error fetching featured/popular courses:", err);
+      } finally {
+        setLoadingFeatured(false);
+      }
+    };
+
+    loadFeaturedAndPopular();
   }, []);
 
   // Fetch Reviews
@@ -326,6 +351,25 @@ const HomePage = () => {
         ) : (
           <div style={{ textAlign: 'center', padding: '40px 0', color: '#85B7EB' }}>Chưa có khóa học nào.</div>
         )}
+      </section>
+
+      {/* TOP 10 BEST SELLING & MOST VIEWED CAROUSELS */}
+      <section className="home-section featured-sliders-section" style={{ background: '#FFF', borderTop: '1px solid #E8ECF0', paddingBottom: '70px' }}>
+        <HorizontalCourseSlider
+          title="Top 10 Khóa Học Bán Chạy Nhất"
+          courses={bestSelling}
+          type="sales"
+          loading={loadingFeatured}
+        />
+      </section>
+
+      <section className="home-section featured-sliders-section" style={{ background: '#F4F6FA', borderTop: '1px solid #E8ECF0', paddingBottom: '70px' }}>
+        <HorizontalCourseSlider
+          title="Khóa Học Được Xem Nhiều Nhất"
+          courses={mostViewed}
+          type="views"
+          loading={loadingFeatured}
+        />
       </section>
 
       {/* WHY */}

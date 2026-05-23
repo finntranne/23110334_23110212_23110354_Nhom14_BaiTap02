@@ -100,12 +100,18 @@ const getFeaturedCourses = async (req, res) => {
       where: { status: 'published' }
     });
 
-    // Map deterministic mock views and sales
+    // Map database values with a deterministic fallback
     const mapped = allCourses.map(course => {
-      const sales = (15 - (course.id % 12)) * 18 + (course.id * 5) % 25;
-      const views = (course.id % 7 + 1) * 142 + (course.id * 8) % 45;
+      const courseJson = course.toJSON();
+      const dbSales = courseJson.sales !== undefined && courseJson.sales !== null ? courseJson.sales : 0;
+      const dbViews = courseJson.views !== undefined && courseJson.views !== null ? courseJson.views : 0;
+
+      // If database values are 0 (unseeded) or missing, fallback to rich mock data
+      const sales = dbSales > 0 ? dbSales : (15 - (course.id % 12)) * 18 + (course.id * 5) % 25;
+      const views = dbViews > 0 ? dbViews : (course.id % 7 + 1) * 142 + (course.id * 8) % 45;
+
       return {
-        ...course.toJSON(),
+        ...courseJson,
         sales,
         views
       };

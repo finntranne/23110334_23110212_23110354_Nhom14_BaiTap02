@@ -31,6 +31,14 @@ module.exports = (sequelize, DataTypes) => {
       startDate:     DataTypes.DATE,
       schedule:      DataTypes.STRING,
       isFeatured:    DataTypes.BOOLEAN,
+      views: {
+        type: DataTypes.INTEGER,
+        defaultValue: 0,
+      },
+      sales: {
+        type: DataTypes.INTEGER,
+        defaultValue: 0,
+      },
     },
     {
       sequelize,
