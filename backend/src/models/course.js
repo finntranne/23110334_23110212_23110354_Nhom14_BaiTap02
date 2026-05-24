@@ -10,6 +10,7 @@ module.exports = (sequelize, DataTypes) => {
       Course.hasMany(models.CourseOutcome,   { foreignKey: "courseId" });
       Course.hasMany(models.CourseTarget,    { foreignKey: "courseId" });
       Course.hasMany(models.Review,          { foreignKey: "courseId" });
+      Course.hasMany(models.CartItem,        { foreignKey: "courseId" });
     }
   }
 
@@ -17,6 +18,7 @@ module.exports = (sequelize, DataTypes) => {
     {
       title:         DataTypes.STRING,
       description:   DataTypes.STRING,
+      overview:      DataTypes.TEXT,
       price:         DataTypes.DECIMAL(10, 2),
       originalPrice: DataTypes.DECIMAL(10, 2),
       slug:          DataTypes.STRING,

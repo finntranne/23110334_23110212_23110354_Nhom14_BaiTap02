@@ -1,4 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchCart } from "./redux/slices/cartSlice";
+import { fetchNotifications } from "./redux/slices/notificationSlice";
+import { Toaster } from "react-hot-toast";
 
 import Login from "./pages/Login";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -9,9 +14,19 @@ import HomePage from "./pages/HomePage";
 import CoursesPage from "./pages/CoursesPage";
 
 import CourseDetailPage from "./pages/CourseDetailPage";
-
+import CartPage from "./pages/CartPage";
 
 function App() {
+  const dispatch = useDispatch();
+  const { isAuthenticated } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      dispatch(fetchCart());
+      dispatch(fetchNotifications());
+    }
+  }, [isAuthenticated, dispatch]);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -36,11 +51,15 @@ function App() {
         {/* Course Detail */}
         <Route path="/course/:id" element={<CourseDetailPage />} />
 
-        {/* Default Route */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Cart */}
+        <Route path="/cart" element={<CartPage />} />
 
         <Route path="/courses" element={<CoursesPage />} />
+
+        {/* Default Route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <Toaster position="top-right" />
     </BrowserRouter>
   );
 }

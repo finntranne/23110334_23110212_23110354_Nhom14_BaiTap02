@@ -18,6 +18,10 @@ export const fetchCourses = (params = {}) => {
   return api.get("/courses", { params: cleanParams });
 };
 
+export const fetchCategories = () => {
+  return api.get("/categories");
+};
+
 export const courseAPI = {
   // Fetch course detail by ID
   getCourseDetail: async (courseId) => {

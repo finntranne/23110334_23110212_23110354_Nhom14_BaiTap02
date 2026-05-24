@@ -4,6 +4,8 @@ import authReducer from "./slices/authSlice";
 import profileReducer from "./slices/profileSlice";
 import courseReducer from "./slices/courseSlice";
 import sectionReducer from "./slices/sectionSlice";
+import cartReducer from "./slices/cartSlice";
+import notificationReducer from "./slices/notificationSlice";
 
 export const store = configureStore({
   reducer: {
@@ -11,6 +13,8 @@ export const store = configureStore({
     profile: profileReducer,
     course: courseReducer,
     section: sectionReducer,
+    cart: cartReducer,
+    notification: notificationReducer,
   },
 });
 
