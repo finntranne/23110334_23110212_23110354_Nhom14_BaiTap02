@@ -1,7 +1,7 @@
 // src/pages/CourseDetailPage.jsx
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import {
   Clock3,
   BookOpen,
@@ -22,6 +22,8 @@ import {
 } from "../redux/slices/courseSlice";
 
 import { fetchLessonsBySectionId } from "../redux/slices/sectionSlice";
+import { addToCartThunk } from "../redux/slices/cartSlice";
+import toast from "react-hot-toast";
 
 import { fetchReviewsByCourseId } from "../redux/slices/reviewSlice";
 
@@ -136,9 +138,16 @@ const CourseDetailPage = () => {
         <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* LEFT */}
           <div className="lg:col-span-2">
-            <p className="text-sm text-slate-300 mb-3">
-              Trang chủ / Khóa học / Chi tiết
-            </p>
+            <div className="flex items-center gap-2 text-sm text-slate-300 mb-4">
+              <Link to="/" className="hover:text-white transition-colors flex items-center gap-1">
+                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>
+                Quay về trang chủ
+              </Link>
+              <span>/</span>
+              <span>Khóa học</span>
+              <span>/</span>
+              <span>Chi tiết</span>
+            </div>
 
             <h1 className="text-4xl font-bold leading-tight mb-4">
               {courseDetail.title}
@@ -218,8 +227,15 @@ const CourseDetailPage = () => {
                   Đăng ký ngay
                 </button>
 
-                <button className="w-full border border-blue-600 text-blue-600 hover:bg-blue-50 transition-all font-semibold py-3 rounded-xl">
-                  Học thử miễn phí
+                <button 
+                  onClick={() => {
+                    dispatch(addToCartThunk(courseDetail.id))
+                      .unwrap()
+                      .then(() => toast.success("Đã thêm vào giỏ hàng"))
+                      .catch((err) => toast.error(err || "Lỗi khi thêm vào giỏ hàng"));
+                  }}
+                  className="w-full border border-blue-600 text-blue-600 hover:bg-blue-50 transition-all font-semibold py-3 rounded-xl">
+                  Thêm vào giỏ hàng
                 </button>
 
                 <div className="border-t mt-6 pt-6 space-y-4 text-sm">

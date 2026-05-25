@@ -78,6 +78,21 @@ const buildOrderClause = (sort) => {
 
 class CourseService {
   /**
+   * Lấy danh sách danh mục (category) duy nhất từ DB
+   */
+  async getCategories() {
+    const rows = await db.Course.findAll({
+      attributes: [[db.Sequelize.fn('DISTINCT', db.Sequelize.col('category')), 'category']],
+      where: { status: 'published', category: { [Op.ne]: null } },
+      raw: true,
+    });
+    const categories = rows
+      .map(r => r.category)
+      .filter(Boolean);
+    return ['Tất cả', ...categories];
+  }
+
+  /**
    * Lấy chi tiết khoá học
    */
   async getCourseDetail(courseId) {

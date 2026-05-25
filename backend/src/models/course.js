@@ -10,6 +10,7 @@ module.exports = (sequelize, DataTypes) => {
       Course.hasMany(models.CourseOutcome, { foreignKey: "courseId" });
       Course.hasMany(models.CourseTarget, { foreignKey: "courseId" });
       Course.hasMany(models.Review, { foreignKey: "courseId" });
+      Course.hasMany(models.CartItem, { foreignKey: "courseId" });
     }
   }
 
@@ -17,14 +18,16 @@ module.exports = (sequelize, DataTypes) => {
     {
       title: DataTypes.STRING,
       description: DataTypes.STRING,
-      price: DataTypes.DECIMAL(10, 2),
       overview: DataTypes.TEXT,
+      price: DataTypes.DECIMAL(10, 2),
+      originalPrice: DataTypes.DECIMAL(10, 2),
       discountPercent: DataTypes.INTEGER,
       slug: DataTypes.STRING,
       thumbnail: DataTypes.STRING,
       status: DataTypes.ENUM("draft", "published", "archived"),
+      // --- Các cột mới cho filter ---
       type: DataTypes.ENUM("zoom", "video"),
-      category: DataTypes.STRING,      // "C++", "Python", "Web", ...
+      category: DataTypes.STRING, // "C++", "Python", "Web", ...
       rating: DataTypes.DECIMAL(2, 1),
       reviewCount: DataTypes.INTEGER,
       lessonCount: DataTypes.INTEGER,
@@ -39,12 +42,20 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         defaultValue: 0,
       },
+      createdAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      updatedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
     },
     {
       sequelize,
       modelName: "Course",
       tableName: "courses",
-      timestamps: false,
+      timestamps: true,
     },
   );
 

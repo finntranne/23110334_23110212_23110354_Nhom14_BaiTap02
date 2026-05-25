@@ -72,7 +72,13 @@ const homeController = require("../controllers/homeController");
 // HOME
 router.get("/home-data", homeController.getHomePageData);
 router.get("/courses", courseController.getCourses);
+router.get("/categories", courseController.getCategories);
 router.get("/featured-courses", homeController.getFeaturedCourses);
 
-module.exports = router;
- 
+// CART
+router.use("/cart", require("./cartRoutes"));
+
+// NOTIFICATIONS
+router.use("/notifications", require("./notificationRoutes"));
+
+module.exports = router; 

@@ -1,4 +1,4 @@
-const ProfileService = require('../services/ProfileService');
+const ProfileService = require('../services/profileService');
 
 class ProfileController {
   /**

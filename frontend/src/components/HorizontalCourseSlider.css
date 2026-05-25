@@ -1,0 +1,380 @@
+/* ==========================================================================
+   ── CARD STYLES (USED IN SLIDER) ──
+   ========================================================================== */
+
+.home-course-card {
+  background: #FFF;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #E8ECF0;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+  transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.home-course-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 35px rgba(4, 44, 83, 0.08);
+}
+
+.home-course-card.featured {
+  border: 2px solid #378ADD;
+  box-shadow: 0 6px 20px rgba(55, 138, 221, 0.12);
+  position: relative;
+}
+
+.home-course-card.featured:hover {
+  box-shadow: 0 24px 45px rgba(55, 138, 221, 0.22);
+}
+
+.home-featured-label {
+  background: linear-gradient(135deg, #E6F1FB 0%, #CBE0F8 100%);
+  color: #0C447C;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  padding: 5px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(55, 138, 221, 0.15);
+}
+
+.home-card-header {
+  height: 100px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  transition: all 0.3s ease;
+}
+
+.home-card-header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.2);
+  z-index: 1;
+  transition: background 0.3s ease;
+}
+
+.home-course-card:hover .home-card-header::before {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Gradient fallback backdrops */
+.home-card-header.navy { background: linear-gradient(135deg, #021B33 0%, #042C53 100%); }
+.home-card-header.blue { background: linear-gradient(135deg, #0C447C 0%, #062b50 100%); }
+.home-card-header.green { background: linear-gradient(135deg, #173803 0%, #27500A 100%); }
+.home-card-header.purple { background: linear-gradient(135deg, #251e5e 0%, #3C3489 100%); }
+.home-card-header.teal { background: linear-gradient(135deg, #03362b 0%, #085041 100%); }
+
+.home-card-badges {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  position: relative;
+  z-index: 5;
+}
+
+.home-badge {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.home-badge-zoom {
+  background: #0C447C;
+  color: #B5D4F4;
+}
+
+.home-badge-sale {
+  background: #E24B4A;
+  color: #FFF;
+  box-shadow: 0 2px 6px rgba(226, 75, 74, 0.3);
+}
+
+.home-badge-video {
+  background: #085041;
+  color: #9FE1CB;
+}
+
+.home-card-title-text {
+  font-size: 13.5px;
+  color: #FFF;
+  font-weight: 600;
+  line-height: 1.45;
+  position: relative;
+  z-index: 5;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.home-card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.home-card-meta {
+  font-size: 11.5px;
+  color: #718096;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.home-card-schedule {
+  font-size: 11.5px;
+  color: #A0AEC0;
+  margin-bottom: 10px;
+}
+
+.home-card-rating {
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.home-card-rating span {
+  color: #718096;
+  font-weight: 500;
+}
+
+.home-card-price {
+  font-size: 16px;
+  font-weight: 700;
+  color: #185FA5;
+  margin-top: auto;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.home-card-price-old {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: #A0AEC0;
+  text-decoration: line-through;
+  margin-left: 8px;
+}
+
+/* ==========================================================================
+   ── HORIZONTAL COURSE SLIDER STYLES ──
+   ========================================================================== */
+
+.slider-section-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.slider-header-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.slider-header-wrapper .home-section-title {
+  margin-bottom: 0;
+}
+
+.slider-nav-arrows {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.slider-arrow-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(24, 95, 165, 0.2);
+  background: #FFF;
+  color: #185FA5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.slider-arrow-btn:hover:not(.disabled) {
+  background: linear-gradient(135deg, #378ADD 0%, #185FA5 100%);
+  color: #FFF;
+  border-color: transparent;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(24, 95, 165, 0.25);
+}
+
+.slider-arrow-btn:active:not(.disabled) {
+  transform: translateY(1px);
+}
+
+.slider-arrow-btn.disabled {
+  background: #F4F6FA;
+  color: #A0AEC0;
+  border-color: #E2E8F0;
+  cursor: not-allowed;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+/* Slider Paging Viewport */
+.slider-viewport {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  padding: 10px 0 24px 0;
+  margin: -10px 0 -14px 0; /* Negate padding to allow card shadows on hover */
+}
+
+.slider-track {
+  display: flex;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.slider-page {
+  display: grid;
+  gap: 20px;
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.slider-course-card {
+  position: relative;
+  transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+/* Slider Card Index Tag */
+.slider-card-index {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 10;
+  background: rgba(2, 27, 51, 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FFF;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+
+/* Interactive Metrics Badge */
+.slider-card-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  align-self: flex-start;
+  font-weight: 500;
+}
+
+.sales-metric {
+  background: #FFF5F5;
+  color: #E24B4A;
+  border: 1px solid rgba(226, 75, 74, 0.15);
+}
+
+.sales-metric .metric-icon {
+  animation: pulseFlame 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes pulseFlame {
+  0% { transform: scale(1); filter: drop-shadow(0 0 1px rgba(226, 75, 74, 0.2)); }
+  100% { transform: scale(1.15); filter: drop-shadow(0 0 4px rgba(226, 75, 74, 0.6)); }
+}
+
+.views-metric {
+  background: #F0FDF4;
+  color: #15803D;
+  border: 1px solid rgba(21, 128, 61, 0.15);
+}
+
+/* Dots Indicator Pagination */
+.slider-dots-wrapper {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  align-items: center;
+}
+
+.slider-dot-btn {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: none;
+  background: #CBE0F8;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.slider-dot-btn:hover {
+  background: #378ADD;
+  transform: scale(1.2);
+}
+
+.slider-dot-btn.active {
+  width: 24px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #378ADD 0%, #185FA5 100%);
+  box-shadow: 0 2px 6px rgba(24, 95, 165, 0.3);
+}
+
+/* Loading state spinner */
+.slider-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 80px 0;
+  color: #185FA5;
+  font-weight: 500;
+  font-size: 14.5px;
+}
+
+.slider-loading .spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(24, 95, 165, 0.1);
+  border-top-color: #185FA5;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Featured Sliders Section Alignment */
+.featured-sliders-section {
+  padding: 64px 64px;
+  overflow: hidden;
+}
+
+@media (max-width: 992px) {
+  .featured-sliders-section {
+    padding: 48px 32px;
+  }
+}

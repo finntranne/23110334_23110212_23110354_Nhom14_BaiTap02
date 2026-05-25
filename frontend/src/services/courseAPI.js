@@ -22,6 +22,10 @@ export const fetchFeaturedCourses = () => {
   return api.get("/featured-courses");
 };
 
+export const fetchCategories = () => {
+  return api.get("/categories");
+};
+
 export const courseAPI = {
   // Fetch course detail by ID
   getCourseDetail: async (courseId) => {

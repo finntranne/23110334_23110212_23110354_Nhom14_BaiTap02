@@ -13,6 +13,16 @@ module.exports = (sequelize, DataTypes) => {
       User.hasMany(models.OTP, {
         foreignKey: "userId",
       });
+
+      // User có 1 giỏ hàng
+      User.hasOne(models.Cart, {
+        foreignKey: "userId",
+      });
+
+      // User có nhiều thông báo
+      User.hasMany(models.Notification, {
+        foreignKey: "userId",
+      });
     }
   }
   User.init(

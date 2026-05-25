@@ -17,6 +17,22 @@ const getCourses = async (req, res) => {
   }
 };
 
+const getCategories = async (req, res) => {
+  try {
+    const categories = await courseService.getCategories();
+    return res.status(200).json({
+      success: true,
+      data: categories,
+    });
+  } catch (error) {
+    console.error("Error in getCategories:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
 const getCourseDetail = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -32,6 +48,7 @@ const getCourseDetail = async (req, res, next) => {
 };
 
 module.exports = {
-  getCourseDetail,getCourses
+  getCourseDetail,
+  getCourses,
+  getCategories,
 };
-

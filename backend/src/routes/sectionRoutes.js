@@ -1,6 +1,6 @@
 const express = require("express");
 const sectionController = require("../controllers/sectionController");
-const lessonController = require("../controllers/LessonController");
+const lessonController = require("../controllers/lessonController");
 
 const router = express.Router();
 
