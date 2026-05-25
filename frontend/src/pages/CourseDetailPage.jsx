@@ -1,5 +1,5 @@
 // src/pages/CourseDetailPage.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import {
@@ -23,24 +23,32 @@ import {
 
 import { fetchLessonsBySectionId } from "../redux/slices/sectionSlice";
 
+import { fetchReviewsByCourseId } from "../redux/slices/reviewSlice";
+
 const CourseDetailPage = () => {
   const dispatch = useDispatch();
   const { id } = useParams();
 
-  const { courseDetail, sections, loading } = useSelector(
-    (state) => state.course,
+  const {
+    courseDetail,
+    sections,
+    loading: courseLoading,
+  } = useSelector((state) => state.course);
+
+  const { reviews, loading: reviewLoading } = useSelector(
+    (state) => state.review,
   );
+
+  const { lessonsBySection } = useSelector((state) => state.section);
 
   const [activeSectionId, setActiveSectionId] = useState(null);
 
   const [sectionData, setSectionData] = useState([]);
 
-  const { lessonsBySection } = useSelector((state) => state.section);
-  console.log(lessonsBySection);
-
   useEffect(() => {
     dispatch(fetchCourseDetail(id));
     dispatch(fetchCourseSections(id));
+    dispatch(fetchReviewsByCourseId(id));
   }, [dispatch, id]);
 
   useEffect(() => {
@@ -53,7 +61,6 @@ const CourseDetailPage = () => {
       return;
     }
 
-    // nếu chưa có data mới fetch
     if (!lessonsBySection[sectionId]) {
       dispatch(fetchLessonsBySectionId(sectionId));
     }
@@ -61,7 +68,60 @@ const CourseDetailPage = () => {
     setActiveSectionId(sectionId);
   };
 
-  if (loading || !courseDetail) {
+  const totalReviews = reviews.length;
+
+  const averageRating =
+    totalReviews > 0
+      ? (
+          reviews.reduce((sum, review) => sum + review.rating, 0) / totalReviews
+        ).toFixed(1)
+      : 0;
+
+  // đếm số lượng từng sao
+  const ratingCount = {
+    5: 0,
+    4: 0,
+    3: 0,
+    2: 0,
+    1: 0,
+  };
+
+  reviews.forEach((review) => {
+    ratingCount[review.rating]++;
+  });
+
+  const REVIEWS_PER_LOAD = 2;
+
+  const [visibleCount, setVisibleCount] = useState(REVIEWS_PER_LOAD);
+
+  const loadMoreRef = useRef(null);
+
+  useEffect(() => {
+    if (!loadMoreRef.current) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const firstEntry = entries[0];
+
+        if (firstEntry.isIntersecting && visibleCount < reviews.length) {
+          setVisibleCount((prev) =>
+            Math.min(prev + REVIEWS_PER_LOAD, reviews.length),
+          );
+        }
+      },
+      {
+        threshold: 0.5,
+      },
+    );
+
+    observer.observe(loadMoreRef.current);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [visibleCount, reviews.length]);
+
+  if (courseLoading || reviewLoading || !courseDetail) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
@@ -403,47 +463,160 @@ const CourseDetailPage = () => {
           </div>
 
           {/* REVIEW */}
-          {/*<div className="bg-white rounded-2xl p-6 shadow-sm">
+          <div className="bg-white rounded-2xl p-6 shadow-sm">
             <h2 className="text-2xl font-bold mb-6">Đánh giá học viên</h2>
 
-            <div className="flex items-center gap-10">
-              <div>
-                <h3 className="text-6xl font-bold text-blue-700">4.9</h3>
+            {/* Tổng quan đánh giá */}
+            <div className="flex flex-col lg:flex-row gap-10">
+              {/* Điểm trung bình */}
+              <div className="lg:w-1/4">
+                <h3 className="text-6xl font-bold text-blue-700">
+                  {averageRating}
+                </h3>
 
-                <div className="flex mt-2">
+                {/* Sao trung bình */}
+                <div className="flex mt-3">
                   {Array.from({ length: 5 }).map((_, index) => (
                     <Star
                       key={index}
-                      size={20}
-                      className="fill-yellow-400 text-yellow-400"
+                      size={22}
+                      className={`${
+                        index < Math.round(averageRating)
+                          ? "fill-yellow-400 text-yellow-400"
+                          : "text-slate-300"
+                      }`}
                     />
                   ))}
                 </div>
 
-                <p className="text-slate-500 mt-2">999 đánh giá</p>
+                <p className="text-slate-500 mt-3">{totalReviews} đánh giá</p>
               </div>
 
-              <div className="flex-1 space-y-3">
-                {[5, 4, 3, 2, 1].map((star) => (
-                  <div key={star} className="flex items-center gap-3">
-                    <span className="w-3">{star}</span>
+              {/* Thống kê số sao */}
+              <div className="flex-1 space-y-4">
+                {[5, 4, 3, 2, 1].map((star) => {
+                  const percent =
+                    totalReviews > 0
+                      ? (ratingCount[star] / totalReviews) * 100
+                      : 0;
 
-                    <div className="flex-1 bg-slate-200 h-2 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full bg-yellow-400 ${
-                          star === 5
-                            ? "w-[90%]"
-                            : star === 4
-                              ? "w-[8%]"
-                              : "w-[2%]"
-                        }`}
-                      ></div>
+                  return (
+                    <div key={star} className="flex items-center gap-4">
+                      {/* Số sao */}
+                      <div className="flex items-center gap-1 w-12">
+                        <span className="font-medium">{star}</span>
+
+                        <Star
+                          size={14}
+                          className="fill-yellow-400 text-yellow-400"
+                        />
+                      </div>
+
+                      {/* Thanh progress */}
+                      <div className="flex-1 bg-slate-200 h-3 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-yellow-400 rounded-full transition-all duration-500"
+                          style={{
+                            width: `${percent}%`,
+                          }}
+                        ></div>
+                      </div>
+
+                      {/* Số lượng */}
+                      <span className="text-sm text-slate-500 w-10 text-right">
+                        {ratingCount[star]}
+                      </span>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
-          </div> */}
+
+            {/* Danh sách review */}
+            <div className="mt-10 border-t pt-8">
+              <h3 className="text-xl font-semibold mb-6">Tất cả đánh giá</h3>
+
+              <div className="space-y-8">
+                {reviews.length > 0 ? (
+                  <>
+                    {reviews.slice(0, visibleCount).map((review) => (
+                      <div
+                        key={review.id}
+                        className="border-b border-slate-200 pb-6"
+                      >
+                        <div className="flex items-start gap-4">
+                          {/* Avatar */}
+                          {review.avatar ? (
+                            <img
+                              src={review.avatar}
+                              alt=""
+                              className="w-12 h-12 rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold">
+                              {review.fullName
+                                ? review.fullName.charAt(0).toUpperCase()
+                                : "U"}
+                            </div>
+                          )}
+
+                          <div className="flex-1">
+                            {/* Header */}
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                              <div>
+                                <h4 className="font-semibold text-lg">
+                                  {review.fullName || `User ${review.userId}`}
+                                </h4>
+
+                                <div className="flex items-center gap-1 mt-1">
+                                  {Array.from({ length: 5 }).map((_, index) => (
+                                    <Star
+                                      key={index}
+                                      size={16}
+                                      className={`${
+                                        index < review.rating
+                                          ? "fill-yellow-400 text-yellow-400"
+                                          : "text-slate-300"
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+
+                              <span className="text-sm text-slate-500">
+                                {new Date(review.createdAt).toLocaleDateString(
+                                  "vi-VN",
+                                )}
+                              </span>
+                            </div>
+
+                            {/* Nội dung */}
+                            <p className="text-slate-700 leading-relaxed mt-4">
+                              {review.comment}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Trigger load thêm */}
+                    {visibleCount < reviews.length && (
+                      <div
+                        ref={loadMoreRef}
+                        className="flex justify-center py-6"
+                      >
+                        <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center py-10 text-slate-500">
+                    Chưa có đánh giá nào
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* RIGHT SIDEBAR */}

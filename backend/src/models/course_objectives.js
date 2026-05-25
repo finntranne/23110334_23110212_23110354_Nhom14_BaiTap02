@@ -19,6 +19,7 @@ module.exports = (sequelize, DataTypes) => {
       sequelize,
       modelName: "CourseObjective",
       tableName: "course_objectives",
+      timestamps: false,
     },
   );
   return CourseObjective;

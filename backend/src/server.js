@@ -11,17 +11,21 @@ const db = require("./models");
 
 const courseRoutes = require("./routes/courseRoutes");
 const sectionRoutes = require("./routes/sectionRoutes");
+const reviewRoutes = require("./routes/reviewRouters");
 
 const app = express();
 
 // ========== DATABASE SYNC ==========
 const { seedMoreCourses } = require("./utils/seed_more");
-db.sequelize.sync({ alter: true }).then(() => {
-  seedMoreCourses();
-}).catch(err => {
-  console.error("❌ Lỗi đồng bộ database:", err);
-  process.exit(1);
-});
+db.sequelize
+  .sync({ alter: true })
+  .then(() => {
+    seedMoreCourses();
+  })
+  .catch((err) => {
+    console.error("❌ Lỗi đồng bộ database:", err);
+    process.exit(1);
+  });
 
 // ========== MIDDLEWARE ==========
 app.use(express.json());
@@ -44,7 +48,7 @@ app.use("/api", api);
 app.use("/api/profile", profileRoutes);
 app.use("/api/course", courseRoutes);
 app.use("/api/section", sectionRoutes);
-
+app.use("/api/review", reviewRoutes);
 // Route kiểm tra server
 app.get("/", (req, res) => {
   res.json({

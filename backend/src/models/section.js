@@ -23,6 +23,7 @@ module.exports = (sequelize, DataTypes) => {
       sequelize,
       modelName: "Section",
       tableName: "sections",
+      timestamps: false,
     },
   );
   return Section;
