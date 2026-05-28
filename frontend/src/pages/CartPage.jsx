@@ -104,7 +104,13 @@ const CartPage = () => {
                         />
                       </div>
                       <img
-                        src={item.Course?.thumbnail || "https://placehold.co/100x100"}
+                        src={
+                          item.Course?.thumbnail
+                            ? (item.Course.thumbnail.startsWith("http") || item.Course.thumbnail.startsWith("/")
+                              ? item.Course.thumbnail
+                              : `/images/courses/${item.Course.thumbnail}`)
+                            : "https://placehold.co/100x100"
+                        }
                         alt={item.Course?.title}
                         className="w-28 h-20 object-cover rounded-lg shadow-sm"
                       />

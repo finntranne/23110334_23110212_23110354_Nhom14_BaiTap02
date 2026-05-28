@@ -11,7 +11,6 @@ const db = require("./models");
 
 const courseRoutes = require("./routes/courseRoutes");
 const sectionRoutes = require("./routes/sectionRoutes");
-const reviewRoutes = require("./routes/reviewRouters");
 
 const app = express();
 
@@ -48,7 +47,6 @@ app.use("/api", api);
 app.use("/api/profile", profileRoutes);
 app.use("/api/course", courseRoutes);
 app.use("/api/section", sectionRoutes);
-app.use("/api/review", reviewRoutes);
 // Route kiểm tra server
 app.get("/", (req, res) => {
   res.json({

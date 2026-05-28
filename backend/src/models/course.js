@@ -11,6 +11,7 @@ module.exports = (sequelize, DataTypes) => {
       Course.hasMany(models.CourseTarget, { foreignKey: "courseId" });
       Course.hasMany(models.Review, { foreignKey: "courseId" });
       Course.hasMany(models.CartItem, { foreignKey: "courseId" });
+      Course.hasMany(models.Enrollment, { foreignKey: "courseId" });
     }
   }
 

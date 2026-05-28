@@ -254,6 +254,7 @@ const HomePage = () => {
                 {isDropdownOpen && (
                   <div className="absolute top-[calc(100%+10px)] right-0 bg-[rgba(10,25,47,0.95)] backdrop-blur-[16px] border border-[rgba(133,183,235,0.2)] rounded-[12px] shadow-[0_15px_35px_rgba(0,0,0,0.35),0_0_20px_rgba(55,138,221,0.1)] min-w-[230px] py-2 z-[1100] animate-[dropdownIn_0.3s_cubic-bezier(0.19,1,0.22,1)_forwards]">
                     <Link to="/profile" className="flex items-center px-5 py-3 text-[13.5px] text-[#CBE0F8] no-underline bg-transparent hover:bg-[rgba(55,138,221,0.1)] hover:text-white transition-all border-l-4 border-transparent hover:border-[#378ADD]">Thông tin cá nhân</Link>
+                    <Link to="/my-courses" className="flex items-center px-5 py-3 text-[13.5px] text-[#CBE0F8] no-underline bg-transparent hover:bg-[rgba(55,138,221,0.1)] hover:text-white transition-all border-l-4 border-transparent hover:border-[#378ADD]">Khóa học của tôi</Link>
                     <div className="h-px bg-[rgba(133,183,235,0.12)] my-1.5"></div>
                     <button onClick={handleLogout} className="flex items-center w-full text-left px-5 py-3 text-[13.5px] text-[#CBE0F8] bg-transparent border-none cursor-pointer hover:bg-[rgba(55,138,221,0.1)] hover:text-white transition-all border-l-4 border-transparent hover:border-[#378ADD]">Đăng xuất</button>
                   </div>
@@ -317,7 +318,7 @@ const HomePage = () => {
           <>
             <div className="grid grid-cols-4 max-[1120px]:grid-cols-3 max-md:grid-cols-2 max-sm:grid-cols-1 gap-5 w-full">
               {featuredCourses.map((course) => (
-                <div key={course.id} className={`h-full bg-white rounded-[16px] overflow-hidden border flex flex-col transition-all duration-[400ms] hover:-translate-y-2 hover:shadow-[0_20px_35px_rgba(4,44,83,0.08)] ${course.featured ? 'border-[2px] border-[#378ADD] shadow-[0_6px_20px_rgba(55,138,221,0.12)]' : 'border-[#E8ECF0] shadow-[0_4px_15px_rgba(0,0,0,0.02)]'}`}>
+                <Link key={course.id} to={`/course/${course.id}`} className={`no-underline text-inherit h-full bg-white rounded-[16px] overflow-hidden border flex flex-col transition-all duration-[400ms] hover:-translate-y-2 hover:shadow-[0_20px_35px_rgba(4,44,83,0.08)] ${course.featured ? 'border-[2px] border-[#378ADD] shadow-[0_6px_20px_rgba(55,138,221,0.12)]' : 'border-[#E8ECF0] shadow-[0_4px_15px_rgba(0,0,0,0.02)]'}`}>
                   {course.featured && (
                     <div className="bg-gradient-to-r from-[#E6F1FB] to-[#CBE0F8] text-[#0C447C] text-[10px] font-semibold text-center py-[5px] tracking-[0.5px] uppercase border-b border-[rgba(55,138,221,0.15)]">{course.featuredLabel}</div>
                   )}
@@ -346,7 +347,7 @@ const HomePage = () => {
                       <span className="text-[11.5px] font-normal text-[#A0AEC0] line-through ml-2">{course.oldPrice}</span>
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
             <div className="text-center mt-10">

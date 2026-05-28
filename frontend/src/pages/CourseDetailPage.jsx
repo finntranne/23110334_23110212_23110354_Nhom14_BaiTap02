@@ -207,7 +207,13 @@ const CourseDetailPage = () => {
           <div>
             <div className="bg-white rounded-2xl overflow-hidden shadow-xl sticky top-5">
               <img
-                src={courseDetail.thumbnail}
+                src={
+                  courseDetail.thumbnail
+                    ? (courseDetail.thumbnail.startsWith("http") || courseDetail.thumbnail.startsWith("/")
+                      ? courseDetail.thumbnail
+                      : `/images/courses/${courseDetail.thumbnail}`)
+                    : "https://picsum.photos/800/450"
+                }
                 alt=""
                 className="w-full h-52 object-cover"
               />

@@ -12,6 +12,7 @@ import RegisterPage from "./pages/Register";
 import VerifySignUpOTPPage from "./pages/VerifySignUpOTP";
 import HomePage from "./pages/HomePage";
 import CoursesPage from "./pages/CoursesPage";
+import MyCoursesPage from "./pages/MyCoursesPage";
 
 import CourseDetailPage from "./pages/CourseDetailPage";
 import CartPage from "./pages/CartPage";
@@ -47,6 +48,9 @@ function App() {
 
         {/* Profile */}
         <Route path="/profile" element={<ProfilePage />} />
+
+        {/* My Courses */}
+        <Route path="/my-courses" element={<MyCoursesPage />} />
 
         {/* Course Detail */}
         <Route path="/course/:id" element={<CourseDetailPage />} />

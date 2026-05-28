@@ -2,16 +2,24 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.addColumn("courses", "views", {
-      type: Sequelize.INTEGER,
-      defaultValue: 0,
-      allowNull: false,
-    });
-    await queryInterface.addColumn("courses", "sales", {
-      type: Sequelize.INTEGER,
-      defaultValue: 0,
-      allowNull: false,
-    });
+    try {
+      await queryInterface.addColumn("courses", "views", {
+        type: Sequelize.INTEGER,
+        defaultValue: 0,
+        allowNull: false,
+      });
+    } catch (e) {
+      if (!e.message.includes("Duplicate column name")) throw e;
+    }
+    try {
+      await queryInterface.addColumn("courses", "sales", {
+        type: Sequelize.INTEGER,
+        defaultValue: 0,
+        allowNull: false,
+      });
+    } catch (e) {
+      if (!e.message.includes("Duplicate column name")) throw e;
+    }
   },
 
   async down(queryInterface, Sequelize) {

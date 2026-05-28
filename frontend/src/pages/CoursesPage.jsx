@@ -134,6 +134,7 @@ const CoursesPage = () => {
                 {isDropdownOpen && (
                   <div className="absolute top-[calc(100%+10px)] right-0 bg-[rgba(10,25,47,0.95)] backdrop-blur-[16px] border border-[rgba(133,183,235,0.2)] rounded-[12px] shadow-[0_15px_35px_rgba(0,0,0,0.35)] min-w-[230px] py-2 z-[1100]">
                     <Link to="/profile" className="flex items-center px-5 py-3 text-[13.5px] text-[#CBE0F8] no-underline hover:bg-[rgba(55,138,221,0.1)] hover:text-white transition-all">Thông tin cá nhân</Link>
+                    <Link to="/my-courses" className="flex items-center px-5 py-3 text-[13.5px] text-[#CBE0F8] no-underline hover:bg-[rgba(55,138,221,0.1)] hover:text-white transition-all">Khóa học của tôi</Link>
                     <div className="h-px bg-[rgba(133,183,235,0.12)] my-1.5"></div>
                     <button onClick={handleLogout} className="flex items-center w-full text-left px-5 py-3 text-[13.5px] text-[#CBE0F8] bg-transparent border-none cursor-pointer hover:bg-[rgba(55,138,221,0.1)] hover:text-white transition-all">Đăng xuất</button>
                   </div>

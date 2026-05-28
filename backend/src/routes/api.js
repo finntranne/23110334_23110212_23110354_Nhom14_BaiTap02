@@ -78,7 +78,11 @@ router.get("/featured-courses", homeController.getFeaturedCourses);
 // CART
 router.use("/cart", require("./cartRoutes"));
 
-// NOTIFICATIONS
+router.get("/my-courses", authenticate, require("../controllers/enrollmentController").getMyEnrollments);
+
 router.use("/notifications", require("./notificationRoutes"));
 
-module.exports = router; 
+// REVIEWS
+router.use("/review", require("./reviewRouters"));
+
+module.exports = router;

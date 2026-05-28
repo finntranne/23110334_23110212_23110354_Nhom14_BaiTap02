@@ -23,6 +23,11 @@ module.exports = (sequelize, DataTypes) => {
       User.hasMany(models.Notification, {
         foreignKey: "userId",
       });
+
+      // User có nhiều enrollments (khóa học đã mua)
+      User.hasMany(models.Enrollment, {
+        foreignKey: "userId",
+      });
     }
   }
   User.init(

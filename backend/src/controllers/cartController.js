@@ -135,6 +135,16 @@ const checkout = async (req, res) => {
 
     const courseNames = courses.map(c => c.title).join(', ');
 
+        // Tạo bản ghi enrollment cho mỗi khóa học đã mua
+        const Enrollment = db.Enrollment;
+        // Kiểm tra và tạo enrollment nếu chưa tồn tại
+        for (const courseId of courseIds) {
+          const existing = await Enrollment.findOne({ where: { userId, courseId } });
+          if (!existing) {
+            await Enrollment.create({ userId, courseId, progress: 0, completedLessons: 0 });
+          }
+        }
+
     // Xóa các khóa học đã chọn khỏi giỏ hàng
     await CartItem.destroy({
       where: {
