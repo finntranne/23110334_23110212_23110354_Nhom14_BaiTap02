@@ -49,7 +49,7 @@ function App() {
         <Route path="/profile" element={<ProfilePage />} />
 
         {/* Course Detail */}
-        <Route path="/course/:id" element={<CourseDetailPage />} />
+        <Route path="/course/:slug" element={<CourseDetailPage />} />
 
         {/* Cart */}
         <Route path="/cart" element={<CartPage />} />

@@ -1,63 +1,36 @@
-"use strict";
-const { Model } = require("sequelize");
+const mongoose = require("mongoose");
 
-module.exports = (sequelize, DataTypes) => {
-  class Course extends Model {
-    static associate(models) {
-      Course.hasMany(models.Section, { foreignKey: "courseId" });
-      Course.hasMany(models.CourseReason, { foreignKey: "courseId" });
-      Course.hasMany(models.CourseObjective, { foreignKey: "courseId" });
-      Course.hasMany(models.CourseOutcome, { foreignKey: "courseId" });
-      Course.hasMany(models.CourseTarget, { foreignKey: "courseId" });
-      Course.hasMany(models.Review, { foreignKey: "courseId" });
-      Course.hasMany(models.CartItem, { foreignKey: "courseId" });
-    }
-  }
+const CourseSchema = new mongoose.Schema({
 
-  Course.init(
-    {
-      title: DataTypes.STRING,
-      description: DataTypes.STRING,
-      overview: DataTypes.TEXT,
-      price: DataTypes.DECIMAL(10, 2),
-      originalPrice: DataTypes.DECIMAL(10, 2),
-      discountPercent: DataTypes.INTEGER,
-      slug: DataTypes.STRING,
-      thumbnail: DataTypes.STRING,
-      status: DataTypes.ENUM("draft", "published", "archived"),
-      // --- Các cột mới cho filter ---
-      type: DataTypes.ENUM("zoom", "video"),
-      category: DataTypes.STRING, // "C++", "Python", "Web", ...
-      rating: DataTypes.DECIMAL(2, 1),
-      reviewCount: DataTypes.INTEGER,
-      lessonCount: DataTypes.INTEGER,
-      startDate: DataTypes.DATE,
-      schedule: DataTypes.STRING,
-      isFeatured: DataTypes.BOOLEAN,
-      views: {
-        type: DataTypes.INTEGER,
-        defaultValue: 0,
-      },
-      sales: {
-        type: DataTypes.INTEGER,
-        defaultValue: 0,
-      },
-      createdAt: {
-        type: DataTypes.DATE,
-        allowNull: true,
-      },
-      updatedAt: {
-        type: DataTypes.DATE,
-        allowNull: true,
-      },
-    },
-    {
-      sequelize,
-      modelName: "Course",
-      tableName: "courses",
-      timestamps: true,
-    },
-  );
+  title: { type: String, required: true },
+  description: { type: String },
+  overview: { type: String },
+  originalPrice: { type: Number, default: 0 },
+  discountPercent: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100,
+  },
+  slug: { type: String, unique: true },
+  thumbnail: { type: String },
+  status: { type: String, enum: ["draft", "published", "archived"], default: "published" },
+  type: { type: String, enum: ["zoom", "video"], default: "video" },
+  categoryId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Category", required: true
+  },
+  tags: [String],
+  startDate: Date,
 
-  return Course;
-};
+  endDate: Date,
+
+  schedule: String,
+  isFeatured: { type: Boolean, default: false },
+  views: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
+
+
+module.exports = mongoose.models.Course || mongoose.model("Course", CourseSchema);

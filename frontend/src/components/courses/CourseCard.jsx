@@ -37,10 +37,12 @@ const CourseCard = ({ course, index = 0 }) => {
     currency: "VND",
   }).format(course.price || 0);
 
-  const oldPriceFormatted = new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format((course.originalPrice || (course.price || 0) * 2));
+  const oldPriceFormatted = course.originalPrice && course.originalPrice > course.price
+    ? new Intl.NumberFormat("vi-VN", {
+        style: "currency",
+        currency: "VND",
+      }).format(course.originalPrice)
+    : null;
 
   const discountPct =
     course.originalPrice && course.originalPrice > course.price
@@ -57,7 +59,7 @@ const CourseCard = ({ course, index = 0 }) => {
 
   return (
     <Link
-      to={`/course/${course.id}`}
+      to={`/course/${course.slug || course.id}`}
       className="bg-white rounded-[16px] overflow-hidden border border-[#E8ECF0] flex flex-col transition-all duration-[400ms] hover:-translate-y-2 hover:shadow-[0_20px_35px_rgba(4,44,83,0.08)] no-underline text-inherit h-full"
     >
       <div
@@ -103,7 +105,9 @@ const CourseCard = ({ course, index = 0 }) => {
         </div>
         <div className="text-[16px] font-bold text-[#185FA5] mt-auto flex items-baseline flex-wrap">
           {priceFormatted}
-          <span className="text-[11.5px] font-normal text-[#A0AEC0] line-through ml-2">{oldPriceFormatted}</span>
+          {oldPriceFormatted && (
+            <span className="text-[11.5px] font-normal text-[#A0AEC0] line-through ml-2">{oldPriceFormatted}</span>
+          )}
         </div>
       </div>
     </Link>

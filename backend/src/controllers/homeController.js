@@ -1,20 +1,104 @@
-const db = require("../models");
+const db = {
+  Course: require("../models/course"),
+  Review: require("../models/review"),
+  User: require("../models/user")
+};
+const CategoryModel = require("../models/category");
 
 const getHomePageData = async (req, res) => {
   try {
-    const courses = await db.Course.findAll({
-      where: { status: 'published' },
-      limit: 8
-    });
-
-    const reviews = await db.Review.findAll({
-      include: [
-        {
-          model: db.User,
-          attributes: { exclude: ['password'] }
+    const rawCourses = await db.Course.aggregate([
+      { $match: { status: 'published' } },
+      { $limit: 8 },
+      {
+        $lookup: {
+          from: "reviews",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "reviewsData"
         }
-      ],
-      limit: 6
+      },
+      {
+        $lookup: {
+          from: "sections",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "sectionsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "lessons",
+          localField: "sectionsData._id",
+          foreignField: "sectionId",
+          as: "lessonsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "categoryData"
+        }
+      },
+      {
+        $addFields: {
+          reviewCount: { $size: "$reviewsData" },
+          rating: { 
+            $round: [
+              { $ifNull: [ { $avg: "$reviewsData.rating" }, 0 ] },
+              1
+            ]
+          },
+          lessonCount: { $size: "$lessonsData" },
+          category: { $ifNull: [ { $arrayElemAt: ["$categoryData.name", 0] }, null ] },
+          price: {
+            $round: [
+              {
+                $multiply: [
+                  "$originalPrice",
+                  {
+                    $subtract: [
+                      1,
+                      { $divide: [ { $ifNull: ["$discountPercent", 0] }, 100 ] }
+                    ]
+                  }
+                ]
+              },
+              0
+            ]
+          }
+        }
+      },
+      {
+        $project: {
+          reviewsData: 0,
+          sectionsData: 0,
+          lessonsData: 0,
+          categoryData: 0
+        }
+      }
+    ]);
+
+    const courses = rawCourses.map(c => ({
+      ...c,
+      id: c._id.toString()
+    }));
+
+    const reviews = await db.Review.find().limit(6).lean();
+    const userIds = [...new Set(reviews.map((r) => r.userId).filter(Boolean))];
+    const users = await db.User.find({ _id: { $in: userIds } }, "-password").lean();
+    const userMap = new Map(users.map((u) => [u._id.toString(), u]));
+
+    reviews.forEach((r) => {
+      const u = userMap.get(r.userId ? r.userId.toString() : "");
+      r.id = r._id.toString();
+      r.User = u ? {
+        id: u._id.toString(),
+        full_name: u.fullName,
+        profile_image: u.image
+      } : null;
     });
 
     return res.status(200).json({
@@ -42,43 +126,111 @@ const getCourses = async (req, res) => {
     let whereClause = { status: 'published' };
     
     if (category !== "Tất cả") {
-      const { Op } = require("sequelize");
       if (category === "Zoom Live") {
-        whereClause.description = { [Op.like]: "%Lịch học%" };
+        whereClause.type = "zoom";
       } else if (category === "Video") {
-        whereClause.description = { [Op.like]: "%Tự học%" };
-      } else if (category === "C++") {
-        whereClause.title = { [Op.like]: "%C++%" };
-      } else if (category === "Web") {
-        whereClause[Op.or] = [
-          { title: { [Op.like]: "%Web%" } },
-          { title: { [Op.like]: "%React%" } }
-        ];
-      } else if (category === "Backend") {
-        whereClause[Op.or] = [
-          { title: { [Op.like]: "%Backend%" } },
-          { title: { [Op.like]: "%DevOps%" } }
-        ];
-      } else if (category === "Java") {
-        whereClause.title = { [Op.like]: "%Java%" };
-      } else if (category === "Python") {
-        whereClause.title = { [Op.like]: "%Python%" };
+        whereClause.type = "video";
+      } else {
+        const catDoc = await CategoryModel.findOne({ name: { $regex: new RegExp("^" + category + "$", "i") } }).lean();
+        if (catDoc) {
+          whereClause.categoryId = catDoc._id;
+        } else {
+          // If category not found, return empty result using an invalid ObjectId
+          const mongoose = require("mongoose");
+          whereClause.categoryId = new mongoose.Types.ObjectId();
+        }
       }
     }
     
     const offset = (page - 1) * limit;
     
-    const { count, rows } = await db.Course.findAndCountAll({
-      where: whereClause,
-      limit: limit,
-      offset: offset,
-      order: [['id', 'ASC']]
-    });
+    const count = await db.Course.countDocuments(whereClause);
+
+    const rows = await db.Course.aggregate([
+      { $match: whereClause },
+      {
+        $lookup: {
+          from: "reviews",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "reviewsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "sections",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "sectionsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "lessons",
+          localField: "sectionsData._id",
+          foreignField: "sectionId",
+          as: "lessonsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "categoryData"
+        }
+      },
+      {
+        $addFields: {
+          reviewCount: { $size: "$reviewsData" },
+          rating: { 
+            $round: [
+              { $ifNull: [ { $avg: "$reviewsData.rating" }, 0 ] },
+              1
+            ]
+          },
+          lessonCount: { $size: "$lessonsData" },
+          category: { $ifNull: [ { $arrayElemAt: ["$categoryData.name", 0] }, null ] },
+          price: {
+            $round: [
+              {
+                $multiply: [
+                  "$originalPrice",
+                  {
+                    $subtract: [
+                      1,
+                      { $divide: [ { $ifNull: ["$discountPercent", 0] }, 100 ] }
+                    ]
+                  }
+                ]
+              },
+              0
+            ]
+          }
+        }
+      },
+      {
+        $project: {
+          reviewsData: 0,
+          sectionsData: 0,
+          lessonsData: 0,
+          categoryData: 0
+        }
+      },
+      { $sort: { _id: 1 } },
+      { $skip: offset },
+      { $limit: limit }
+    ]);
+
+    const mappedRows = rows.map(r => ({
+      ...r,
+      id: r._id.toString()
+    }));
     
     return res.status(200).json({
       success: true,
       data: {
-        courses: rows,
+        courses: mappedRows,
         total: count,
         page,
         limit,
@@ -96,22 +248,94 @@ const getCourses = async (req, res) => {
 
 const getFeaturedCourses = async (req, res) => {
   try {
-    const allCourses = await db.Course.findAll({
-      where: { status: 'published' }
-    });
+    const allCourses = await db.Course.aggregate([
+      { $match: { status: 'published' } },
+      {
+        $lookup: {
+          from: "reviews",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "reviewsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "sections",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "sectionsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "lessons",
+          localField: "sectionsData._id",
+          foreignField: "sectionId",
+          as: "lessonsData"
+        }
+      },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryId",
+          foreignField: "_id",
+          as: "categoryData"
+        }
+      },
+      {
+        $addFields: {
+          reviewCount: { $size: "$reviewsData" },
+          rating: { 
+            $round: [
+              { $ifNull: [ { $avg: "$reviewsData.rating" }, 0 ] },
+              1
+            ]
+          },
+          lessonCount: { $size: "$lessonsData" },
+          category: { $ifNull: [ { $arrayElemAt: ["$categoryData.name", 0] }, null ] },
+          price: {
+            $round: [
+              {
+                $multiply: [
+                  "$originalPrice",
+                  {
+                    $subtract: [
+                      1,
+                      { $divide: [ { $ifNull: ["$discountPercent", 0] }, 100 ] }
+                    ]
+                  }
+                ]
+              },
+              0
+            ]
+          }
+        }
+      },
+      {
+        $project: {
+          reviewsData: 0,
+          sectionsData: 0,
+          lessonsData: 0,
+          categoryData: 0
+        }
+      }
+    ]);
 
     // Map database values with a deterministic fallback
     const mapped = allCourses.map(course => {
-      const courseJson = course.toJSON();
-      const dbSales = courseJson.sales !== undefined && courseJson.sales !== null ? courseJson.sales : 0;
-      const dbViews = courseJson.views !== undefined && courseJson.views !== null ? courseJson.views : 0;
+      const idStr = course._id.toString();
+      const mockSeed = parseInt(idStr.substring(idStr.length - 6), 16) || 1;
+
+      const dbSales = course.sales !== undefined && course.sales !== null ? course.sales : 0;
+      const dbViews = course.views !== undefined && course.views !== null ? course.views : 0;
 
       // If database values are 0 (unseeded) or missing, fallback to rich mock data
-      const sales = dbSales > 0 ? dbSales : (15 - (course.id % 12)) * 18 + (course.id * 5) % 25;
-      const views = dbViews > 0 ? dbViews : (course.id % 7 + 1) * 142 + (course.id * 8) % 45;
+      const sales = dbSales > 0 ? dbSales : (15 - (mockSeed % 12)) * 18 + (mockSeed * 5) % 25;
+      const views = dbViews > 0 ? dbViews : (mockSeed % 7 + 1) * 142 + (mockSeed * 8) % 45;
 
       return {
-        ...courseJson,
+        ...course,
+        id: idStr,
         sales,
         views
       };

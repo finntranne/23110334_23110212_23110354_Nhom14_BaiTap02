@@ -8,7 +8,8 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon --exec babel-node src/server.js"
+    "dev": "nodemon --exec babel-node src/server.js",
+    "seed": "node -e \"require('./src/utils/seed_more').seedMoreCourses().then(() => process.exit(0)).catch((err) => { console.error(err); process.exit(1); })\""
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -21,16 +22,15 @@
     "express-validator": "^7.3.2",
     "joi": "^17.9.2",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.22.3",
-    "nodemailer": "^8.0.7",
-    "sequelize": "^6.37.8"
+    "mongodb": "^7.2.0",
+    "mongoose": "^9.6.3",
+    "nodemailer": "^8.0.7"
   },
   "devDependencies": {
     "@babel/cli": "^7.28.6",
     "@babel/core": "^7.29.0",
     "@babel/node": "^7.29.0",
     "@babel/preset-env": "^7.29.5",
-    "nodemon": "^3.1.14",
-    "sequelize-cli": "^6.6.5"
+    "nodemon": "^3.1.14"
   }
 }

@@ -1,52 +1,63 @@
-const pool = require("../config/database");
+const db = require("../models");
+const CourseOutcome = db.CourseOutcome;
 
 class CourseOutcomeRepository {
   /**
-   * Tạo kết quả học tập mới cho khóa học
-   * @param {number} courseId - ID của khóa học
-   * @param {string} content - Nội dung của kết quả học tập
-   * @param {number} orderIndex - Thứ tự hiển thị của kết quả học tập
-   * @return {Promise<number>} - ID của kết quả học tập mới được tạo
-   * */
-  async createOutcome(courseId, content, orderIndex) {
-    const query =
-      "INSERT INTO course_outcomes (courseId, content, orderIndex) VALUES (?, ?, ?)";
-    const [result] = await pool.query(query, [courseId, content, orderIndex]);
-    return result.insertId;
-  }
-
-  /**
-   * Lấy danh sách kết quả học tập của khóa học
-   * @param {number} courseId - ID của khóa học
-   * @return {Promise<Array>} - Danh sách kết quả học tập của khóa học
-   * */
+   * Lấy danh sách kết quả đạt được của khóa học
+   * @param {string} courseId - ID của khóa học
+   * @return {Promise<Array>} - Danh sách kết quả của khóa học
+   */
   async getOutcomesByCourseId(courseId) {
-    const query = "SELECT * FROM course_outcomes WHERE courseId = ?";
-    const [rows] = await pool.query(query, [courseId]);
-    return rows;
+    const outcomes = await CourseOutcome.find({ courseId: courseId }).sort({ orderIndex: 1 }).lean();
+    return outcomes.map(o => ({
+      ...o,
+      id: o._id.toString()
+    }));
   }
 
   /**
-   * Cập nhật kết quả học tập của khóa học
-   * @param {number} outcomeId - ID của kết quả học tập cần cập nhật
-   * @param {string} content - Nội dung mới của kết quả học tập
-   * @param {number} orderIndex - Thứ tự hiển thị mới của kết quả học tập
-   * @return {Promise<void>}
-   * */
-  async updateOutcome(outcomeId, content, orderIndex) {
-    const query =
-      "UPDATE course_outcomes SET content = ?, orderIndex = ? WHERE id = ?";
-    await pool.query(query, [content, orderIndex, outcomeId]);
+   * Tạo kết quả mới cho khóa học
+   * @param {string} courseId - ID của khóa học
+   * @param {string} content - Nội dung kết quả
+   * @param {number} orderIndex - Thứ tự hiển thị
+   * @return {Promise<string>} - ID của kết quả mới được tạo (ObjectId string)
+   */
+  async createOutcome(courseId, content, orderIndex) {
+    const newOutcome = new CourseOutcome({
+      courseId: courseId,
+      content,
+      orderIndex: Number(orderIndex) || 0
+    });
+    const saved = await newOutcome.save();
+    return saved._id.toString();
   }
 
   /**
-   * Xóa kết quả học tập của khóa học
-   * @param {number} outcomeId - ID của kết quả học tập cần xóa
+   * Cập nhật kết quả của khóa học
+   * @param {string} id - ID của kết quả cần cập nhật
+   * @param {string} content - Nội dung mới
+   * @param {number} orderIndex - Thứ tự hiển thị mới
    * @return {Promise<void>}
-   * */
-  async deleteOutcome(outcomeId) {
-    const query = "DELETE FROM course_outcomes WHERE id = ?";
-    await pool.query(query, [outcomeId]);
+   */
+  async updateOutcome(id, content, orderIndex) {
+    await CourseOutcome.updateOne(
+      { _id: id },
+      {
+        $set: {
+          content,
+          orderIndex: Number(orderIndex) || 0
+        }
+      }
+    );
+  }
+
+  /**
+   * Xóa kết quả của khóa học
+   * @param {string} id - ID của kết quả cần xóa
+   * @return {Promise<void>}
+   */
+  async deleteOutcome(id) {
+    await CourseOutcome.deleteOne({ _id: id });
   }
 }
 

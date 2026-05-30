@@ -1,5 +1,6 @@
-const { Op } = require("sequelize");
+const mongoose = require("mongoose");
 const db = require("../models");
+const CategoryModel = require("../models/category");
 
 const courseRepository = require("../repositories/CourseRepository");
 const courseObjectiveRepository = require("../repositories/CourseObjectiveRepository");
@@ -8,14 +9,14 @@ const courseTargetRepository = require("../repositories/CourseTargetRepository")
 const courseReasonRepository = require("../repositories/CourseReasonRepository");
 
 /**
- * Xây dựng điều kiện WHERE từ query params
+ * Xây dựng điều kiện query MongoDB từ query params (các cột có sẵn trong Course)
  */
-const buildWhereClause = ({ search, type, category, minPrice, maxPrice, minRating }) => {
+const buildWhereClause = async ({ search, type, category }) => {
   const where = { status: "published" };
 
   // Tìm theo tên khoá học
   if (search && search.trim()) {
-    where.title = { [Op.like]: `%${search.trim()}%` };
+    where.title = { $regex: search.trim(), $options: "i" };
   }
 
   // Lọc theo loại: zoom | video
@@ -23,73 +24,49 @@ const buildWhereClause = ({ search, type, category, minPrice, maxPrice, minRatin
     where.type = type.toLowerCase();
   }
 
-  // Lọc theo danh mục: C++, Python, Web, ...
+  // Lọc theo danh mục: C++, Python, Web, ... thông qua categoryId (ObjectId)
   if (category && category !== "Tất cả") {
-    // Map tên hiển thị → giá trị trong DB
-    const categoryMap = {
-      "Zoom Live": null,   // xử lý bằng type=zoom
-      "Video":     null,   // xử lý bằng type=video
-      "C++":       "C++",
-      "Web":       "Web",
-      "Backend":   "Backend",
-      "Java":      "Java",
-      "Python":    "Python",
-    };
-
     if (category === "Zoom Live") {
       where.type = "zoom";
     } else if (category === "Video") {
       where.type = "video";
-    } else if (categoryMap[category]) {
-      where.category = categoryMap[category];
+    } else {
+      // Truy vấn Category thực tế từ db
+      const catDoc = await CategoryModel.findOne({ name: { $regex: new RegExp("^" + category + "$", "i") } }).lean();
+      if (catDoc) {
+        where.categoryId = catDoc._id; // Mongoose native ObjectId
+      } else {
+        where.categoryId = new mongoose.Types.ObjectId(); // Không tìm thấy category tương ứng, ép kết quả rỗng
+      }
     }
-  }
-
-  // Lọc theo khoảng giá
-  if (minPrice !== undefined || maxPrice !== undefined) {
-    where.price = {};
-    if (minPrice !== undefined) where.price[Op.gte] = Number(minPrice);
-    if (maxPrice !== undefined) where.price[Op.lte] = Number(maxPrice);
-  }
-
-  // Lọc theo rating tối thiểu
-  if (minRating !== undefined) {
-    where.rating = { [Op.gte]: Number(minRating) };
   }
 
   return where;
 };
 
 /**
- * Xây dựng ORDER từ query param sort
+ * Xây dựng ORDER từ query param sort cho MongoDB Aggregation
  */
 const buildOrderClause = (sort) => {
   const orderMap = {
-    newest:       [["createdAt", "DESC"]],
-    oldest:       [["createdAt", "ASC"]],
-    price_asc:    [["price", "ASC"]],
-    price_desc:   [["price", "DESC"]],
-    rating_desc:  [["rating", "DESC"]],
-    popular:      [["reviewCount", "DESC"]],
+    newest:       { createdAt: -1 },
+    oldest:       { createdAt: 1 },
+    price_asc:    { price: 1 },
+    price_desc:   { price: -1 },
+    rating_desc:  { rating: -1 },
+    popular:      { reviewCount: -1 },
   };
-  return orderMap[sort] || [["id", "ASC"]];
+  return orderMap[sort] || { _id: 1 };
 };
 
 
 class CourseService {
   /**
-   * Lấy danh sách danh mục (category) duy nhất từ DB
+   * Lấy danh sách danh mục (category) duy nhất từ bảng Category
    */
   async getCategories() {
-    const rows = await db.Course.findAll({
-      attributes: [[db.Sequelize.fn('DISTINCT', db.Sequelize.col('category')), 'category']],
-      where: { status: 'published', category: { [Op.ne]: null } },
-      raw: true,
-    });
-    const categories = rows
-      .map(r => r.category)
-      .filter(Boolean);
-    return ['Tất cả', ...categories];
+    const categories = await CategoryModel.find().lean();
+    return ['Tất cả', ...categories.map(c => c.name)];
   }
 
   /**
@@ -107,10 +84,10 @@ class CourseService {
     }
 
     const [objectives, outcomes, targets, reasons] = await Promise.all([
-      courseObjectiveRepository.getObjectivesByCourseId(courseId),
-      courseOutcomeRepository.getOutcomesByCourseId(courseId),
-      courseTargetRepository.getTargetsByCourseId(courseId),
-      courseReasonRepository.getReasonsByCourseId(courseId),
+      courseObjectiveRepository.getObjectivesByCourseId(course.id),
+      courseOutcomeRepository.getOutcomesByCourseId(course.id),
+      courseTargetRepository.getTargetsByCourseId(course.id),
+      courseReasonRepository.getReasonsByCourseId(course.id),
     ]);
 
     return {
@@ -123,7 +100,7 @@ class CourseService {
   }
 
   /**
-   * Tìm kiếm + lọc + phân trang khoá học
+   * Tìm kiếm + lọc + phân trang khoá học và tính toán động rating, reviewCount, lessonCount, price
    */
   async searchCourses(query) {
     const {
@@ -142,24 +119,139 @@ class CourseService {
     const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
     const offset   = (pageNum - 1) * limitNum;
 
-    const where = buildWhereClause({ search, type, category, minPrice, maxPrice, minRating });
+    // Xây dựng where clause async
+    const where = await buildWhereClause({ search, type, category });
     const order = buildOrderClause(sort);
 
-    const { count, rows } = await db.Course.findAndCountAll({
-      where,
-      order,
-      limit:  limitNum,
-      offset,
-      distinct: true,
+    // Xây dựng Pipeline Aggregation để tính toán động
+    const pipeline = [];
+
+    // 1. Lọc theo các trường cơ bản của Course
+    pipeline.push({ $match: where });
+
+    // 2. Lookup Reviews để tính rating và reviewCount
+    pipeline.push({
+      $lookup: {
+        from: "reviews",
+        localField: "_id",
+        foreignField: "courseId",
+        as: "reviewsData"
+      }
     });
 
+    // 3. Lookup Sections & Lessons để tính lessonCount
+    pipeline.push({
+      $lookup: {
+        from: "sections",
+        localField: "_id",
+        foreignField: "courseId",
+        as: "sectionsData"
+      }
+    });
+
+    pipeline.push({
+      $lookup: {
+        from: "lessons",
+        localField: "sectionsData._id",
+        foreignField: "sectionId",
+        as: "lessonsData"
+      }
+    });
+
+    // 4. Lookup Categories để lấy tên Category
+    pipeline.push({
+      $lookup: {
+        from: "categories",
+        localField: "categoryId",
+        foreignField: "_id",
+        as: "categoryData"
+      }
+    });
+
+    // 5. Thêm các thuộc tính tính toán động vào kết quả (rating, reviewCount, lessonCount, price, category)
+    pipeline.push({
+      $addFields: {
+        reviewCount: { $size: "$reviewsData" },
+        rating: { 
+          $round: [
+            { $ifNull: [ { $avg: "$reviewsData.rating" }, 0 ] },
+            1
+          ]
+        },
+        lessonCount: { $size: "$lessonsData" },
+        category: { $ifNull: [ { $arrayElemAt: ["$categoryData.name", 0] }, null ] },
+        price: {
+          $round: [
+            {
+              $multiply: [
+                "$originalPrice",
+                {
+                  $subtract: [
+                    1,
+                    { $divide: [ { $ifNull: ["$discountPercent", 0] }, 100 ] }
+                  ]
+                }
+              ]
+            },
+            0
+          ]
+        }
+      }
+    });
+
+    // 6. Loại bỏ dữ liệu phụ trợ trung gian để kết quả gọn nhẹ
+    pipeline.push({
+      $project: {
+        reviewsData: 0,
+        sectionsData: 0,
+        lessonsData: 0,
+        categoryData: 0
+      }
+    });
+
+    // 7. Lọc theo thuộc tính tính toán động price (minPrice / maxPrice) sau khi đã thêm trường price
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      const priceFilter = {};
+      if (minPrice !== undefined) priceFilter.$gte = Number(minPrice);
+      if (maxPrice !== undefined) priceFilter.$lte = Number(maxPrice);
+      pipeline.push({ $match: { price: priceFilter } });
+    }
+
+    // 8. Lọc theo thuộc tính tính toán động minRating (nếu có)
+    if (minRating !== undefined) {
+      pipeline.push({
+        $match: { rating: { $gte: Number(minRating) } }
+      });
+    }
+
+    // 9. Sắp xếp theo order
+    pipeline.push({ $sort: order });
+
+    // 10. Sử dụng $facet để tính toán tổng số dòng thỏa mãn (phục vụ phân trang) và lấy dữ liệu phân trang trong 1 query duy nhất
+    pipeline.push({
+      $facet: {
+        metadata: [ { $count: "total" } ],
+        data: [ { $skip: offset }, { $limit: limitNum } ]
+      }
+    });
+
+    const aggregateResult = await db.Course.aggregate(pipeline);
+    
+    const total = (aggregateResult[0] && aggregateResult[0].metadata[0]) ? aggregateResult[0].metadata[0].total : 0;
+    const rows = (aggregateResult[0] && aggregateResult[0].data) ? aggregateResult[0].data : [];
+
+    const mappedRows = rows.map(r => ({
+      ...r,
+      id: r._id.toString()
+    }));
+
     return {
-      courses:    rows,
-      total:      count,
+      courses:    mappedRows,
+      total:      total,
       page:       pageNum,
       limit:      limitNum,
-      totalPages: Math.ceil(count / limitNum),
-      hasNext:    pageNum < Math.ceil(count / limitNum),
+      totalPages: Math.ceil(total / limitNum),
+      hasNext:    pageNum < Math.ceil(total / limitNum),
       hasPrev:    pageNum > 1,
     };
   }

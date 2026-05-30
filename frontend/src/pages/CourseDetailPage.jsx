@@ -26,10 +26,11 @@ import { addToCartThunk } from "../redux/slices/cartSlice";
 import toast from "react-hot-toast";
 
 import { fetchReviewsByCourseId } from "../redux/slices/reviewSlice";
+import { fetchCourses } from "../services/courseAPI";
 
 const CourseDetailPage = () => {
   const dispatch = useDispatch();
-  const { id } = useParams();
+  const { slug } = useParams();
 
   const {
     courseDetail,
@@ -44,26 +45,55 @@ const CourseDetailPage = () => {
   const { lessonsBySection } = useSelector((state) => state.section);
 
   const [activeSectionId, setActiveSectionId] = useState(null);
-
   const [sectionData, setSectionData] = useState([]);
+  const [relatedCourses, setRelatedCourses] = useState([]);
 
   useEffect(() => {
-    dispatch(fetchCourseDetail(id));
-    dispatch(fetchCourseSections(id));
-    dispatch(fetchReviewsByCourseId(id));
-  }, [dispatch, id]);
+    dispatch(fetchCourseDetail(slug));
+    dispatch(fetchCourseSections(slug));
+    dispatch(fetchReviewsByCourseId(slug));
+  }, [dispatch, slug]);
 
   useEffect(() => {
     setSectionData(sections || []);
   }, [sections]);
 
-  const handleToggleSection = async (sectionId) => {
+  useEffect(() => {
+    if (courseDetail) {
+      const loadRelated = async () => {
+        try {
+          const res = await fetchCourses({ limit: 20 });
+          if (res.data?.success && res.data?.data?.courses) {
+            const allCourses = res.data.data.courses;
+            const currentTags = courseDetail.tags || [];
+            
+            const filtered = allCourses.filter(c => {
+              if (c.id === courseDetail.id) return false;
+              
+              const sameCat = c.category && courseDetail.category && c.category.toLowerCase() === courseDetail.category.toLowerCase();
+              if (sameCat) return true;
+              
+              const sharedTags = (c.tags || []).filter(t => currentTags.includes(t));
+              return sharedTags.length > 0;
+            });
+            
+            setRelatedCourses(filtered.slice(0, 3));
+          }
+        } catch (err) {
+          console.error("Error fetching related courses:", err);
+        }
+      };
+      loadRelated();
+    }
+  }, [courseDetail]);
+
+  const handleToggleSection = (sectionId, preloadedLessons) => {
     if (activeSectionId === sectionId) {
       setActiveSectionId(null);
       return;
     }
 
-    if (!lessonsBySection[sectionId]) {
+    if (!lessonsBySection[sectionId] && (!preloadedLessons || preloadedLessons.length === 0)) {
       dispatch(fetchLessonsBySectionId(sectionId));
     }
 
@@ -160,67 +190,46 @@ const CourseDetailPage = () => {
             {/* INFO */}
             <div className="flex flex-wrap gap-6 text-sm mb-8">
               <div className="flex items-center gap-2">
-                <Star size={18} className="text-yellow-400" />
-                <span>4.9 đánh giá</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Users size={18} />
-                <span>500+ học viên</span>
+                <Star size={18} className="text-yellow-400 fill-yellow-400" />
+                <span>{courseDetail.rating || 5} ★ ({courseDetail.reviewCount || 0} đánh giá)</span>
               </div>
 
               <div className="flex items-center gap-2">
                 <BookOpen size={18} />
-                <span>40 bài học</span>
+                <span>{courseDetail.lessonCount || 0} bài học</span>
               </div>
 
               <div className="flex items-center gap-2">
                 <Clock3 size={18} />
-                <span>200 giờ</span>
+                <span>Hình thức: {courseDetail.type === 'zoom' ? 'Zoom Live' : 'Video tự học'}</span>
               </div>
             </div>
-
-            {/* TEACHER */}
-            {/*<div className="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-5 flex items-center gap-4 max-w-md">
-              <img
-                src={
-                  courseDetail.teacher?.avatar || "https://i.pravatar.cc/100"
-                }
-                alt=""
-                className="w-16 h-16 rounded-full object-cover"
-              />
-
-              <div>
-                <h3 className="font-semibold text-lg">
-                  {courseDetail.teacher?.name}
-                </h3>
-
-                <p className="text-sm text-slate-300">
-                  Giảng viên Fullstack Developer
-                </p>
-              </div>
-            </div>
-                */}
           </div>
 
           {/* RIGHT CARD */}
           <div>
             <div className="bg-white rounded-2xl overflow-hidden shadow-xl sticky top-5">
               <img
-                src={courseDetail.thumbnail}
+                src={courseDetail.thumbnail ? `/images/courses/${courseDetail.thumbnail}` : "https://picsum.photos/400/250"}
                 alt=""
                 className="w-full h-52 object-cover"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = "https://picsum.photos/400/250";
+                }}
               />
 
               <div className="p-6">
                 <div className="flex items-end gap-3 mb-5">
                   <h2 className="text-3xl font-bold text-blue-700">
-                    {Number(courseDetail.price).toLocaleString("vi-VN")}đ
+                    {Number(courseDetail.price || 0).toLocaleString("vi-VN")}đ
                   </h2>
 
-                  <span className="text-slate-400 line-through">
-                    16,000,000đ
-                  </span>
+                  {courseDetail.discountPercent > 0 && courseDetail.originalPrice > courseDetail.price && (
+                    <span className="text-slate-400 line-through text-sm">
+                      {Number(courseDetail.originalPrice).toLocaleString("vi-VN")}đ
+                    </span>
+                  )}
                 </div>
 
                 <button className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-xl mb-3">
@@ -239,25 +248,29 @@ const CourseDetailPage = () => {
                 </button>
 
                 <div className="border-t mt-6 pt-6 space-y-4 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Khai giảng</span>
-                    <span className="font-medium">24/12/2025</span>
-                  </div>
+                  {courseDetail.startDate && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Khai giảng</span>
+                      <span className="font-medium">{new Date(courseDetail.startDate).toLocaleDateString("vi-VN")}</span>
+                    </div>
+                  )}
 
                   <div className="flex justify-between">
                     <span className="text-slate-500">Lịch học</span>
-                    <span className="font-medium">T2 - T4 - T6</span>
+                    <span className="font-medium">{courseDetail.schedule || "Linh hoạt (Video)"}</span>
                   </div>
 
                   <div className="flex justify-between">
                     <span className="text-slate-500">Hình thức</span>
-                    <span className="font-medium">Online</span>
+                    <span className="font-medium">{courseDetail.type === 'zoom' ? 'Zoom Live' : 'Video tự học'}</span>
                   </div>
 
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Trình độ</span>
-                    <span className="font-medium">Tất cả</span>
-                  </div>
+                  {courseDetail.category && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Danh mục</span>
+                      <span className="font-medium">{courseDetail.category}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -305,7 +318,7 @@ const CourseDetailPage = () => {
                     className="border rounded-xl overflow-hidden"
                   >
                     <div
-                      onClick={() => handleToggleSection(section.id)}
+                      onClick={() => handleToggleSection(section.id, section.lessons)}
                       className="bg-slate-50 px-5 py-4 flex items-center justify-between cursor-pointer"
                     >
                       <div>
@@ -314,7 +327,7 @@ const CourseDetailPage = () => {
                         </h3>
 
                         <span className="text-sm text-slate-500">
-                          {section.lessons?.length || 0} bài học
+                          {section.lessonCount !== undefined ? section.lessonCount : ((lessonsBySection[section.id] || section.lessons)?.length || 0)} bài học
                         </span>
                       </div>
 
@@ -328,7 +341,7 @@ const CourseDetailPage = () => {
 
                     {isOpen && (
                       <div>
-                        {lessonsBySection[section.id]?.map((lesson) => (
+                        {(lessonsBySection[section.id] || section.lessons || []).map((lesson) => (
                           <div
                             key={lesson.id}
                             className="flex items-center justify-between px-5 py-4 border-t"
@@ -340,10 +353,15 @@ const CourseDetailPage = () => {
                             </div>
 
                             <span className="text-sm text-slate-500">
-                              {lesson.duration} phút
+                              {lesson.duration || 10} phút
                             </span>
                           </div>
                         ))}
+                        {(!(lessonsBySection[section.id] || section.lessons) || (lessonsBySection[section.id] || section.lessons).length === 0) && (
+                          <div className="px-5 py-4 border-t text-sm text-slate-400">
+                            Chưa có bài học trong chương này.
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -352,131 +370,140 @@ const CourseDetailPage = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm">
-            <h2 className="text-2xl font-bold mb-6">Mục tiêu khóa học</h2>
+          {/* COURSE SATELLITES */}
+          {courseDetail?.objectives && courseDetail.objectives.length > 0 && (
+            <div className="bg-white rounded-2xl p-6 shadow-sm">
+              <h2 className="text-2xl font-bold mb-6">Mục tiêu khóa học</h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {courseDetail?.objectives?.map((item) => (
-                <div
-                  key={item.id}
-                  className="
-                    bg-slate-50
-                    border
-                    border-slate-200
-                    rounded-2xl
-                    p-5
-                    hover:border-blue-500
-                    hover:shadow-md
-                    transition-all
-                "
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
-                      <Award size={20} className="text-blue-600" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {courseDetail.objectives.map((item) => (
+                  <div
+                    key={item.id}
+                    className="
+                      bg-slate-50
+                      border
+                      border-slate-200
+                      rounded-2xl
+                      p-5
+                      hover:border-blue-500
+                      hover:shadow-md
+                      transition-all
+                  "
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+                        <Award size={20} className="text-blue-600" />
+                      </div>
+
+                      <p className="text-slate-700 leading-7">{item.content}</p>
                     </div>
-
-                    <p className="text-slate-700 leading-7">{item.content}</p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm">
-            <h2 className="text-2xl font-bold mb-6">
-              Kết quả đạt được sau khóa học
-            </h2>
+          {courseDetail?.outcomes && courseDetail.outcomes.length > 0 && (
+            <div className="bg-white rounded-2xl p-6 shadow-sm">
+              <h2 className="text-2xl font-bold mb-6">
+                Kết quả đạt được sau khóa học
+              </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {courseDetail?.outcomes?.map((item) => (
-                <div
-                  key={item.id}
-                  className="
-          bg-slate-50
-          border
-          border-slate-200
-          rounded-2xl
-          p-5
-          hover:border-green-500
-          hover:shadow-md
-          transition-all
-        "
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center shrink-0">
-                      <CheckCircle size={20} className="text-green-600" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {courseDetail.outcomes.map((item) => (
+                  <div
+                    key={item.id}
+                    className="
+            bg-slate-50
+            border
+            border-slate-200
+            rounded-2xl
+            p-5
+            hover:border-green-500
+            hover:shadow-md
+            transition-all
+          "
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center shrink-0">
+                        <CheckCircle size={20} className="text-green-600" />
+                      </div>
+
+                      <p className="text-slate-700 leading-7">{item.content}</p>
                     </div>
-
-                    <p className="text-slate-700 leading-7">{item.content}</p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm">
-            <h2 className="text-2xl font-bold mb-6">
-              Đối tượng tham gia khóa học
-            </h2>
+          {courseDetail?.targets && courseDetail.targets.length > 0 && (
+            <div className="bg-white rounded-2xl p-6 shadow-sm">
+              <h2 className="text-2xl font-bold mb-6">
+                Đối tượng tham gia khóa học
+              </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {courseDetail?.targets?.map((item) => (
-                <div
-                  key={item.id}
-                  className="
-          bg-slate-50
-          border
-          border-slate-200
-          rounded-2xl
-          p-5
-          hover:border-purple-500
-          hover:shadow-md
-          transition-all
-        "
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center shrink-0">
-                      <Users size={20} className="text-purple-600" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {courseDetail.targets.map((item) => (
+                  <div
+                    key={item.id}
+                    className="
+            bg-slate-50
+            border
+            border-slate-200
+            rounded-2xl
+            p-5
+            hover:border-purple-500
+            hover:shadow-md
+            transition-all
+          "
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center shrink-0">
+                        <Users size={20} className="text-purple-600" />
+                      </div>
+
+                      <p className="text-slate-700 leading-7">{item.content}</p>
                     </div>
-
-                    <p className="text-slate-700 leading-7">{item.content}</p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm">
-            <h2 className="text-2xl font-bold mb-6">
-              Lý do bạn nên học khóa học này
-            </h2>
+          {courseDetail?.reasons && courseDetail.reasons.length > 0 && (
+            <div className="bg-white rounded-2xl p-6 shadow-sm">
+              <h2 className="text-2xl font-bold mb-6">
+                Lý do bạn nên học khóa học này
+              </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {courseDetail?.reasons?.map((item) => (
-                <div
-                  key={item.id}
-                  className="
-          bg-slate-50
-          border
-          border-slate-200
-          rounded-2xl
-          p-5
-          hover:border-yellow-500
-          hover:shadow-md
-          transition-all
-        "
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-yellow-100 flex items-center justify-center shrink-0">
-                      <Lightbulb size={20} className="text-yellow-600" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {courseDetail.reasons.map((item) => (
+                  <div
+                    key={item.id}
+                    className="
+            bg-slate-50
+            border
+            border-slate-200
+            rounded-2xl
+            p-5
+            hover:border-yellow-500
+            hover:shadow-md
+            transition-all
+          "
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-yellow-100 flex items-center justify-center shrink-0">
+                        <Lightbulb size={20} className="text-yellow-600" />
+                      </div>
+
+                      <p className="text-slate-700 leading-7">{item.content}</p>
                     </div>
-
-                    <p className="text-slate-700 leading-7">{item.content}</p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* REVIEW */}
           <div className="bg-white rounded-2xl p-6 shadow-sm">
@@ -562,16 +589,16 @@ const CourseDetailPage = () => {
                       >
                         <div className="flex items-start gap-4">
                           {/* Avatar */}
-                          {review.avatar ? (
+                          {review.User?.profile_image ? (
                             <img
-                              src={review.avatar}
+                              src={review.User.profile_image}
                               alt=""
                               className="w-12 h-12 rounded-full object-cover"
                             />
                           ) : (
                             <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold">
-                              {review.fullName
-                                ? review.fullName.charAt(0).toUpperCase()
+                              {review.User?.full_name
+                                ? review.User.full_name.charAt(0).toUpperCase()
                                 : "U"}
                             </div>
                           )}
@@ -581,7 +608,7 @@ const CourseDetailPage = () => {
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                               <div>
                                 <h4 className="font-semibold text-lg">
-                                  {review.fullName || `User ${review.userId}`}
+                                  {review.User?.full_name || `User ${review.userId}`}
                                 </h4>
 
                                 <div className="flex items-center gap-1 mt-1">
@@ -637,86 +664,41 @@ const CourseDetailPage = () => {
 
         {/* RIGHT SIDEBAR */}
         <div className="space-y-6">
-          {/* COUNTDOWN */}
-          <div className="bg-white rounded-2xl p-5 shadow-sm">
-            <h3 className="font-bold text-lg mb-5">Ưu đãi kết thúc sau</h3>
-
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="bg-blue-50 rounded-xl py-4">
-                <h4 className="text-2xl font-bold text-blue-700">02</h4>
-                <p className="text-sm text-slate-500">Ngày</p>
-              </div>
-
-              <div className="bg-blue-50 rounded-xl py-4">
-                <h4 className="text-2xl font-bold text-blue-700">14</h4>
-                <p className="text-sm text-slate-500">Giờ</p>
-              </div>
-
-              <div className="bg-blue-50 rounded-xl py-4">
-                <h4 className="text-2xl font-bold text-blue-700">37</h4>
-                <p className="text-sm text-slate-500">Phút</p>
-              </div>
-            </div>
-          </div>
-
-          {/* SCHEDULE */}
-          <div className="bg-white rounded-2xl p-5 shadow-sm">
-            <h3 className="font-bold text-lg mb-5">Lịch học chi tiết</h3>
-
-            <div className="space-y-4">
-              <div className="flex gap-3">
-                <CalendarDays className="text-blue-600" />
-
-                <div>
-                  <p className="font-medium">Ngày khai giảng</p>
-                  <p className="text-sm text-slate-500">24/12/2025</p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <Clock3 className="text-blue-600" />
-
-                <div>
-                  <p className="font-medium">Giờ học</p>
-                  <p className="text-sm text-slate-500">19:00 - 21:00</p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <Users className="text-blue-600" />
-
-                <div>
-                  <p className="font-medium">Số lượng</p>
-                  <p className="text-sm text-slate-500">30 học viên</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* RELATED */}
           <div className="bg-white rounded-2xl p-5 shadow-sm">
             <h3 className="font-bold text-lg mb-5">Khóa học liên quan</h3>
 
             <div className="space-y-4">
-              {[1, 2, 3].map((item) => (
-                <div key={item} className="flex gap-3 border-b pb-4">
+              {relatedCourses.map((course) => (
+                <Link
+                  key={course.id}
+                  to={`/course/${course.slug || course.id}`}
+                  className="flex gap-3 border-b pb-4 hover:bg-slate-50 transition-colors duration-200 no-underline text-inherit"
+                >
                   <img
-                    src="https://picsum.photos/200/200"
-                    alt=""
-                    className="w-20 h-20 rounded-xl object-cover"
+                    src={course.thumbnail ? `/images/courses/${course.thumbnail}` : "https://picsum.photos/200/200"}
+                    alt={course.title}
+                    className="w-20 h-20 rounded-xl object-cover shrink-0"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = "https://picsum.photos/200/200";
+                    }}
                   />
 
                   <div>
-                    <h4 className="font-medium line-clamp-2">
-                      React NodeJS Fullstack
+                    <h4 className="font-medium line-clamp-2 text-sm text-slate-800 hover:text-blue-600 transition-colors">
+                      {course.title}
                     </h4>
 
-                    <p className="text-blue-600 font-semibold mt-2">
-                      3,500,000đ
+                    <p className="text-blue-600 font-semibold mt-2 text-sm">
+                      {Number(course.price || 0).toLocaleString("vi-VN")}đ
                     </p>
                   </div>
-                </div>
+                </Link>
               ))}
+              {relatedCourses.length === 0 && (
+                <p className="text-sm text-slate-500 text-center py-4">Không có khóa học liên quan</p>
+              )}
             </div>
           </div>
         </div>

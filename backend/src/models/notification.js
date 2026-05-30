@@ -1,27 +1,18 @@
-"use strict";
-const { Model } = require("sequelize");
+const mongoose = require("mongoose");
 
-module.exports = (sequelize, DataTypes) => {
-  class Notification extends Model {
-    static associate(models) {
-      Notification.belongsTo(models.User, { foreignKey: "userId" });
-    }
-  }
+const NotificationSchema = new mongoose.Schema({
 
-  Notification.init(
-    {
-      userId: DataTypes.INTEGER,
-      title: DataTypes.STRING,
-      message: DataTypes.TEXT,
-      type: DataTypes.STRING,
-      isRead: DataTypes.BOOLEAN,
-    },
-    {
-      sequelize,
-      modelName: "Notification",
-      tableName: "notifications",
-    }
-  );
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User", required: true
+  },
+  title: { type: String, required: true },
+  message: { type: String, default: "" },
+  type: { type: String, default: "info" },
+  isRead: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
 
-  return Notification;
-};
+
+module.exports = mongoose.models.Notification || mongoose.model("Notification", NotificationSchema);

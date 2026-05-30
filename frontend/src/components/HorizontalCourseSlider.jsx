@@ -104,7 +104,7 @@ const HorizontalCourseSlider = ({ title, courses = [], type = "sales", loading =
       {/* Slider Header */}
       <div className="slider-header-wrapper">
         <h2 className="home-section-title">{title}</h2>
-        
+
         {/* Navigation Arrows */}
         {totalPages > 1 && (
           <div className="slider-nav-arrows">
@@ -147,23 +147,23 @@ const HorizontalCourseSlider = ({ title, courses = [], type = "sales", loading =
               }}
             >
               {pageItems.map((course, index) => {
-                const styleIndex = (course.id + index) % COURSE_STYLES.length;
-                const cardStyle = COURSE_STYLES[styleIndex];
+                const idHash = course.id && typeof course.id === "string"
+                  ? parseInt(course.id.substring(course.id.length - 6), 16)
+                  : (Number(course.id) || 0);
+                const styleIndex = (idHash + index) % COURSE_STYLES.length;
+                const cardStyle = COURSE_STYLES[styleIndex] || COURSE_STYLES[0];
 
                 const formattedPrice = new Intl.NumberFormat("vi-VN", {
                   style: "currency",
                   currency: "VND",
                 }).format(course.price || 0);
 
-                const formattedOriginalPrice = course.originalPrice 
+                const formattedOriginalPrice = course.originalPrice && course.originalPrice > course.price
                   ? new Intl.NumberFormat("vi-VN", {
-                      style: "currency",
-                      currency: "VND",
-                    }).format(course.originalPrice)
-                  : new Intl.NumberFormat("vi-VN", {
-                      style: "currency",
-                      currency: "VND",
-                    }).format((course.price || 0) * 1.5);
+                    style: "currency",
+                    currency: "VND",
+                  }).format(course.originalPrice)
+                  : null;
 
                 const courseMeta = course.description ? course.description.split(".")[0] : "";
                 const courseSchedule = course.description ? course.description.split(".").slice(1).join(".").trim() : "";
@@ -171,7 +171,7 @@ const HorizontalCourseSlider = ({ title, courses = [], type = "sales", loading =
                 return (
                   <Link
                     key={course.id}
-                    to={`/course/${course.id}`}
+                    to={`/course/${course.slug || course.id}`}
                     className="home-course-card slider-course-card"
                     style={{ textDecoration: "none" }}
                   >
@@ -183,27 +183,28 @@ const HorizontalCourseSlider = ({ title, courses = [], type = "sales", loading =
                       style={
                         course.thumbnail
                           ? {
-                              backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(/images/courses/${course.thumbnail})`,
-                              backgroundSize: "cover",
-                              backgroundPosition: "center",
-                            }
+                            backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(/images/courses/${course.thumbnail})`,
+                            backgroundSize: "cover",
+                            backgroundPosition: "center",
+                          }
                           : {
-                              backgroundImage: cardStyle.fallbackGradient,
-                            }
+                            backgroundImage: cardStyle.fallbackGradient,
+                          }
                       }
                     >
                       <div className="home-card-badges">
                         {/* Course Type Badge */}
                         <span
-                          className={`home-badge ${
-                            course.type === "zoom" ? "home-badge-zoom" : "home-badge-video"
-                          }`}
+                          className={`home-badge ${course.type === "zoom" ? "home-badge-zoom" : "home-badge-video"
+                            }`}
                         >
                           {course.type === "zoom" ? "ZOOM" : "VIDEO"}
                         </span>
-                        
+
                         {/* Discount Badge */}
-                        <span className="home-badge home-badge-sale">-50%</span>
+                        {course.discountPercent > 0 && (
+                          <span className="home-badge home-badge-sale">-{course.discountPercent}%</span>
+                        )}
                       </div>
                       <div className="home-card-title-text">{course.title}</div>
                     </div>
@@ -224,15 +225,17 @@ const HorizontalCourseSlider = ({ title, courses = [], type = "sales", loading =
 
                       <div className="home-card-meta">{courseMeta}</div>
                       <div className="home-card-schedule">{courseSchedule || course.schedule}</div>
-                      
+
                       <div className="home-card-rating">
                         {renderStars(course.rating || 5)}
-                        <span>({course.reviewCount || Math.floor(Math.random() * 100) + 12})</span>
+                        <span>({course.reviewCount || 0})</span>
                       </div>
 
                       <div className="home-card-price">
                         {formattedPrice}
-                        <span className="home-card-price-old">{formattedOriginalPrice}</span>
+                        {formattedOriginalPrice && (
+                          <span className="home-card-price-old">{formattedOriginalPrice}</span>
+                        )}
                       </div>
                     </div>
                   </Link>

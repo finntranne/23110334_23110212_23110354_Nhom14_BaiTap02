@@ -1,26 +1,8 @@
-"use strict";
-const { Model } = require("sequelize");
+const mongoose = require("mongoose");
 
-module.exports = (sequelize, DataTypes) => {
-  class Role extends Model {
-    static associate(models) {
-      Role.hasMany(models.User, {
-        foreignKey: "roleId",
-      });
-    }
-  }
+const RoleSchema = new mongoose.Schema({
 
-  Role.init(
-    {
-      name: DataTypes.STRING,
-    },
-    {
-      sequelize,
-      modelName: "Role",
-      tableName: "roles",
-      timestamps: false,
-    },
-  );
+  name: { type: String, required: true },
+});
 
-  return Role;
-};
+module.exports = mongoose.models.Role || mongoose.model("Role", RoleSchema);
