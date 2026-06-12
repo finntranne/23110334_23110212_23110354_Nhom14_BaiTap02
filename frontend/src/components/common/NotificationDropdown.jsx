@@ -53,9 +53,9 @@ const NotificationDropdown = () => {
     <div className="relative" ref={dropdownRef}>
       <button 
         onClick={handleToggle}
-        className="relative text-[#94a3b8] hover:text-white p-2 rounded-full bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] transition-all hover:scale-105 focus:outline-none cursor-pointer"
+        className="relative text-white/90 hover:text-white p-2 rounded-full bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] transition-all hover:scale-105 focus:outline-none cursor-pointer"
       >
-        <Bell size={20} className={unreadCount > 0 ? "animate-pulse text-yellow-400" : ""} />
+        <Bell size={20} />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#ff4f5a] text-[9px] font-bold text-white shadow-[0_0_10px_rgba(255,79,90,0.5)] leading-none">
             {unreadCount > 99 ? '99+' : unreadCount}

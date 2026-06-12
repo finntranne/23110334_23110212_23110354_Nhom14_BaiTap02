@@ -5,7 +5,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: "#3B82F6",
+        primary: "#ff4f5a",
+        "primary-hover": "#ff7e86",
+        "dark-bg": "#0f172a",
+        "dark-bg-scrolled": "rgba(15, 23, 42, 0.95)",
+        "dark-bg-hover": "#1e293b",
+        "navy-blue": "#072b59",
+        "text-primary": "#ffffff",
+        "text-secondary": "#94a3b8",
+        "text-muted": "#64748b",
+        "text-dark": "#0f172a",
+        "text-navy": "#032b53",
+        "star-gold": "#ef9f27",
+        "accent-cyan": "#38bdf8",
+        "discount-purple": "#7c3aed",
+
         secondary: "#10B981",
         danger: "#EF4444",
         warning: "#F59E0B",

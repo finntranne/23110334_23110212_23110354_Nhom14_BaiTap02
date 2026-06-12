@@ -127,7 +127,7 @@ const CourseCard = ({ course }) => {
         
         {/* Purple starburst tilted discount badge overlapping the border */}
         {discountPct && (
-          <div className="absolute bottom-[-16px] right-4 z-20 bg-[#7c3aed] text-white font-extrabold text-[12px] w-[56px] h-[56px] rounded-full flex flex-col items-center justify-center shadow-lg border-2 border-white leading-none transform rotate-[-8deg]">
+          <div className="absolute bottom-[-16px] right-4 z-20 bg-discount-purple text-white font-extrabold text-[12px] w-[56px] h-[56px] rounded-full flex flex-col items-center justify-center shadow-lg border-2 border-white leading-none transform rotate-[-8deg]">
             <span>Giảm</span>
             <span className="text-[13px] mt-0.5">-{discountPct}%</span>
           </div>
@@ -137,34 +137,34 @@ const CourseCard = ({ course }) => {
       <div className="p-5 flex flex-col flex-grow">
         <div className="flex items-center gap-1.5 mb-2.5">
           {renderStars(course.rating)}
-          <span className="text-[12.5px] text-[#64748b] font-medium">({course.reviewCount || 0} Đánh giá)</span>
+          <span className="text-[12.5px] text-text-muted font-medium">({course.reviewCount || 0} Đánh giá)</span>
         </div>
 
-        <h4 className="text-[16px] font-extrabold text-[#032b53] group-hover:text-[#ff4f5a] transition-colors line-clamp-2 leading-snug mb-4">
+        <h4 className="text-[16px] font-extrabold text-text-navy group-hover:text-primary transition-colors line-clamp-2 leading-snug mb-4">
           {course.title}
         </h4>
 
         <ul className="space-y-2.5 mb-5 text-[13px] text-[#475569] border-b border-slate-100 pb-5">
           <li className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-[#38bdf8] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-accent-cyan flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"></path>
             </svg>
             <span className="text-slate-500"><strong className="text-slate-700">{lessonCount}</strong> Bài giảng</span>
           </li>
           <li className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-[#38bdf8] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-accent-cyan flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z"></path>
             </svg>
             <span className="text-slate-500">Khai giảng: <strong className="text-slate-700">{startDate}</strong></span>
           </li>
           <li className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-[#38bdf8] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-accent-cyan flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z"></path>
             </svg>
             <span className="text-slate-500">Lịch học: <strong className="text-slate-700">{scheduleDays}</strong></span>
           </li>
           <li className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-[#38bdf8] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-accent-cyan flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
             <span className="text-slate-500">Giờ học: <strong className="text-slate-700">{classHours}</strong></span>
@@ -175,12 +175,12 @@ const CourseCard = ({ course }) => {
           <div className="w-8 h-8 rounded-full bg-[#0a192f] flex items-center justify-center overflow-hidden border border-slate-200">
             <img src="/favicon.svg" className="w-5 h-5 object-contain" />
           </div>
-          <span className="text-[13px] font-bold text-[#032b53]">Đội Ngũ UTE Tech</span>
+          <span className="text-[13px] font-bold text-text-navy">Đội Ngũ UTE Tech</span>
         </div>
 
         <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
           <div className="flex items-baseline gap-2.5">
-            <span className="text-[19px] font-extrabold text-[#032b53]">{priceFormatted}</span>
+            <span className="text-[19px] font-extrabold text-text-navy">{priceFormatted}</span>
             {oldPriceFormatted && (
               <span className="text-[13px] font-semibold text-slate-400 line-through">{oldPriceFormatted}</span>
             )}
@@ -197,7 +197,7 @@ const CourseCard = ({ course }) => {
                 })
                 .catch((err) => toast.error(err || "Lỗi khi thêm vào giỏ hàng"));
             }}
-            className="w-8 h-8 rounded-full bg-[#ff4f5a]/5 text-[#ff4f5a] flex items-center justify-center group-hover:bg-[#ff4f5a] group-hover:text-white transition-colors cursor-pointer border-none"
+            className="w-8 h-8 rounded-full bg-primary/5 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors cursor-pointer border-none"
             title="Thêm vào giỏ hàng"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
