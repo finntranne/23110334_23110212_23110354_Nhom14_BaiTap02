@@ -1,33 +1,21 @@
-// bài học
-"use strict";
-const { Model } = require("sequelize");
-module.exports = (sequelize, DataTypes) => {
-  class Lesson extends Model {
-    static associate(models) {
-      Lesson.belongsTo(models.Section, {
-        foreignKey: "sectionId",
-        targetKey: "id",
-      });
-    }
-  }
-  Lesson.init(
-    {
-      title: DataTypes.STRING,
-      lessonType: DataTypes.ENUM("video", "article", "quiz"),
-      videoUrl: DataTypes.STRING,
-      content: DataTypes.TEXT,
-      duration: DataTypes.INTEGER,
-      isPreview: DataTypes.BOOLEAN,
-      createdAt: DataTypes.DATE,
-      updatedAt: DataTypes.DATE,
-      orderIndex: DataTypes.INTEGER,
-    },
-    {
-      sequelize,
-      modelName: "Lesson",
-      tableName: "lessons",
-      timestamps: false,
-    },
-  );
-  return Lesson;
-};
+const mongoose = require("mongoose");
+
+const LessonSchema = new mongoose.Schema({
+
+  sectionId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Section", required: true
+  },
+  title: { type: String, required: true },
+  lessonType: { type: String, enum: ["video", "article", "quiz"], default: "video" },
+  videoUrl: { type: String, default: "" },
+  content: { type: String, default: "" },
+  isPreview: { type: Boolean, default: false },
+  orderIndex: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
+
+
+
+module.exports = mongoose.models.Lesson || mongoose.model("Lesson", LessonSchema);

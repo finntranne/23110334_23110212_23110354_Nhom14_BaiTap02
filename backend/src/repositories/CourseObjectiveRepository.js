@@ -1,52 +1,63 @@
-const pool = require("../config/database");
+const db = require("../models");
+const CourseObjective = db.CourseObjective;
 
 class CourseObjectiveRepository {
   /**
-   * Tạo mục tiêu mới cho khóa học
-   * @param {number} courseId - ID của khóa học
-   * @param {string} content - Nội dung của mục tiêu
-   * @param {number} orderIndex - Thứ tự hiển thị của mục tiêu
-   * @return {Promise<number>} - ID của mục tiêu mới được tạo
-   * */
-  async createObjective(courseId, content, orderIndex) {
-    const query =
-      "INSERT INTO course_objectives (courseId, content, orderIndex) VALUES (?, ?, ?)";
-    const [result] = await pool.query(query, [courseId, content, orderIndex]);
-    return result.insertId;
+   * Lấy danh sách mục tiêu của khóa học
+   * @param {string} courseId - ID của khóa học
+   * @return {Promise<Array>} - Danh sách mục tiêu của khóa học
+   */
+  async getObjectivesByCourseId(courseId) {
+    const objectives = await CourseObjective.find({ courseId: courseId }).sort({ orderIndex: 1 }).lean();
+    return objectives.map(o => ({
+      ...o,
+      id: o._id.toString()
+    }));
   }
 
   /**
-   * Lấy danh sách mục tiêu của khóa học
-   * @param {number} courseId - ID của khóa học
-   * @return {Promise<Array>} - Danh sách mục tiêu của khóa học
-   * */
-  async getObjectivesByCourseId(courseId) {
-    const query = "SELECT * FROM course_objectives WHERE courseId = ?";
-    const [rows] = await pool.query(query, [courseId]);
-    return rows;
+   * Tạo mục tiêu mới cho khóa học
+   * @param {string} courseId - ID của khóa học
+   * @param {string} content - Nội dung mục tiêu
+   * @param {number} orderIndex - Thứ tự hiển thị
+   * @return {Promise<string>} - ID của mục tiêu mới được tạo (ObjectId string)
+   */
+  async createObjective(courseId, content, orderIndex) {
+    const newObj = new CourseObjective({
+      courseId: courseId,
+      content,
+      orderIndex: Number(orderIndex) || 0
+    });
+    const saved = await newObj.save();
+    return saved._id.toString();
   }
 
   /**
    * Cập nhật mục tiêu của khóa học
-   * @param {number} objectiveId - ID của mục tiêu cần cập nhật
-   * @param {string} content - Nội dung mới của mục tiêu
-   * @param {number} orderIndex - Thứ tự hiển thị mới của mục tiêu
+   * @param {string} id - ID của mục tiêu cần cập nhật
+   * @param {string} content - Nội dung mới
+   * @param {number} orderIndex - Thứ tự hiển thị mới
    * @return {Promise<void>}
-   * */
-  async updateObjective(objectiveId, content, orderIndex) {
-    const query =
-      "UPDATE course_objectives SET content = ?, orderIndex = ? WHERE id = ?";
-    await pool.query(query, [content, orderIndex, objectiveId]);
+   */
+  async updateObjective(id, content, orderIndex) {
+    await CourseObjective.updateOne(
+      { _id: id },
+      {
+        $set: {
+          content,
+          orderIndex: Number(orderIndex) || 0
+        }
+      }
+    );
   }
 
   /**
    * Xóa mục tiêu của khóa học
-   * @param {number} objectiveId - ID của mục tiêu cần xóa
+   * @param {string} id - ID của mục tiêu cần xóa
    * @return {Promise<void>}
-   * */
-  async deleteObjective(objectiveId) {
-    const query = "DELETE FROM course_objectives WHERE id = ?";
-    await pool.query(query, [objectiveId]);
+   */
+  async deleteObjective(id) {
+    await CourseObjective.deleteOne({ _id: id });
   }
 }
 

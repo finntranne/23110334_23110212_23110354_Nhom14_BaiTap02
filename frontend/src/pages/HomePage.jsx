@@ -62,12 +62,7 @@ const WHY_ICON_CLASSES = {
 };
 
 const renderStars = (rating) => {
-  let count = 5;
-  if (typeof rating === 'number') {
-    count = rating;
-  } else if (typeof rating === 'string') {
-    count = (rating.match(/★/g) || []).length;
-  }
+  const count = Math.min(5, Math.max(0, Math.round(Number(rating || 5))));
   return (
     <div className="inline-flex gap-[2px]">
       {[...Array(5)].map((_, i) => (
@@ -117,21 +112,33 @@ const HomePage = () => {
         if (res.data && res.data.data && res.data.data.courses) {
           const list = res.data.data.courses;
           const formatted = list.map((c, index) => {
-            const style = COURSE_STYLES[index % COURSE_STYLES.length];
+            const badges = [];
+            if (c.type === "zoom") {
+              badges.push({ text: "ZOOM", type: "zoom" });
+            } else if (c.type === "video") {
+              badges.push({ text: "VIDEO", type: "video" });
+            }
+            if (c.discountPercent > 0) {
+              badges.push({ text: `-${c.discountPercent}%`, type: "sale" });
+            }
+
             return {
               id: c.id,
+              slug: c.slug,
               featured: index === 1,
               featuredLabel: index === 1 ? "⭐ Phổ biến nhất" : "",
               headerClass: COURSE_HEADER_CLASSES[index % COURSE_HEADER_CLASSES.length],
-              badges: style.badges,
+              badges,
               title: c.title,
               price: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(c.price || 0),
-              meta: c.description ? c.description.split('.')[0] : "",
-              schedule: c.description ? c.description.split('.').slice(1).join('.').trim() : "",
+              meta: c.category || (c.description ? c.description.split('.')[0] : ""),
+              schedule: c.schedule || (c.description ? c.description.split('.').slice(1).join('.').trim() : ""),
               thumbnail: c.thumbnail,
-              rating: "★★★★★",
-              reviews: Math.floor(Math.random() * 200) + 50,
-              oldPrice: new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format((c.price || 0) * 2)
+              rating: c.rating || 5,
+              reviews: c.reviewCount || 0,
+              oldPrice: c.discountPercent > 0 && c.originalPrice > c.price
+                ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(c.originalPrice)
+                : ""
             };
           });
           setFeaturedCourses(formatted);
@@ -179,6 +186,8 @@ const HomePage = () => {
               let name = "Học viên UTE";
               if (userObj.firstName && userObj.lastName) {
                 name = `${userObj.lastName} ${userObj.firstName}`;
+              } else if (userObj.full_name) {
+                name = userObj.full_name;
               } else if (userObj.fullName) {
                 name = userObj.fullName;
               } else if (userObj.email) {
@@ -318,7 +327,11 @@ const HomePage = () => {
           <>
             <div className="grid grid-cols-4 max-[1120px]:grid-cols-3 max-md:grid-cols-2 max-sm:grid-cols-1 gap-5 w-full">
               {featuredCourses.map((course) => (
-                <Link key={course.id} to={`/course/${course.id}`} className={`no-underline text-inherit h-full bg-white rounded-[16px] overflow-hidden border flex flex-col transition-all duration-[400ms] hover:-translate-y-2 hover:shadow-[0_20px_35px_rgba(4,44,83,0.08)] ${course.featured ? 'border-[2px] border-[#378ADD] shadow-[0_6px_20px_rgba(55,138,221,0.12)]' : 'border-[#E8ECF0] shadow-[0_4px_15px_rgba(0,0,0,0.02)]'}`}>
+                <Link
+                  key={course.id}
+                  to={`/course/${course.slug || course.id}`}
+                  className={`no-underline text-inherit h-full bg-white rounded-[16px] overflow-hidden border flex flex-col transition-all duration-[400ms] hover:-translate-y-2 hover:shadow-[0_20px_35px_rgba(4,44,83,0.08)] ${course.featured ? 'border-[2px] border-[#378ADD] shadow-[0_6px_20px_rgba(55,138,221,0.12)]' : 'border-[#E8ECF0] shadow-[0_4px_15px_rgba(0,0,0,0.02)]'}`}
+                >
                   {course.featured && (
                     <div className="bg-gradient-to-r from-[#E6F1FB] to-[#CBE0F8] text-[#0C447C] text-[10px] font-semibold text-center py-[5px] tracking-[0.5px] uppercase border-b border-[rgba(55,138,221,0.15)]">{course.featuredLabel}</div>
                   )}
@@ -344,7 +357,9 @@ const HomePage = () => {
                     </div>
                     <div className="text-[16px] font-bold text-[#185FA5] mt-auto flex items-baseline flex-wrap">
                       {course.price}
-                      <span className="text-[11.5px] font-normal text-[#A0AEC0] line-through ml-2">{course.oldPrice}</span>
+                      {course.oldPrice && (
+                        <span className="text-[11.5px] font-normal text-[#A0AEC0] line-through ml-2">{course.oldPrice}</span>
+                      )}
                     </div>
                   </div>
                 </Link>

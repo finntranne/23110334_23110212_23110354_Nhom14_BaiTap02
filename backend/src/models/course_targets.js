@@ -1,26 +1,14 @@
-// đối tượng tham gia
-"use strict";
-const { Model } = require("sequelize");
-module.exports = (sequelize, DataTypes) => {
-  class CourseTarget extends Model {
-    static associate(models) {
-      CourseTarget.belongsTo(models.Course, {
-        foreignKey: "courseId",
-        targetKey: "id",
-      });
-    }
-  }
-  CourseTarget.init(
-    {
-      content: DataTypes.STRING,
-      orderIndex: DataTypes.INTEGER,
-    },
-    {
-      sequelize,
-      modelName: "CourseTarget",
-      tableName: "course_targets",
-      timestamps: false,
-    },
-  );
-  return CourseTarget;
-};
+const mongoose = require("mongoose");
+
+const CourseTargetSchema = new mongoose.Schema({
+
+  courseId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Course", required: true
+  },
+  content: { type: String, required: true },
+  orderIndex: { type: Number, default: 1 },
+});
+
+
+module.exports = mongoose.models.CourseTarget || mongoose.model("CourseTarget", CourseTargetSchema);

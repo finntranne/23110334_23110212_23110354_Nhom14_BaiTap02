@@ -1,4 +1,4 @@
-const SectionRepository = require("../repositories/sectionRepository");
+const SectionRepository = require("../repositories/SectionRepository");
 
 class SectionService {
   async getSectionsByCourseId(courseId) {

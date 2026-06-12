@@ -1,53 +1,17 @@
-"use strict";
-const { Model } = require("sequelize");
-module.exports = (sequelize, DataTypes) => {
-  class User extends Model {
-    static associate(models) {
-      // User thuộc Role
-      User.belongsTo(models.Role, {
-        foreignKey: "roleId",
-        targetKey: "id",
-      });
+const mongoose = require("mongoose");
 
-      // User có nhiều OTP
-      User.hasMany(models.OTP, {
-        foreignKey: "userId",
-      });
+const UserSchema = new mongoose.Schema({
+  email: { type: String, unique: true, required: true },
+  password: { type: String, required: true },
+  fullName: { type: String },
+  phoneNumber: { type: String },
+  address: { type: String },
+  image: { type: String, default: null },
+  roleId: { type: mongoose.Schema.Types.ObjectId, ref: "Role" },
+  isVerified: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
 
-      // User có 1 giỏ hàng
-      User.hasOne(models.Cart, {
-        foreignKey: "userId",
-      });
 
-      // User có nhiều thông báo
-      User.hasMany(models.Notification, {
-        foreignKey: "userId",
-      });
-
-      // User có nhiều enrollments (khóa học đã mua)
-      User.hasMany(models.Enrollment, {
-        foreignKey: "userId",
-      });
-    }
-  }
-  User.init(
-    {
-      email: DataTypes.STRING,
-      password: DataTypes.STRING,
-      fullName: DataTypes.STRING,
-      address: DataTypes.STRING,
-      phoneNumber: DataTypes.STRING,
-      gender: DataTypes.BOOLEAN,
-      image: DataTypes.STRING,
-      roleId: DataTypes.INTEGER,
-      positionId: DataTypes.STRING,
-      isVerified: DataTypes.BOOLEAN,
-    },
-    {
-      sequelize,
-      modelName: "User",
-      tableName: "users",
-    },
-  );
-  return User;
-};
+module.exports = mongoose.models.User || mongoose.model("User", UserSchema);

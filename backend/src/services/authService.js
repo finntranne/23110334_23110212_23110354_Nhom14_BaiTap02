@@ -25,7 +25,7 @@ const handleRegister = async (data) => {
     }
 
     let userExists = await db.User.findOne({
-      where: { email: data.email },
+      email: data.email,
     });
 
     if (userExists) {
@@ -37,6 +37,7 @@ const handleRegister = async (data) => {
 
     let hashedPassword = await hashPassword(data.password);
 
+    const userRole = await db.Role.findOne({ name: "User" });
     const newUser = await db.User.create({
       email: data.email,
       password: hashedPassword,
@@ -44,7 +45,7 @@ const handleRegister = async (data) => {
       address: data.address,
       phoneNumber: data.phoneNumber,
       gender: data.gender === "1" ? true : false,
-      roleId: 2, // Mặc định roleId = 2 (User)
+      roleId: userRole ? userRole._id : null,
       isVerified: false,
     });
 
@@ -53,7 +54,7 @@ const handleRegister = async (data) => {
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
     await db.OTP.create({
-      userId: newUser.id,
+      userId: newUser._id,
       code: otp,
       expiresAt: expiresAt,
     });
@@ -87,7 +88,7 @@ const verifyOTP = async (email, code) => {
     }
 
     const user = await db.User.findOne({
-      where: { email },
+      email,
     });
 
     if (!user) {
@@ -98,10 +99,8 @@ const verifyOTP = async (email, code) => {
     }
 
     const otpRecord = await db.OTP.findOne({
-      where: {
-        userId: user.id,
-        code,
-      },
+      userId: user.id,
+      code,
     });
 
     if (!otpRecord) {
@@ -125,22 +124,14 @@ const verifyOTP = async (email, code) => {
       };
     }
 
-    await db.User.update(
-      {
-        isVerified: true,
-      },
-      {
-        where: { id: user.id },
-      },
+    await db.User.updateOne(
+      { _id: user._id },
+      { $set: { isVerified: true } }
     );
 
-    await db.OTP.update(
-      {
-        isUsed: true,
-      },
-      {
-        where: { id: otpRecord.id },
-      },
+    await db.OTP.updateOne(
+      { _id: otpRecord._id },
+      { $set: { isUsed: true } }
     );
 
     return {
@@ -155,10 +146,12 @@ const verifyOTP = async (email, code) => {
 
 const checkUserEmail = async (userEmail) => {
   try {
-    return await db.User.findOne({
-      where: { email: userEmail },
-      include: [{ model: db.Role }], // Bao gồm thông tin Role để kiểm tra quyền
-    });
+    const user = await db.User.findOne({ email: userEmail }).lean();
+    if (user) {
+      const role = await db.Role.findById(user.roleId).lean();
+      user.Role = role;
+    }
+    return user;
   } catch (error) {
     console.error("checkUserEmail error:", error);
     throw error;
@@ -198,7 +191,7 @@ const handleUserLogin = async (email, password) => {
       errCode: 0,
       message: "OK",
       user: {
-        id: user.id,
+        id: user._id.toString(),
         email: user.email,
         role: roleName,
         fullName: user.fullName,

@@ -1,30 +1,14 @@
-// chương
-"use strict";
-const { Model } = require("sequelize");
-module.exports = (sequelize, DataTypes) => {
-  class Section extends Model {
-    static associate(models) {
-      Section.belongsTo(models.Course, {
-        foreignKey: "courseId",
-        targetKey: "id",
-      });
+const mongoose = require("mongoose");
 
-      Section.hasMany(models.Lesson, {
-        foreignKey: "sectionId",
-      });
-    }
-  }
-  Section.init(
-    {
-      title: DataTypes.STRING,
-      orderIndex: DataTypes.INTEGER,
-    },
-    {
-      sequelize,
-      modelName: "Section",
-      tableName: "sections",
-      timestamps: false,
-    },
-  );
-  return Section;
-};
+const SectionSchema = new mongoose.Schema({
+
+  courseId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Course", required: true
+  },
+  title: { type: String, required: true },
+  orderIndex: { type: Number, default: 0 },
+});
+
+
+module.exports = mongoose.models.Section || mongoose.model("Section", SectionSchema);

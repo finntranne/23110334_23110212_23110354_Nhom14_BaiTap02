@@ -1,4 +1,4 @@
-const ReviewRepository = require("../repositories/reviewRepository");
+const ReviewRepository = require("../repositories/ReviewRepository");
 
 class ReviewService {
   async createReview(courseId, userId, rating, comment) {

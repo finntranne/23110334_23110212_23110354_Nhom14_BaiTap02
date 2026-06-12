@@ -6,19 +6,37 @@ const Course = db.Course;
 const getCart = async (req, res) => {
   try {
     const userId = req.user.id; 
-    let cart = await Cart.findOne({
-      where: { userId },
-      include: [
-        {
-          model: CartItem,
-          include: [Course],
-        },
-      ],
-    });
+    let cart = await Cart.findOne({ userId }).lean();
 
     if (!cart) {
-      cart = await Cart.create({ userId });
+      const newCart = await Cart.create({ userId });
+      cart = newCart.toObject ? newCart.toObject() : newCart;
+      cart.id = cart._id.toString();
       cart.CartItems = []; 
+    } else {
+      cart.id = cart._id.toString();
+      const items = await CartItem.find({ cartId: cart._id }).lean();
+      const courseIds = items.map((i) => i.courseId);
+      const courses = await Course.find({ _id: { $in: courseIds } }).lean();
+      
+      const courseMap = new Map(courses.map((c) => [
+        c._id.toString(), 
+        { ...c, id: c._id.toString() }
+      ]));
+
+      items.forEach((item) => {
+        const courseIdStr = item.courseId ? item.courseId.toString() : "";
+        const course = courseMap.get(courseIdStr);
+        if (course) {
+          const originalPrice = course.originalPrice || 0;
+          const discountPercent = course.discountPercent || 0;
+          course.price = Math.round(originalPrice * (1 - discountPercent / 100));
+        }
+        item.id = item._id.toString();
+        item.Course = course || null;
+      });
+
+      cart.CartItems = items;
     }
 
     return res.status(200).json({
@@ -43,13 +61,14 @@ const addToCart = async (req, res) => {
       return res.status(400).json({ success: false, message: "Course ID is required" });
     }
 
-    let cart = await Cart.findOne({ where: { userId } });
+    let cart = await Cart.findOne({ userId });
     if (!cart) {
       cart = await Cart.create({ userId });
     }
 
     const existingItem = await CartItem.findOne({
-      where: { cartId: cart.id, courseId },
+      cartId: cart._id,
+      courseId: courseId,
     });
 
     if (existingItem) {
@@ -57,8 +76,8 @@ const addToCart = async (req, res) => {
     }
 
     await CartItem.create({
-      cartId: cart.id,
-      courseId,
+      cartId: cart._id,
+      courseId: courseId,
     });
 
     return res.status(201).json({ success: true, message: "Added to cart" });
@@ -76,16 +95,17 @@ const removeFromCart = async (req, res) => {
     const userId = req.user.id;
     const { courseId } = req.params;
 
-    const cart = await Cart.findOne({ where: { userId } });
+    const cart = await Cart.findOne({ userId });
     if (!cart) {
       return res.status(404).json({ success: false, message: "Cart not found" });
     }
 
-    const deleted = await CartItem.destroy({
-      where: { cartId: cart.id, courseId },
+    const result = await CartItem.deleteOne({
+      cartId: cart._id,
+      courseId: courseId,
     });
 
-    if (deleted) {
+    if (result.deletedCount > 0) {
       return res.status(200).json({ success: true, message: "Removed from cart" });
     }
     return res.status(404).json({ success: false, message: "Item not found in cart" });
@@ -98,12 +118,12 @@ const removeFromCart = async (req, res) => {
 const clearCart = async (req, res) => {
   try {
     const userId = req.user.id;
-    const cart = await Cart.findOne({ where: { userId } });
+    const cart = await Cart.findOne({ userId });
     if (!cart) {
       return res.status(404).json({ success: false, message: "Cart not found" });
     }
 
-    await CartItem.destroy({ where: { cartId: cart.id } });
+    await CartItem.deleteMany({ cartId: cart._id });
     return res.status(200).json({ success: true, message: "Cart cleared" });
   } catch (error) {
     console.error("Error in clearCart:", error);
@@ -120,20 +140,17 @@ const checkout = async (req, res) => {
       return res.status(400).json({ success: false, message: "No courses selected for checkout" });
     }
 
-    const cart = await Cart.findOne({ where: { userId } });
+    const cart = await Cart.findOne({ userId });
     if (!cart) {
       return res.status(404).json({ success: false, message: "Cart not found" });
     }
 
     // Lấy thông tin các khóa học để lấy tên
-    const courses = await db.Course.findAll({
-      where: {
-        id: courseIds
-      },
-      attributes: ['title']
-    });
+    const courses = await Course.find({
+      _id: { $in: courseIds }
+    }, 'title').lean();
 
-    const courseNames = courses.map(c => c.title).join(', ');
+    const courseNames = courses.map((c) => c.title).join(', ');
 
         // Tạo bản ghi enrollment cho mỗi khóa học đã mua
         const Enrollment = db.Enrollment;
@@ -146,11 +163,9 @@ const checkout = async (req, res) => {
         }
 
     // Xóa các khóa học đã chọn khỏi giỏ hàng
-    await CartItem.destroy({
-      where: {
-        cartId: cart.id,
-        courseId: courseIds
-      }
+    await CartItem.deleteMany({
+      cartId: cart._id,
+      courseId: { $in: courseIds }
     });
 
     // Tạo thông báo đặt hàng thành công ghi rõ tên khóa học

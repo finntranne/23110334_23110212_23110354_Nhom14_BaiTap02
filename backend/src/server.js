@@ -12,18 +12,21 @@ const db = require("./models");
 const courseRoutes = require("./routes/courseRoutes");
 const sectionRoutes = require("./routes/sectionRoutes");
 
+const seedRoles = require("./seeders/seedRoles");
+const { seedMoreCourses } = require("./utils/seed_more");
+
+
 const app = express();
 
-// ========== DATABASE SYNC ==========
-const { seedMoreCourses } = require("./utils/seed_more");
-db.sequelize
-  .sync({ alter: true })
-  .then(() => {
-    seedMoreCourses();
+// ========== DATABASE CONNECT ==========
+db.connectDB()
+  .then(async () => {
+    await seedRoles();
+    console.log("Database connected");
+    await seedMoreCourses();
   })
-  .catch((err) => {
-    console.error("❌ Lỗi đồng bộ database:", err);
-    process.exit(1);
+  .catch((error) => {
+    console.error(error);
   });
 
 // ========== MIDDLEWARE ==========
@@ -33,7 +36,7 @@ app.use(express.urlencoded({ extended: true }));
 // CORS - Cho phép các request từ client
 app.use(
   cors({
-    origin: "*",
+    origin: ["http://localhost:5173"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
@@ -85,7 +88,7 @@ app.listen(PORT, () => {
   console.log(`
   ╔══════════════════════════════════════════╗
   ║   API Server đang chạy trên cổng ${PORT}    ║
-  ║   URL: http://localhost:${PORT}        ║
+  ║   URL: http://localhost:${PORT}          ║
   ╚══════════════════════════════════════════╝
   `);
   console.log("✓ CORS được bật");

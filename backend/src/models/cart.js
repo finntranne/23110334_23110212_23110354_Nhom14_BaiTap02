@@ -1,24 +1,13 @@
-"use strict";
-const { Model } = require("sequelize");
+const mongoose = require("mongoose");
 
-module.exports = (sequelize, DataTypes) => {
-  class Cart extends Model {
-    static associate(models) {
-      Cart.belongsTo(models.User, { foreignKey: "userId" });
-      Cart.hasMany(models.CartItem, { foreignKey: "cartId" });
-    }
-  }
+const CartSchema = new mongoose.Schema({
 
-  Cart.init(
-    {
-      userId: DataTypes.INTEGER,
-    },
-    {
-      sequelize,
-      modelName: "Cart",
-      tableName: "carts",
-    }
-  );
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User", required: true, unique: true
+  },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
 
-  return Cart;
-};
+module.exports = mongoose.models.Cart || mongoose.model("Cart", CartSchema);

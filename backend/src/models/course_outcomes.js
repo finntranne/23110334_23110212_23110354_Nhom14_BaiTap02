@@ -1,26 +1,15 @@
-// kết quả khóa học
-"use strict";
-const { Model } = require("sequelize");
-module.exports = (sequelize, DataTypes) => {
-  class CourseOutcome extends Model {
-    static associate(models) {
-      CourseOutcome.belongsTo(models.Course, {
-        foreignKey: "courseId",
-        targetKey: "id",
-      });
-    }
-  }
-  CourseOutcome.init(
-    {
-      content: DataTypes.STRING,
-      orderIndex: DataTypes.INTEGER,
-    },
-    {
-      sequelize,
-      modelName: "CourseOutcome",
-      tableName: "course_outcomes",
-      timestamps: false,
-    },
-  );
-  return CourseOutcome;
-};
+const mongoose = require("mongoose");
+
+const CourseOutcomeSchema = new mongoose.Schema({
+
+  courseId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Course", required: true
+  },
+  content: { type: String, required: true },
+  orderIndex: { type: Number, default: 1 },
+});
+
+
+
+module.exports = mongoose.models.CourseOutcome || mongoose.model("CourseOutcome", CourseOutcomeSchema);

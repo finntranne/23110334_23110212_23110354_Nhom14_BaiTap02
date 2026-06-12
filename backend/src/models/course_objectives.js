@@ -1,26 +1,14 @@
-// mục tiêu khóa học
-"use strict";
-const { Model } = require("sequelize");
-module.exports = (sequelize, DataTypes) => {
-  class CourseObjective extends Model {
-    static associate(models) {
-      CourseObjective.belongsTo(models.Course, {
-        foreignKey: "courseId",
-        targetKey: "id",
-      });
-    }
-  }
-  CourseObjective.init(
-    {
-      content: DataTypes.STRING,
-      orderIndex: DataTypes.INTEGER,
-    },
-    {
-      sequelize,
-      modelName: "CourseObjective",
-      tableName: "course_objectives",
-      timestamps: false,
-    },
-  );
-  return CourseObjective;
-};
+const mongoose = require("mongoose");
+
+const CourseObjectiveSchema = new mongoose.Schema({
+
+  courseId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Course", required: true
+  },
+  content: { type: String, required: true },
+  orderIndex: { type: Number, default: 1 },
+});
+
+
+module.exports = mongoose.models.CourseObjective || mongoose.model("CourseObjective", CourseObjectiveSchema);

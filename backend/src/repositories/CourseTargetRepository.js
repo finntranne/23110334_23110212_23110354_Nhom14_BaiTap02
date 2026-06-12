@@ -1,52 +1,63 @@
-const pool = require("../config/database");
+const db = require("../models");
+const CourseTarget = db.CourseTarget;
 
 class CourseTargetRepository {
   /**
-   * Tạo đối tượng học tập mới cho khóa học
-   * @param {number} courseId - ID của khóa học
-   * @param {string} content - Nội dung của đối tượng học tập
-   * @param {number} orderIndex - Thứ tự hiển thị của đối tượng học tập
-   * @return {Promise<number>} - ID của đối tượng học tập mới được tạo
-   * */
-  async createTarget(courseId, content, orderIndex) {
-    const query =
-      "INSERT INTO course_targets (courseId, content, orderIndex) VALUES (?, ?, ?)";
-    const [result] = await pool.query(query, [courseId, content, orderIndex]);
-    return result.insertId;
-  }
-
-  /**
-   * Lấy danh sách đối tượng học tập của khóa học
-   * @param {number} courseId - ID của khóa học
-   * @return {Promise<Array>} - Danh sách đối tượng học tập của khóa học
-   * */
+   * Lấy danh sách đối tượng học viên của khóa học
+   * @param {string} courseId - ID của khóa học
+   * @return {Promise<Array>} - Danh sách đối tượng của khóa học
+   */
   async getTargetsByCourseId(courseId) {
-    const query = "SELECT * FROM course_targets WHERE courseId = ?";
-    const [rows] = await pool.query(query, [courseId]);
-    return rows;
+    const targets = await CourseTarget.find({ courseId: courseId }).sort({ orderIndex: 1 }).lean();
+    return targets.map(t => ({
+      ...t,
+      id: t._id.toString()
+    }));
   }
 
   /**
-   * Cập nhật đối tượng học tập của khóa học
-   * @param {number} targetId - ID của đối tượng học tập cần cập nhật
-   * @param {string} content - Nội dung mới của đối tượng học tập
-   * @param {number} orderIndex - Thứ tự hiển thị mới của đối tượng học tập
-   * @return {Promise<void>}
-   * */
-  async updateTarget(targetId, content, orderIndex) {
-    const query =
-      "UPDATE course_targets SET content = ?, orderIndex = ? WHERE id = ?";
-    await pool.query(query, [content, orderIndex, targetId]);
+   * Tạo đối tượng học viên mới cho khóa học
+   * @param {string} courseId - ID của khóa học
+   * @param {string} content - Nội dung đối tượng
+   * @param {number} orderIndex - Thứ tự hiển thị
+   * @return {Promise<string>} - ID của đối tượng mới được tạo (ObjectId string)
+   */
+  async createTarget(courseId, content, orderIndex) {
+    const newTarget = new CourseTarget({
+      courseId: courseId,
+      content,
+      orderIndex: Number(orderIndex) || 0
+    });
+    const saved = await newTarget.save();
+    return saved._id.toString();
   }
 
   /**
-   * Xóa đối tượng học tập của khóa học
-   * @param {number} targetId - ID của đối tượng học tập cần xóa
+   * Cập nhật đối tượng học viên của khóa học
+   * @param {string} id - ID của đối tượng cần cập nhật
+   * @param {string} content - Nội dung mới
+   * @param {number} orderIndex - Thứ tự hiển thị mới
    * @return {Promise<void>}
-   * */
-  async deleteTarget(targetId) {
-    const query = "DELETE FROM course_targets WHERE id = ?";
-    await pool.query(query, [targetId]);
+   */
+  async updateTarget(id, content, orderIndex) {
+    await CourseTarget.updateOne(
+      { _id: id },
+      {
+        $set: {
+          content,
+          orderIndex: Number(orderIndex) || 0
+        }
+      }
+    );
+  }
+
+  /**
+   * Xóa đối tượng học viên của khóa học
+   * @param {string} id - ID của đối tượng cần xóa
+   * @return {Promise<void>}
+   */
+  async deleteTarget(id) {
+    await CourseTarget.deleteOne({ _id: id });
   }
 }
 

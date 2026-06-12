@@ -1,82 +1,73 @@
-const pool = require("../config/database");
+const db = require("../models");
+const Review = db.Review;
+const User = db.User;
 
 class ReviewRepository {
   /**
    * Tạo đánh giá mới cho khóa học
-   * @param {number} courseId - ID của khóa học
-   * @param {number} userId - ID của người dùng đánh giá
-   *
+   * @param {string} courseId - ID của khóa học
+   * @param {string} userId - ID của người dùng đánh giá
    * @param {number} rating - Điểm đánh giá (1-5)
-   * @param {string} comment - Bình luận đánh giá
-   * @return {Promise<number>} - ID của đánh giá mới được tạo
-   * */
+   * @param {string} comment - Nhận xét của học viên
+   * @return {Promise<string>} - ID của đánh giá mới (ObjectId string)
+   */
   async createReview(courseId, userId, rating, comment) {
-    const query =
-      "INSERT INTO reviews (courseId, userId, rating, comment) VALUES (?, ?, ?, ?)";
-    const [result] = await pool.query(query, [
-      courseId,
-      userId,
-      rating,
-      comment,
-    ]);
-    return result.insertId;
+    const newReview = new Review({
+      courseId: courseId,
+      userId: userId,
+      rating: Number(rating),
+      comment: comment || "",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
+    const saved = await newReview.save();
+    return saved._id.toString();
   }
 
   /**
-   * Lấy danh sách đánh giá của khóa học
-   * @param {number} courseId - ID của khóa học
-   * @return {Promise<Array>} - Danh sách đánh giá của khóa học
-   * */
+   * Lấy danh sách đánh giá của khóa học kèm theo thông tin người dùng
+   * @param {string} courseId - ID của khóa học
+   * @return {Promise<Array>} - Danh sách đánh giá
+   */
   async getReviewsByCourseId(courseId) {
-    const query = `
-    SELECT 
-      reviews.id,
-      reviews.courseId,
-      reviews.userId,
-      reviews.rating,
-      reviews.comment,
-      reviews.createdAt,
-      reviews.updatedAt,
+    const mongoose = require("mongoose");
+    let resolvedId = courseId;
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      const course = await db.Course.findOne({ slug: courseId }, "_id").lean();
+      resolvedId = course ? course._id : null;
+    }
+    if (!resolvedId) return [];
 
-      users.fullName,
-      users.email,
-      users.image
+    const reviews = await Review.find({ courseId: resolvedId }).sort({ createdAt: -1 }).lean();
+    
+    // Nạp thông tin User tương ứng
+    const userIds = [...new Set(reviews.map(r => r.userId).filter(Boolean))];
+    const users = await User.find({ _id: { $in: userIds } }, "fullName image").lean();
+    const userMap = new Map(users.map(u => [u._id.toString(), u]));
 
-    FROM reviews
-
-    JOIN users
-      ON reviews.userId = users.id
-
-    WHERE reviews.courseId = ?
-
-    ORDER BY reviews.createdAt DESC
-  `;
-
-    const [reviews] = await pool.query(query, [courseId]);
-
-    return reviews;
+    return reviews.map(r => {
+      const u = userMap.get(r.userId ? r.userId.toString() : "");
+      return {
+        ...r,
+        id: r._id.toString(),
+        User: u ? {
+          id: u._id.toString(),
+          full_name: u.fullName,
+          profile_image: u.image
+        } : null
+      };
+    });
   }
 
   /**
-   * Cập nhật đánh giá của người dùng cho khóa học
-   * @param {number} reviewId - ID của đánh giá cần cập nhật
-   * @param {number} rating - Điểm đánh giá mới (1-5)
-   * @param {string} comment - Bình luận đánh giá mới
-   * @return {Promise<void>}
-   * */
-  async updateReview(reviewId, rating, comment) {
-    const query = "UPDATE reviews SET rating = ?, comment = ? WHERE id = ?";
-    await pool.query(query, [rating, comment, reviewId]);
-  }
-
-  /**
-   * Xóa đánh giá của người dùng cho khóa học
-   * @param {number} reviewId - ID của đánh giá cần xóa
-   * @return {Promise<void>}
-   * */
-  async deleteReview(reviewId) {
-    const query = "DELETE FROM reviews WHERE id = ?";
-    await pool.query(query, [reviewId]);
+   * Xóa đánh giá của người dùng
+   * @param {string} id - ID của đánh giá
+   * @param {string} userId - ID của học viên thực hiện đánh giá
+   * @return {Promise<boolean>} - Trạng thái xóa thành công hay không
+   */
+  async deleteReview(id, userId) {
+    const res = await Review.deleteOne({ _id: id, userId: userId });
+    return res.deletedCount > 0;
   }
 }
 

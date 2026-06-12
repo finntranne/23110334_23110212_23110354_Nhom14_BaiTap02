@@ -1,88 +1,87 @@
-const pool = require("../config/database");
+const db = require("../models");
+const Lesson = db.Lesson;
 
 class LessonRepository {
   /**
    * Tạo bài học mới cho khóa học
    * @param {Object} lessonData - Dữ liệu của bài học mới
-   * @return {Promise<number>} - ID của bài học mới được tạo
-   * */
+   * @return {Promise<string>} - ID của bài học mới được tạo (ObjectId string)
+   */
   async createLesson(lessonData) {
-    const {
-      courseId,
+    const { sectionId, title, lessonType, videoUrl, content, isPreview, orderIndex } = lessonData;
+    const newLesson = new Lesson({
+      sectionId: sectionId,
       title,
-      lessonType,
-      videoUrl,
-      content,
-      duration,
-      isPreview,
-      orderIndex,
-    } = lessonData;
-    const query =
-      "INSERT INTO lessons (courseId, title, lessonType, videoUrl, content, duration, isPreview, orderIndex) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-    const [result] = await pool.query(query, [
-      courseId,
-      title,
-      lessonType,
-      videoUrl,
-      content,
-      duration,
-      isPreview,
-      orderIndex,
-    ]);
-    return result.insertId;
+      lessonType: lessonType || "video",
+      videoUrl: videoUrl || "",
+      content: content || "",
+      isPreview: isPreview || false,
+      orderIndex: Number(orderIndex) || 0,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
+    const saved = await newLesson.save();
+    return saved._id.toString();
   }
 
   /**
-   * Lấy danh sách bài học của khóa học
-   * @param {number} courseId - ID của khóa học
-   * @return {Promise<Array>} - Danh sách bài học của khóa học
-   * */
+   * Lấy chi tiết bài học
+   * @param {string} lessonId - ID của bài học
+   * @return {Promise<Object|null>} - Chi tiết bài học
+   */
+  async getLessonById(lessonId) {
+    const lesson = await Lesson.findById(lessonId).lean();
+    if (!lesson) return null;
+    return {
+      ...lesson,
+      id: lesson._id.toString()
+    };
+  }
+
+  /**
+   * Lấy danh sách bài học thuộc về một chương (Section)
+   * @param {string} sectionId - ID của chương
+   * @return {Promise<Array>} - Danh sách bài học
+   */
   async getLessonsBySectionId(sectionId) {
-    const query = "SELECT * FROM lessons WHERE sectionId = ? ORDER BY id ASC";
-    const [rows] = await pool.query(query, [sectionId]);
-    return rows;
+    const lessons = await Lesson.find({ sectionId: sectionId }).sort({ orderIndex: 1 }).lean();
+    return lessons.map(l => ({
+      ...l,
+      id: l._id.toString()
+    }));
   }
 
   /**
-   * Cập nhật bài học của khóa học
-   * @param {number} lessonId - ID của bài học cần cập nhật
+   * Cập nhật thông tin bài học
+   * @param {string} lessonId - ID của bài học cần cập nhật
    * @param {Object} lessonData - Dữ liệu mới của bài học
    * @return {Promise<void>}
-   * */
+   */
   async updateLesson(lessonId, lessonData) {
-    const {
-      courseId,
-      title,
-      lessonType,
-      videoUrl,
-      content,
-      duration,
-      isPreview,
-      orderIndex,
-    } = lessonData;
-    const query =
-      "UPDATE lessons SET courseId = ?, title = ?, lessonType = ?, videoUrl = ?, content = ?, duration = ?, isPreview = ?, orderIndex = ? WHERE id = ?";
-    await pool.query(query, [
-      courseId,
-      title,
-      lessonType,
-      videoUrl,
-      content,
-      duration,
-      isPreview,
-      orderIndex,
-      lessonId,
-    ]);
+    const { title, lessonType, videoUrl, content, isPreview, orderIndex } = lessonData;
+    await Lesson.updateOne(
+      { _id: lessonId },
+      {
+        $set: {
+          title,
+          lessonType,
+          videoUrl,
+          content,
+          isPreview,
+          orderIndex: Number(orderIndex) || 0,
+          updatedAt: new Date()
+        }
+      }
+    );
   }
 
   /**
-   * Xóa bài học của khóa học
-   * @param {number} lessonId - ID của bài học cần xóa
+   * Xóa bài học
+   * @param {string} lessonId - ID của bài học cần xóa
    * @return {Promise<void>}
-   * */
+   */
   async deleteLesson(lessonId) {
-    const query = "DELETE FROM lessons WHERE id = ?";
-    await pool.query(query, [lessonId]);
+    await Lesson.deleteOne({ _id: lessonId });
   }
 }
 

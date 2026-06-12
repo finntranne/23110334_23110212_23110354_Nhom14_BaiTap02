@@ -1,32 +1,19 @@
-"use strict";
-const { Model } = require("sequelize");
-module.exports = (sequelize, DataTypes) => {
-  class Review extends Model {
-    static associate(models) {
-      Review.belongsTo(models.Course, {
-        foreignKey: "courseId",
-        targetKey: "id",
-        onDelete: "CASCADE",
-      });
+const mongoose = require("mongoose");
 
-      Review.belongsTo(models.User, {
-        foreignKey: "userId",
-        targetKey: "id",
-        onDelete: "CASCADE",
-      });
-    }
-  }
-  Review.init(
-    {
-      rating: DataTypes.INTEGER,
-      comment: DataTypes.TEXT,
-      createdAt: DataTypes.DATE,
-    },
-    {
-      sequelize,
-      modelName: "Review",
-      tableName: "reviews",
-    },
-  );
-  return Review;
-};
+const ReviewSchema = new mongoose.Schema({
+
+  courseId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Course", required: true
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User", required: true
+  },
+  rating: { type: Number, required: true, min: 1, max: 5 },
+  comment: { type: String, default: "" },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
+
+module.exports = mongoose.models.Review || mongoose.model("Review", ReviewSchema);

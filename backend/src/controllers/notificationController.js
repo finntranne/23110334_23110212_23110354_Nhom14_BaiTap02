@@ -1,6 +1,5 @@
 const db = require("../models");
 const Notification = db.Notification;
-const { Op } = require("sequelize");
 
 // Get notifications for the last 7 days
 const getNotifications = async (req, res) => {
@@ -9,19 +8,21 @@ const getNotifications = async (req, res) => {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const notifications = await Notification.findAll({
-      where: {
-        userId,
-        createdAt: {
-          [Op.gte]: sevenDaysAgo,
-        },
+    const notifications = await Notification.find({
+      userId,
+      createdAt: {
+        $gte: sevenDaysAgo,
       },
-      order: [["createdAt", "DESC"]],
-    });
+    }).sort({ createdAt: -1 }).lean();
+
+    const mapped = notifications.map(n => ({
+      ...n,
+      id: n._id.toString()
+    }));
 
     return res.status(200).json({
       success: true,
-      data: notifications,
+      data: mapped,
     });
   } catch (error) {
     console.error("Error in getNotifications:", error);
@@ -39,7 +40,8 @@ const markAsRead = async (req, res) => {
     const { id } = req.params;
 
     const notification = await Notification.findOne({
-      where: { id, userId },
+      _id: id,
+      userId,
     });
 
     if (!notification) {
@@ -61,9 +63,9 @@ const markAllAsRead = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    await Notification.update(
-      { isRead: true },
-      { where: { userId, isRead: false } }
+    await Notification.updateMany(
+      { userId, isRead: false },
+      { $set: { isRead: true } }
     );
 
     return res.status(200).json({ success: true, message: "All marked as read" });
