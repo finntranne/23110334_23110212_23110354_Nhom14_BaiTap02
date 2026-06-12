@@ -16,6 +16,12 @@ const CartPage = () => {
     dispatch(fetchCart());
   }, [dispatch]);
 
+  useEffect(() => {
+    if (items) {
+      setSelectedItems(items.map((item) => item.courseId));
+    }
+  }, [items]);
+
   const confirmRemove = (courseId) => {
     setItemToDelete(courseId);
   };

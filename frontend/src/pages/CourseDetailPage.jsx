@@ -164,7 +164,7 @@ const CourseDetailPage = () => {
   return (
     <div className="bg-slate-100 min-h-screen pb-10">
       {/* HERO */}
-      <section className="bg-[#072B59] text-white">
+      <section className="bg-[#0f172a] text-white">
         <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* LEFT */}
           <div className="lg:col-span-2">

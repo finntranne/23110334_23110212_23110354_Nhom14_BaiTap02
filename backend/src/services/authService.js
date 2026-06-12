@@ -59,7 +59,11 @@ const handleRegister = async (data) => {
       expiresAt: expiresAt,
     });
 
-    sendOTPEmail_SignUp(data.email, otp);
+    try {
+      await sendOTPEmail_SignUp(data.email, otp);
+    } catch (mailError) {
+      console.error("  🔴 [Nodemailer] Không thể gửi email đăng ký:", mailError.message);
+    }
 
     return {
       errCode: 0,

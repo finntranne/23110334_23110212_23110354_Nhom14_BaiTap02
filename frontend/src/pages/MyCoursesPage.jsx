@@ -47,15 +47,15 @@ const MyCoursesPage = () => {
   return (
     <div className="min-h-screen bg-[#F4F6FA] pb-12 font-[Be_Vietnam_Pro,sans-serif]">
       {/* HEADER */}
-      <div className="bg-gradient-to-br from-[#021B33] to-[#042C53] text-white py-10 relative overflow-hidden">
+      <div className="bg-[#0f172a] text-white py-10 relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.02) 1px, transparent 0)', backgroundSize: '24px 24px' }}></div>
         <div className="container mx-auto px-6 max-w-6xl relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2 text-[#85B7EB] hover:text-white transition-colors mb-6 text-sm font-medium">
+          <Link to="/" className="inline-flex items-center gap-2 text-slate-300 hover:text-white transition-colors mb-6 text-sm font-medium">
             <ArrowLeft size={16} />
             Quay lại trang chủ
           </Link>
           <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#378ADD] to-[#185FA5] flex items-center justify-center text-white text-2xl font-bold border-2 border-[rgba(255,255,255,0.2)] shadow-[0_4px_15px_rgba(0,0,0,0.3)]">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#ff4f5a] to-[#ff7e86] flex items-center justify-center text-white text-2xl font-bold border-2 border-[rgba(255,255,255,0.2)] shadow-[0_4px_15px_rgba(0,0,0,0.3)]">
               {user?.image ? (
                 <img src={user.image} alt="avatar" className="w-full h-full rounded-full object-cover" />
               ) : (
@@ -64,7 +64,7 @@ const MyCoursesPage = () => {
             </div>
             <div>
               <h1 className="text-3xl font-bold mb-1 tracking-tight">Khóa học của tôi</h1>
-              <p className="text-[#85B7EB] text-sm">Tiếp tục hành trình học tập của bạn, {user?.fullName || 'bạn'}!</p>
+              <p className="text-slate-300 text-sm">Tiếp tục hành trình học tập của bạn, {user?.fullName || 'bạn'}!</p>
             </div>
           </div>
         </div>
@@ -74,12 +74,12 @@ const MyCoursesPage = () => {
         {/* STATS BOARD */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
           <div className="bg-white rounded-[16px] p-6 shadow-sm border border-[#E8ECF0] flex items-center gap-4">
-            <div className="w-12 h-12 rounded-[12px] bg-[#E6F1FB] text-[#185FA5] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-[12px] bg-[#ff4f5a]/5 text-[#ff4f5a] flex items-center justify-center">
               <BookOpen size={24} />
             </div>
             <div>
               <p className="text-sm text-[#718096] font-medium mb-1">Khóa học đang học</p>
-              <h3 className="text-2xl font-bold text-[#042C53]">{courses.filter(c => c.progress < 100).length}</h3>
+              <h3 className="text-2xl font-bold text-[#0f172a]">{courses.filter(c => c.progress < 100).length}</h3>
             </div>
           </div>
           
@@ -89,7 +89,7 @@ const MyCoursesPage = () => {
             </div>
             <div>
               <p className="text-sm text-[#718096] font-medium mb-1">Khóa học hoàn thành</p>
-              <h3 className="text-2xl font-bold text-[#042C53]">{courses.filter(c => c.progress === 100).length}</h3>
+              <h3 className="text-2xl font-bold text-[#0f172a]">{courses.filter(c => c.progress === 100).length}</h3>
             </div>
           </div>
 
@@ -99,14 +99,14 @@ const MyCoursesPage = () => {
             </div>
             <div>
               <p className="text-sm text-[#718096] font-medium mb-1">Giờ học tích lũy</p>
-              <h3 className="text-2xl font-bold text-[#042C53]">128h</h3>
+              <h3 className="text-2xl font-bold text-[#0f172a]">128h</h3>
             </div>
           </div>
         </div>
 
         {/* COURSE LIST */}
         <div className="space-y-6">
-          <h2 className="text-xl font-bold text-[#042C53] border-b border-[#E8ECF0] pb-3">Đang học gần đây</h2>
+          <h2 className="text-xl font-bold text-[#0f172a] border-b border-[#E8ECF0] pb-3">Đang học gần đây</h2>
           
           {loading ? (
              <div className="text-center py-10">Đang tải...</div>
@@ -145,12 +145,12 @@ const MyCoursesPage = () => {
                   {/* Progress Bar */}
                   <div className="mb-4 mt-auto">
                     <div className="flex justify-between text-sm mb-1 font-medium">
-                      <span className="text-[#042C53]">Tiến độ</span>
-                      <span className={course.progress === 100 ? "text-[#3B6D11]" : "text-[#378ADD]"}>{course.progress}%</span>
+                      <span className="text-[#0f172a]">Tiến độ</span>
+                      <span className={course.progress === 100 ? "text-[#3B6D11]" : "text-[#ff4f5a]"}>{course.progress}%</span>
                     </div>
                     <div className="h-2 w-full bg-[#E2E8F0] rounded-full overflow-hidden">
                       <div 
-                        className={`h-full rounded-full transition-all duration-500 ${course.progress === 100 ? 'bg-[#5DCAA5]' : 'bg-[#378ADD]'}`}
+                        className={`h-full rounded-full transition-all duration-500 ${course.progress === 100 ? 'bg-[#5DCAA5]' : 'bg-[#ff4f5a]'}`}
                         style={{ width: `${course.progress}%` }}
                       ></div>
                     </div>
@@ -164,7 +164,7 @@ const MyCoursesPage = () => {
                     className={`w-full py-2.5 rounded-[8px] font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
                       course.progress === 100 
                         ? 'bg-[rgba(93,202,165,0.1)] text-[#3B6D11] hover:bg-[rgba(93,202,165,0.2)]'
-                        : 'bg-[#378ADD] text-white hover:bg-[#185FA5] hover:shadow-md'
+                        : 'bg-[#ff4f5a] text-white hover:bg-[#e0434c] hover:shadow-md'
                     }`}
                   >
                     {course.progress === 100 ? (

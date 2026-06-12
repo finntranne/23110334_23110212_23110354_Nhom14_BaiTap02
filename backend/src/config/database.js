@@ -12,7 +12,7 @@ try {
 
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
-const uri = process.env.MONGODB_URI;
+const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/learning-website';
 
 // Thiết lập kết nối Mongoose
 const connectDB = async () => {
