@@ -19,6 +19,21 @@ export const fetchReviewsByCourseId = createAsyncThunk(
   },
 );
 
+export const createReviewThunk = createAsyncThunk(
+  "review/createReview",
+  async ({ courseId, rating, comment }, thunkAPI) => {
+    try {
+      const res = await reviewAPI.createReview(courseId, { rating, comment });
+      thunkAPI.dispatch(fetchReviewsByCourseId(courseId));
+      return res.data;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.message || "Không thể gửi đánh giá"
+      );
+    }
+  }
+);
+
 const reviewSlice = createSlice({
   name: "review",
   initialState,

@@ -15,7 +15,8 @@ const MyCoursesPage = () => {
         const res = await getMyCourses();
         if (res.data.success) {
           // Format data to match UI expectations
-          const formattedCourses = res.data.data.map(enrollment => {
+          const validEnrollments = res.data.data.filter(e => e.course);
+          const formattedCourses = validEnrollments.map(enrollment => {
             const raw = enrollment.course.thumbnail;
             const thumbnail = raw
               ? (raw.startsWith("http") || raw.startsWith("/")
@@ -160,7 +161,7 @@ const MyCoursesPage = () => {
                   </div>
                   
                   <Link 
-                    to={`/course/${course.id}`} 
+                    to={`/learn/${course.id}`} 
                     className={`w-full py-2.5 rounded-[8px] font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
                       course.progress === 100 
                         ? 'bg-[rgba(93,202,165,0.1)] text-[#3B6D11] hover:bg-[rgba(93,202,165,0.2)]'

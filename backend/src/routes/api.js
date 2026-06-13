@@ -82,6 +82,7 @@ router.use("/cart", require("./cartRoutes"));
 router.use("/payment", require("./paymentRoutes"));
 
 router.get("/my-courses", authenticate, require("../controllers/enrollmentController").getMyEnrollments);
+router.put("/my-courses/:courseId/progress", authenticate, require("../controllers/enrollmentController").updateProgress);
 
 router.use("/notifications", require("./notificationRoutes"));
 

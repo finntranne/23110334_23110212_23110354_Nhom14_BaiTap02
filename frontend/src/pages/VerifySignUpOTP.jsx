@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
 import { baseButtonClass } from "../components/ui/auth/button";
-
 import { verifySignUpOTP, clearError } from "../redux/slices/authSlice";
 
 const RESEND_SECONDS = 300;
@@ -12,7 +11,6 @@ const OTP_LENGTH = 6;
 const formatTime = (seconds) => {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
-
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 
@@ -28,7 +26,6 @@ const VerifySignUpOTPPage = () => {
 
   // resend timer
   const [timer, setTimer] = useState(RESEND_SECONDS);
-
   const [canResend, setCanResend] = useState(false);
 
   // local validation
@@ -54,11 +51,8 @@ const VerifySignUpOTPPage = () => {
   // handle input change
   const handleChange = (index, e) => {
     const val = e.target.value.replace(/\D/g, "").slice(-1);
-
     const newOtp = [...otp];
-
     newOtp[index] = val;
-
     setOtp(newOtp);
 
     // clear local error
@@ -87,54 +81,42 @@ const VerifySignUpOTPPage = () => {
   // paste otp
   const handlePaste = (e) => {
     e.preventDefault();
-
     const pasted = e.clipboardData
       .getData("text")
       .replace(/\D/g, "")
       .slice(0, OTP_LENGTH);
 
     const newOtp = [...otp];
-
     pasted.split("").forEach((ch, i) => {
       newOtp[i] = ch;
     });
-
     setOtp(newOtp);
 
     const nextIndex = Math.min(pasted.length, OTP_LENGTH - 1);
-
     inputsRef.current[nextIndex]?.focus();
   };
 
   // resend otp
   const handleResend = () => {
     if (!canResend) return;
-
     setOtp(Array(OTP_LENGTH).fill(""));
-
     setTimer(RESEND_SECONDS);
-
     setCanResend(false);
-
     inputsRef.current[0]?.focus();
   };
 
   // verify otp
   const handleVerify = async (e) => {
     e.preventDefault();
-
     const code = otp.join("");
-
     const email = localStorage.getItem("email");
-
     setErrors({});
 
     // validate
     if (code.length < OTP_LENGTH) {
       setErrors({
-        api: "Please enter full OTP code!",
+        api: "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số!",
       });
-
       return;
     }
 
@@ -143,13 +125,12 @@ const VerifySignUpOTPPage = () => {
       verifySignUpOTP({
         email,
         code,
-      }),
+      })
     );
 
     // success
     if (verifySignUpOTP.fulfilled.match(resultAction)) {
       localStorage.removeItem("email");
-
       navigate("/login");
     }
   };
@@ -157,58 +138,18 @@ const VerifySignUpOTPPage = () => {
   const isComplete = otp.every((digit) => digit !== "");
 
   return (
-    <div className="flex min-h-[50vh] justify-center bg-[#eef2f9] px-4 py-5">
-      <div
-        className="
-          w-full
-          max-w-[500px]
-          rounded-[32px]
-          bg-white
-          px-10
-          pt-10
-          pb-9
-          text-left
-          shadow-[0_2px_16px_rgba(0,0,0,0.06)]
-        "
-      >
+    <div className="flex min-h-screen items-center justify-center bg-[#eef2f9] px-4 py-5">
+      <div className="w-full max-w-[500px] rounded-[32px] bg-white px-10 pt-10 pb-9 text-left shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
         {/* Header */}
-        <p
-          className="
-            mb-1
-            text-center
-            text-[18px]
-            font-bold
-            uppercase
-            tracking-[5px]
-            text-blue-600
-          "
-        >
+        <p className="mb-1 text-center text-[18px] font-bold uppercase tracking-[5px] text-blue-600">
           Verify Your Account
         </p>
 
-        <h1
-          className="
-            mt-[10px]
-            mb-[10px]
-            text-center
-            text-[2rem]
-            font-bold
-            leading-none
-            text-slate-900
-          "
-        >
+        <h1 className="mt-[10px] mb-[10px] text-center text-[2rem] font-bold leading-none text-slate-900">
           Enter 6-digit code
         </h1>
 
-        <p
-          className="
-            mb-7
-            text-center
-            text-[16px]
-            leading-[1.6]
-            text-gray-500
-          "
-        >
+        <p className="mb-7 text-center text-[16px] leading-[1.6] text-gray-500">
           We sent an OTP to your email address.
         </p>
 
@@ -216,20 +157,13 @@ const VerifySignUpOTPPage = () => {
         <form onSubmit={handleVerify} className="text-left">
           {/* Error */}
           {(errors.api || error) && (
-            <p className="mt-2 mb-4 text-sm text-red-500">
+            <p className="mt-2 mb-4 text-sm text-red-500 text-center font-medium">
               {errors.api || error}
             </p>
           )}
 
           {/* OTP Inputs */}
-          <div
-            className="
-              mb-[28px]
-              flex
-              justify-center
-              gap-[10px]
-            "
-          >
+          <div className="mb-[28px] flex justify-center gap-[10px]">
             {otp.map((digit, i) => (
               <input
                 key={i}
@@ -241,21 +175,9 @@ const VerifySignUpOTPPage = () => {
                 onChange={(e) => handleChange(i, e)}
                 onKeyDown={(e) => handleKeyDown(i, e)}
                 onPaste={handlePaste}
-                className={`
-                  box-border
-                  h-[60px]
-                  w-[52px]
-                  rounded-[14px]
-                  border-2
-                  bg-white
-                  text-center
-                  text-[22px]
-                  font-bold
-                  text-slate-800
-                  outline-none
-                  transition-colors
-                  ${digit ? "border-blue-500" : "border-slate-200"}
-                `}
+                className={`box-border h-[60px] w-[52px] rounded-[14px] border-2 bg-white text-center text-[22px] font-bold text-slate-800 outline-none transition-colors ${
+                  digit ? "border-blue-500" : "border-slate-200"
+                }`}
               />
             ))}
           </div>
@@ -285,6 +207,7 @@ const VerifySignUpOTPPage = () => {
             disabled={!canResend}
             className={`
               ${baseButtonClass}
+              mt-4
               flex
               items-center
               justify-center
@@ -308,22 +231,9 @@ const VerifySignUpOTPPage = () => {
         </form>
 
         {/* Footer */}
-        <p
-          className="
-            mt-5
-            text-center
-            text-[15px]
-            text-gray-500
-          "
-        >
+        <p className="mt-6 text-center text-[15px] text-gray-500">
           Back to{" "}
-          <Link
-            to="/register"
-            className="
-              font-bold
-              text-blue-600
-            "
-          >
+          <Link to="/register" className="font-bold text-blue-600 hover:underline">
             Register
           </Link>
         </p>

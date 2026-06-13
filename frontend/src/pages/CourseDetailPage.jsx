@@ -25,7 +25,7 @@ import { fetchLessonsBySectionId } from "../redux/slices/sectionSlice";
 import { addToCartThunk } from "../redux/slices/cartSlice";
 import toast from "react-hot-toast";
 
-import { fetchReviewsByCourseId } from "../redux/slices/reviewSlice";
+import { fetchReviewsByCourseId, createReviewThunk } from "../redux/slices/reviewSlice";
 import { fetchCourses } from "../services/courseAPI";
 import { Navbar } from "../components/common";
 
@@ -84,7 +84,18 @@ const parseCourseDetails = (course) => {
   return { lessonCount, startDate, scheduleDays, classHours };
 };
 
+const getYoutubeEmbedUrl = (url) => {
+  if (!url) return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = url.match(regExp);
+  if (match && match[2].length === 11) {
+    return `https://www.youtube.com/embed/${match[2]}`;
+  }
+  return null;
+};
+
 const CourseDetailPage = () => {
+  const [previewLesson, setPreviewLesson] = useState(null);
   const dispatch = useDispatch();
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -99,11 +110,19 @@ const CourseDetailPage = () => {
     (state) => state.review,
   );
 
+  const { user, isAuthenticated } = useSelector((state) => state.auth || {});
+
   const { lessonsBySection } = useSelector((state) => state.section);
 
   const [activeSectionId, setActiveSectionId] = useState(null);
   const [sectionData, setSectionData] = useState([]);
   const [relatedCourses, setRelatedCourses] = useState([]);
+
+  // States for course review
+  const [reviewRating, setReviewRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const { lessonCount, startDate, scheduleDays, classHours } = parseCourseDetails(courseDetail);
 
@@ -181,6 +200,47 @@ const CourseDetailPage = () => {
     ratingCount[review.rating]++;
   });
 
+  // Find user's existing review (if any)
+  const userReview = reviews.find(
+    (r) => r.userId === user?.id || r.userId === user?._id || r.User?.id === user?.id
+  );
+
+  // Exclude user's review from main list to avoid duplication
+  const filteredReviews = userReview
+    ? reviews.filter((r) => r.id !== userReview.id)
+    : reviews;
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (reviewRating < 1 || reviewRating > 5) {
+      toast.error("Vui lòng chọn số sao từ 1 đến 5");
+      return;
+    }
+    if (reviewComment.trim().length < 10) {
+      toast.error("Nhận xét phải có ít nhất 10 ký tự");
+      return;
+    }
+
+    setSubmittingReview(true);
+    try {
+      const courseId = courseDetail.id || courseDetail._id;
+      await dispatch(
+        createReviewThunk({
+          courseId,
+          rating: reviewRating,
+          comment: reviewComment,
+        })
+      ).unwrap();
+      toast.success("Cảm ơn bạn đã gửi đánh giá!");
+      setReviewRating(0);
+      setReviewComment("");
+    } catch (err) {
+      toast.error(err || "Lỗi khi gửi đánh giá");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   const REVIEWS_PER_LOAD = 10;
 
   const [visibleCount, setVisibleCount] = useState(REVIEWS_PER_LOAD);
@@ -194,9 +254,9 @@ const CourseDetailPage = () => {
       (entries) => {
         const firstEntry = entries[0];
 
-        if (firstEntry.isIntersecting && visibleCount < reviews.length) {
+        if (firstEntry.isIntersecting && visibleCount < filteredReviews.length) {
           setVisibleCount((prev) =>
-            Math.min(prev + REVIEWS_PER_LOAD, reviews.length),
+            Math.min(prev + REVIEWS_PER_LOAD, filteredReviews.length),
           );
         }
       },
@@ -210,7 +270,7 @@ const CourseDetailPage = () => {
     return () => {
       observer.disconnect();
     };
-  }, [visibleCount, reviews.length]);
+  }, [visibleCount, filteredReviews.length]);
 
   if (courseLoading || reviewLoading || !courseDetail) {
     return (
@@ -311,30 +371,42 @@ const CourseDetailPage = () => {
                   )}
                 </div>
 
-                <button
-                  onClick={() => {
-                    dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
-                      .unwrap()
-                      .then(() => {
-                        toast.success("Đã thêm vào giỏ hàng");
-                        navigate("/cart");
-                      })
-                      .catch((err) => toast.error(err || "Lỗi khi đăng ký"));
-                  }}
-                  className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-xl mb-3">
-                  Đăng ký ngay
-                </button>
+                {courseDetail.isEnrolled ? (
+                  <Link
+                    to={`/learn/${courseDetail.id || courseDetail._id}`}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 transition-all text-white font-semibold py-3 rounded-xl mb-3 flex items-center justify-center gap-2 no-underline"
+                  >
+                    <PlayCircle size={18} />
+                    Vào học ngay
+                  </Link>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => {
+                        dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
+                          .unwrap()
+                          .then(() => {
+                            toast.success("Đang chuyển hướng...");
+                            navigate("/cart");
+                          })
+                          .catch((err) => toast.error(err || "Lỗi khi đăng ký"));
+                      }}
+                      className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-xl mb-3">
+                      Đăng ký ngay
+                    </button>
 
-                <button
-                  onClick={() => {
-                    dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
-                      .unwrap()
-                      .then(() => toast.success("Đã thêm vào giỏ hàng"))
-                      .catch((err) => toast.error(err || "Lỗi khi thêm vào giỏ hàng"));
-                  }}
-                  className="w-full border border-blue-600 text-blue-600 hover:bg-blue-50 transition-all font-semibold py-3 rounded-xl">
-                  Thêm vào giỏ hàng
-                </button>
+                    <button
+                      onClick={() => {
+                        dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
+                          .unwrap()
+                          .then(() => toast.success("Đã thêm vào giỏ hàng"))
+                          .catch((err) => toast.error(err || "Lỗi khi thêm vào giỏ hàng"));
+                      }}
+                      className="w-full border border-blue-600 text-blue-600 hover:bg-blue-50 transition-all font-semibold py-3 rounded-xl">
+                      Thêm vào giỏ hàng
+                    </button>
+                  </>
+                )}
 
                 <div className="border-t mt-6 pt-6 space-y-4 text-sm">
                   <div className="flex justify-between">
@@ -432,22 +504,49 @@ const CourseDetailPage = () => {
 
                     {isOpen && (
                       <div>
-                        {(lessonsBySection[section.id] || section.lessons || []).map((lesson) => (
-                          <div
-                            key={lesson.id}
-                            className="flex items-center justify-between px-5 py-4 border-t"
-                          >
-                            <div className="flex items-center gap-3">
-                              <PlayCircle size={18} className="text-blue-600" />
+                        {(lessonsBySection[section.id] || section.lessons || []).map((lesson) => {
+                          const isEnrolled = courseDetail.isEnrolled;
+                          return (
+                            <div
+                              key={lesson.id}
+                              onClick={() => {
+                                if (isEnrolled) {
+                                  navigate(`/learn/${courseDetail.id || courseDetail._id}?lessonId=${lesson.id}`);
+                                }
+                              }}
+                              className={`flex items-center justify-between px-5 py-4 border-t hover:bg-slate-50 transition-colors ${
+                                isEnrolled ? "cursor-pointer hover:bg-blue-50/20" : ""
+                              }`}
+                            >
+                              <div className="flex items-center gap-3">
+                                <PlayCircle size={18} className="text-blue-600" />
 
-                              <span>{lesson.title}</span>
+                                <span className={`font-medium text-slate-700 ${isEnrolled ? "text-blue-650 font-semibold hover:underline" : ""}`}>{lesson.title}</span>
+                                
+                                {lesson.isPreview && (
+                                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 uppercase tracking-wide shrink-0">Học thử</span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-4">
+                                {lesson.isPreview && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPreviewLesson(lesson);
+                                    }}
+                                    className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all active:scale-95 shadow-sm"
+                                  >
+                                    Xem thử
+                                  </button>
+                                )}
+                                <span className="text-sm text-slate-500">
+                                  {lesson.duration || 10} phút
+                                </span>
+                              </div>
                             </div>
-
-                            <span className="text-sm text-slate-500">
-                              {lesson.duration || 10} phút
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
                         {(!(lessonsBySection[section.id] || section.lessons) || (lessonsBySection[section.id] || section.lessons).length === 0) && (
                           <div className="px-5 py-4 border-t text-sm text-slate-400">
                             Chưa có bài học trong chương này.
@@ -665,14 +764,141 @@ const CourseDetailPage = () => {
               </div>
             </div>
 
+            {/* Viết đánh giá mới hoặc hiển thị đánh giá cũ */}
+            {courseDetail.isEnrolled && isAuthenticated && (
+              <div className="mt-8 pt-8 border-t">
+                {userReview ? (
+                  <div className="bg-blue-50/30 border border-blue-100/70 rounded-2xl p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="font-bold text-lg text-blue-900 flex items-center gap-2">
+                        <CheckCircle2 className="text-emerald-600 w-5 h-5" />
+                        Đánh giá của bạn
+                      </h4>
+                      <span className="text-xs text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-full shadow-sm">
+                        Đã gửi vào {new Date(userReview.createdAt).toLocaleDateString("vi-VN")}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 mb-3">
+                      {Array.from({ length: 5 }).map((_, index) => (
+                        <Star
+                          key={index}
+                          size={18}
+                          className={`${
+                            index < userReview.rating
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-slate-200"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-slate-700 italic bg-white p-4 rounded-xl border border-slate-100 shadow-sm leading-relaxed">
+                      "{userReview.comment}"
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmitReview} className="bg-slate-50 border border-slate-200/60 rounded-2xl p-6">
+                    <h4 className="font-bold text-lg text-slate-800 mb-2">
+                      Viết đánh giá của bạn
+                    </h4>
+                    <p className="text-sm text-slate-500 mb-4">
+                      Chia sẻ trải nghiệm học tập của bạn để giúp những học viên khác lựa chọn khóa học tốt hơn.
+                    </p>
+                    
+                    {/* Chọn sao */}
+                    <div className="mb-5">
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Điểm số đánh giá <span className="text-red-550">*</span>
+                      </label>
+                      <div className="flex items-center gap-2">
+                        {Array.from({ length: 5 }).map((_, index) => {
+                          const starValue = index + 1;
+                          return (
+                            <button
+                              key={index}
+                              type="button"
+                              onClick={() => setReviewRating(starValue)}
+                              onMouseEnter={() => setHoverRating(starValue)}
+                              onMouseLeave={() => setHoverRating(0)}
+                              className="focus:outline-none transition-all active:scale-90"
+                            >
+                              <Star
+                                size={32}
+                                className={`transition-colors duration-150 ${
+                                  starValue <= (hoverRating || reviewRating)
+                                    ? "fill-yellow-400 text-yellow-400"
+                                    : "text-slate-300"
+                                }`}
+                              />
+                            </button>
+                          );
+                        })}
+                        {reviewRating > 0 && (
+                          <span className="text-sm font-semibold text-slate-600 ml-2">
+                            {reviewRating === 5 && "Cực kỳ hài lòng (5/5)"}
+                            {reviewRating === 4 && "Rất tốt (4/5)"}
+                            {reviewRating === 3 && "Bình thường (3/5)"}
+                            {reviewRating === 2 && "Chưa hài lòng (2/5)"}
+                            {reviewRating === 1 && "Tệ (1/5)"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Bình luận */}
+                    <div className="mb-5">
+                      <label htmlFor="review-comment" className="block text-sm font-medium text-slate-700 mb-2">
+                        Nhận xét chi tiết <span className="text-red-555">*</span>
+                      </label>
+                      <textarea
+                        id="review-comment"
+                        rows="4"
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        placeholder="Hãy chia sẻ những điều bạn thích hoặc mong muốn khóa học cải thiện (tối thiểu 10 ký tự)..."
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none text-slate-800"
+                        maxLength="1000"
+                      />
+                      <div className="flex justify-between items-center mt-1">
+                        <span className="text-xs text-slate-400">
+                          {reviewComment.trim().length < 10 ? (
+                            <span className="text-amber-600">Cần thêm {10 - reviewComment.trim().length} ký tự</span>
+                          ) : (
+                            <span className="text-emerald-600">Độ dài hợp lệ</span>
+                          )}
+                        </span>
+                        <span className="text-xs text-slate-400">
+                          {reviewComment.length}/1000
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submittingReview || reviewRating === 0 || reviewComment.trim().length < 10}
+                      className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-350 disabled:cursor-not-allowed text-white font-semibold px-6 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 active:scale-98 shadow-sm cursor-pointer"
+                    >
+                      {submittingReview ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          Đang gửi...
+                        </>
+                      ) : (
+                        "Gửi đánh giá"
+                      )}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+
             {/* Danh sách review */}
             <div className="mt-10 border-t pt-8">
               <h3 className="text-xl font-semibold mb-6">Tất cả đánh giá</h3>
 
               <div className="space-y-8">
-                {reviews.length > 0 ? (
+                {filteredReviews.length > 0 ? (
                   <>
-                    {reviews.slice(0, visibleCount).map((review) => (
+                    {filteredReviews.slice(0, visibleCount).map((review) => (
                       <div
                         key={review.id}
                         className="border-b border-slate-200 pb-6"
@@ -732,7 +958,7 @@ const CourseDetailPage = () => {
                     ))}
 
                     {/* Trigger load thêm */}
-                    {visibleCount < reviews.length && (
+                    {visibleCount < filteredReviews.length && (
                       <div
                         ref={loadMoreRef}
                         className="flex justify-center py-6"
@@ -788,10 +1014,59 @@ const CourseDetailPage = () => {
               {relatedCourses.length === 0 && (
                 <p className="text-sm text-slate-500 text-center py-4">Không có khóa học liên quan</p>
               )}
+        </div>
+      </div>
+    </div>
+  </div>
+
+      {/* PREVIEW VIDEO MODAL */}
+      {previewLesson && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
+          <div className="bg-slate-900 text-white rounded-3xl overflow-hidden max-w-3xl w-full shadow-2xl relative border border-slate-800 animate-in fade-in zoom-in-95 duration-200">
+            <button
+              onClick={() => setPreviewLesson(null)}
+              className="absolute top-4 right-4 bg-slate-800/80 hover:bg-slate-700 text-white p-1.5 rounded-full transition-all z-10"
+            >
+              <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+            </button>
+            
+            <div className="p-4 bg-slate-950 font-bold border-b border-slate-800 flex items-center">
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 uppercase tracking-wider mr-3 shrink-0">Học thử</span>
+              <span className="text-slate-100 line-clamp-1">{previewLesson.title}</span>
+            </div>
+
+            <div className="aspect-video w-full bg-black">
+              {(() => {
+                const embedUrl = getYoutubeEmbedUrl(previewLesson.videoUrl);
+                if (embedUrl) {
+                  return (
+                    <iframe
+                      className="w-full h-full"
+                      src={embedUrl}
+                      title={previewLesson.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    ></iframe>
+                  );
+                } else if (previewLesson.videoUrl) {
+                  return (
+                    <video src={previewLesson.videoUrl} controls autoPlay className="w-full h-full"></video>
+                  );
+                } else {
+                  return (
+                    <div className="w-full h-full flex items-center justify-center text-slate-400">Không tìm thấy video bài học.</div>
+                  );
+                }
+              })()}
+            </div>
+
+            <div className="p-6">
+              <h4 className="font-bold text-lg mb-2 text-slate-100">Chi tiết bài học</h4>
+              <p className="text-slate-300 text-sm leading-relaxed">{previewLesson.content || "Không có nội dung mô tả chi tiết."}</p>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

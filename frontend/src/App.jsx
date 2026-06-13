@@ -15,6 +15,7 @@ import CoursesPage from "./pages/CoursesPage";
 import MyCoursesPage from "./pages/MyCoursesPage";
 
 import CourseDetailPage from "./pages/CourseDetailPage";
+import CourseLearningPage from "./pages/CourseLearningPage";
 import CartPage from "./pages/CartPage";
 import PaymentResultPage from "./pages/PaymentResultPage";
 
@@ -52,6 +53,9 @@ function App() {
 
         {/* My Courses */}
         <Route path="/my-courses" element={<MyCoursesPage />} />
+
+        {/* Course Learn workspace */}
+        <Route path="/learn/:courseId" element={<CourseLearningPage />} />
 
         {/* Course Detail */}
         <Route path="/course/:slug" element={<CourseDetailPage />} />

@@ -6,7 +6,7 @@ const { verifyToken } = require(
 // AUTHENTICATE MIDDLEWARE
 // ======================
 
-const authenticate = (
+const authenticate = async (
   req,
   res,
   next
@@ -30,6 +30,16 @@ const authenticate = (
 
     const decoded =
       verifyToken(token);
+
+    // Verify user still exists in database
+    const db = require("../models");
+    const userExists = await db.User.exists({ _id: decoded.id });
+    if (!userExists) {
+      return res.status(401).json({
+        success: false,
+        message: "User no longer exists",
+      });
+    }
 
     req.user = decoded;
 

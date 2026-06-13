@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, Link } from "react-router-dom";
+import { FcGoogle } from "react-icons/fc";
 
-import { login } from "../redux/slices/authSlice";
+import { EyeIcon, EyeOffIcon } from "../components/ui/auth/icons";
+import { InputField } from "../components/ui/auth/input";
+import { baseButtonClass } from "../components/ui/auth/button";
 
-import InputField from "../components/InputField";
-import Button from "../components/Button";
+import { login, clearError } from "../redux/slices/authSlice";
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -13,86 +15,170 @@ const Login = () => {
     password: "",
   });
 
+  const [errors, setErrors] = useState({});
+  const [showPwd, setShowPwd] = useState(false);
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { loading, error } = useSelector(
-    (state) => state.auth
-  );
+  const { loading, error } = useSelector((state) => state.auth);
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (field) => (e) => {
+    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
+
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
+    }
+
+    if (error) {
+      dispatch(clearError());
+    }
+  };
+
+  const validate = () => {
+    const errs = {};
+
+    if (!formData.email.trim()) {
+      errs.email = "Email là bắt buộc";
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      errs.email = "Email không hợp lệ";
+    }
+
+    if (!formData.password) {
+      errs.password = "Mật khẩu là bắt buộc";
+    }
+
+    return errs;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const validationErrors = validate();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
     const resultAction = await dispatch(
       login({
-        email: formData.email,
+        email: formData.email.trim(),
         password: formData.password,
       })
     );
 
     if (login.fulfilled.match(resultAction)) {
-      // lấy redirectUrl từ backend
-      const redirectUrl =
-        resultAction.payload.redirectUrl;
-
+      const redirectUrl = resultAction.payload.redirectUrl || "/";
       navigate(redirectUrl);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
-        <h2 className="text-2xl font-bold text-center mb-6">
-          Đăng Nhập
-        </h2>
+    <div className="flex min-h-screen items-center justify-center bg-[#eef2f9] px-4 py-5">
+      <div className="w-full max-w-[500px] rounded-[32px] bg-white px-10 pt-10 pb-9 text-left shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
+        {/* Header */}
+        <p className="mb-1 text-left text-[18px] font-bold uppercase tracking-[5px] text-blue-600">
+          Welcome Back
+        </p>
 
-        {error && (
-          <div className="bg-red-100 text-red-700 p-3 rounded mb-4">
-            {error}
-          </div>
-        )}
+        <h1 className="mt-[10px] mb-[10px] font-bold text-left text-[2rem] leading-none text-slate-900">
+          Login to your account
+        </h1>
 
-        <form onSubmit={handleSubmit}>
+        <p className="mb-7 text-left text-[16px] leading-[1.6] text-gray-500">
+          Access your courses, track your progress, and continue learning.
+        </p>
+
+        <form onSubmit={handleSubmit} className="text-left">
+          {/* API Error */}
+          {error && (
+            <p className="mb-4 text-sm text-red-500 font-medium">{error}</p>
+          )}
+
           <InputField
-            label="Email"
+            id="email"
             type="email"
-            name="email"
+            label="Email"
+            placeholder="name@example.com"
             value={formData.email}
-            onChange={handleChange}
-            placeholder="Nhập email"
+            onChange={handleChange("email")}
+            error={errors.email}
           />
 
-          <InputField
-            label="Mật khẩu"
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Nhập mật khẩu"
-          />
-
-          <div className="mt-6">
-            <Button type="submit" isLoading={loading}>
-              Đăng Nhập
-            </Button>
+          {/* Password */}
+          <div className="mb-5">
+            <div className="flex justify-between items-center mb-[6px]">
+              <label className="block text-[14px] font-bold text-slate-900">
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-[13px] font-semibold text-blue-600 hover:underline"
+              >
+                Forgot Password?
+              </Link>
+            </div>
+            <div className="relative">
+              <input
+                type={showPwd ? "text" : "password"}
+                placeholder="Enter your password"
+                value={formData.password}
+                onChange={handleChange("password")}
+                className={`block h-[40px] w-full rounded-[14px] border-[1.5px] pl-4 pr-[44px] text-[15px] outline-none transition-all
+                  ${errors.password ? "border-red-500" : "border-slate-200 focus:border-blue-500"}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd(!showPwd)}
+                className="absolute right-[14px] top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showPwd ? <EyeOffIcon /> : <EyeIcon />}
+              </button>
+            </div>
+            {errors.password && (
+              <p className="mt-[5px] text-[12px] text-red-500">
+                {errors.password}
+              </p>
+            )}
           </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className={`
+              ${baseButtonClass} mt-2 font-bold text-white bg-blue-600
+              shadow-[0_4px_14px_rgba(37,99,235,0.25)]
+              hover:bg-blue-700 hover:shadow-[0_8px_20px_rgba(37,99,235,0.35)]
+              disabled:opacity-60 disabled:cursor-not-allowed
+            `}
+          >
+            {loading ? "Đang đăng nhập..." : "Login"}
+          </button>
+
+          {/* Divider */}
+          <div className="flex items-center gap-3 my-6">
+            <div className="h-[1px] flex-1 bg-gray-200" />
+            <span className="text-sm text-gray-400">or</span>
+            <div className="h-[1px] flex-1 bg-gray-200" />
+          </div>
+
+          {/* Google Sign In */}
+          <button
+            type="button"
+            className={`${baseButtonClass} flex items-center justify-center gap-3 border border-gray-300 bg-white text-black hover:bg-gray-50`}
+          >
+            <FcGoogle size={20} />
+            <span>Sign in with Google</span>
+          </button>
         </form>
 
-        <div className="mt-4 text-center">
-          <Link
-            to="/forgot-password"
-            className="text-blue-500"
-          >
-            Quên mật khẩu?
+        <p className="mt-6 text-center text-[15px] text-gray-500">
+          Don't have an account?{" "}
+          <Link to="/register" className="font-bold text-blue-600 hover:underline">
+            Register
           </Link>
-        </div>
+        </p>
       </div>
     </div>
   );

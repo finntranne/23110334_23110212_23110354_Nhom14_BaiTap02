@@ -37,10 +37,36 @@ const getCourseDetail = async (req, res, next) => {
   try {
     const { id } = req.params;
     const result = await courseService.getCourseDetail(id);
+    
+    let isEnrolled = false;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      try {
+        const { verifyToken } = require("../utils/jwtService");
+        const token = authHeader.split(" ")[1];
+        const decoded = verifyToken(token);
+        const userId = decoded.id;
+        
+        const db = require("../models");
+        const mongoose = require("mongoose");
+        let resolvedId = result.id || result._id;
+        if (mongoose.Types.ObjectId.isValid(resolvedId)) {
+          const uId = new mongoose.Types.ObjectId(userId);
+          const cId = new mongoose.Types.ObjectId(resolvedId);
+          isEnrolled = !!(await db.Enrollment.exists({ userId: uId, courseId: cId }));
+        }
+      } catch (err) {
+        console.error("Optional enrollment check error:", err.message);
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: "Lấy chi tiết khóa học thành công",
-      data: result,
+      data: {
+        ...result,
+        isEnrolled
+      },
     });
   } catch (error) {
     next(error);

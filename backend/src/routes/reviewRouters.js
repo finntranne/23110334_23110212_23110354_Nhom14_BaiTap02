@@ -9,5 +9,6 @@ const validate = require("../middlewares/validationMiddleware");
 const router = express.Router();
 
 router.get("/course/:courseId", reviewController.getReviewsByCourseId);
+router.post("/course/:courseId", authenticate, reviewController.createReview);
 
 module.exports = router;

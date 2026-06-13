@@ -12,9 +12,35 @@ class ReviewRepository {
    * @return {Promise<string>} - ID của đánh giá mới (ObjectId string)
    */
   async createReview(courseId, userId, rating, comment) {
+    const mongoose = require("mongoose");
+    let resolvedCourseId = courseId;
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      const course = await db.Course.findOne({ slug: courseId }, "_id").lean();
+      resolvedCourseId = course ? course._id : null;
+    }
+    
+    if (!resolvedCourseId) {
+      throw new Error("Khóa học không tồn tại");
+    }
+
+    const uId = new mongoose.Types.ObjectId(userId);
+    const cId = new mongoose.Types.ObjectId(resolvedCourseId);
+    
+    // 1. Kiểm tra enrollment
+    const isEnrolled = await db.Enrollment.exists({ userId: uId, courseId: cId });
+    if (!isEnrolled) {
+      throw new Error("Bạn phải đăng ký khóa học này mới có thể đánh giá");
+    }
+
+    // 2. Kiểm tra trùng đánh giá
+    const alreadyReviewed = await Review.exists({ userId: uId, courseId: cId });
+    if (alreadyReviewed) {
+      throw new Error("Bạn đã đánh giá khóa học này rồi");
+    }
+
     const newReview = new Review({
-      courseId: courseId,
-      userId: userId,
+      courseId: cId,
+      userId: uId,
       rating: Number(rating),
       comment: comment || "",
       createdAt: new Date(),

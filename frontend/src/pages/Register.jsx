@@ -121,7 +121,7 @@ const RegisterPage = () => {
   }, [dispatch]);
 
   return (
-    <div className="flex min-h-[80vh] justify-center bg-[#eef2f9] px-4 py-5">
+    <div className="flex min-h-screen items-center justify-center bg-[#eef2f9] px-4 py-5">
       <div className="w-full max-w-[500px] rounded-[32px] bg-white px-10 pt-10 pb-9 text-left shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
         {/* Header */}
         <p className="mb-1 text-left text-[18px] font-bold uppercase tracking-[5px] text-blue-600">

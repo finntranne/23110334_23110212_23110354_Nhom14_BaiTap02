@@ -7,8 +7,12 @@ const getMyEnrollments = async (req, res) => {
   try {
     const userId = req.user.id;
     const enrollments = await Enrollment.find({ userId }).populate('courseId').lean();
+    
+    // Filter out enrollments with deleted or missing courses
+    const validEnrollments = enrollments.filter(e => e.courseId);
+
     // transform to include course details directly
-    const data = enrollments.map(e => {
+    const data = validEnrollments.map(e => {
       const courseData = e.courseId ? { ...e.courseId, id: e.courseId._id.toString() } : null;
       return {
         id: e._id.toString(),
@@ -25,4 +29,27 @@ const getMyEnrollments = async (req, res) => {
   }
 };
 
-module.exports = { getMyEnrollments };
+const updateProgress = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { courseId } = req.params;
+    const { progress, completedLessons } = req.body;
+
+    const enrollment = await Enrollment.findOneAndUpdate(
+      { userId, courseId },
+      { $set: { progress, completedLessons, updatedAt: Date.now() } },
+      { new: true }
+    );
+
+    if (!enrollment) {
+      return res.status(404).json({ success: false, message: "Đăng ký không tồn tại" });
+    }
+
+    return res.status(200).json({ success: true, data: enrollment });
+  } catch (error) {
+    console.error("Error in updateProgress:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+module.exports = { getMyEnrollments, updateProgress };

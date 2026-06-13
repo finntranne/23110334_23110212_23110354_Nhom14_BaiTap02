@@ -17,7 +17,7 @@ const OrderSchema = new mongoose.Schema({
   },
   paymentMethod: {
     type: String,
-    enum: ["vnpay", "momo", "zalopay"],
+    enum: ["vnpay", "momo", "zalopay", "test"],
     default: "vnpay"
   },
   status: {

@@ -127,9 +127,9 @@ const CourseCard = ({ course, rank, metricType }) => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-80"></div>
 
-        {/* Purple starburst tilted discount badge overlapping the border */}
+        {/* Purple starburst tilted discount badge in the top-right */}
         {discountPct && (
-          <div className="absolute bottom-[-16px] right-4 z-20 bg-discount-purple text-white font-extrabold text-[12px] w-[56px] h-[56px] rounded-full flex flex-col items-center justify-center shadow-lg border-2 border-white leading-none transform rotate-[-8deg]">
+          <div className="absolute top-3.5 right-3.5 z-20 bg-discount-purple text-white font-extrabold text-[12px] w-[56px] h-[56px] rounded-full flex flex-col items-center justify-center shadow-lg border-2 border-white leading-none transform rotate-[-8deg]">
             <span>Giảm</span>
             <span className="text-[13px] mt-0.5">-{discountPct}%</span>
           </div>
