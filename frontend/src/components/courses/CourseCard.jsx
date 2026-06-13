@@ -3,9 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { addToCartThunk } from "../../redux/slices/cartSlice";
 import toast from "react-hot-toast";
+import { Flame, Eye } from "lucide-react";
 
 const renderStars = (rating) => {
-  const count = Math.min(5, Math.max(0, Math.round(Number(rating || 5))));
+  const count = Math.min(5, Math.max(0, Math.round(Number(rating || 0))));
   return (
     <div className="inline-flex gap-[2px]">
       {[...Array(5)].map((_, i) => (
@@ -81,7 +82,7 @@ const parseCourseDetails = (course) => {
   return { lessonCount, startDate, scheduleDays, classHours };
 };
 
-const CourseCard = ({ course }) => {
+const CourseCard = ({ course, rank, metricType }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { lessonCount, startDate, scheduleDays, classHours } = parseCourseDetails(course);
@@ -93,30 +94,31 @@ const CourseCard = ({ course }) => {
 
   const oldPriceFormatted = course.originalPrice && course.originalPrice > course.price
     ? new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: "VND",
-      }).format(course.originalPrice)
+      style: "currency",
+      currency: "VND",
+    }).format(course.originalPrice)
     : null;
 
   const discountPct =
-    course.originalPrice && course.originalPrice > course.price
+    course.discountPercent || (course.originalPrice && course.originalPrice > course.price
       ? Math.round((1 - course.price / course.originalPrice) * 100)
-      : null;
+      : null);
 
   return (
     <Link
       to={`/course/${course.slug || course.id}`}
       className="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 no-underline text-inherit flex flex-col relative h-full"
     >
+
       <div className="relative h-[180px] overflow-hidden bg-slate-900 flex-shrink-0">
         {/* Circle logo top-left */}
         <div className="absolute top-3.5 left-3.5 z-10 w-9 h-9 rounded-full bg-[#0c2461] border border-white/20 flex items-center justify-center shadow-md overflow-hidden">
           <img src="/favicon.svg" className="w-5 h-5 object-contain" onError={(e) => { e.target.src = "/favicon.svg"; }} />
         </div>
 
-        <img 
-          src={course.thumbnail ? `/images/courses/${course.thumbnail}` : "https://picsum.photos/400/250"} 
-          alt={course.title} 
+        <img
+          src={course.thumbnail}
+          alt={course.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           onError={(e) => {
             e.target.onerror = null;
@@ -124,7 +126,7 @@ const CourseCard = ({ course }) => {
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-80"></div>
-        
+
         {/* Purple starburst tilted discount badge overlapping the border */}
         {discountPct && (
           <div className="absolute bottom-[-16px] right-4 z-20 bg-discount-purple text-white font-extrabold text-[12px] w-[56px] h-[56px] rounded-full flex flex-col items-center justify-center shadow-lg border-2 border-white leading-none transform rotate-[-8deg]">
@@ -133,7 +135,7 @@ const CourseCard = ({ course }) => {
           </div>
         )}
       </div>
-      
+
       <div className="p-5 flex flex-col flex-grow">
         <div className="flex items-center gap-1.5 mb-2.5">
           {renderStars(course.rating)}
@@ -143,6 +145,22 @@ const CourseCard = ({ course }) => {
         <h4 className="text-[16px] font-extrabold text-text-navy group-hover:text-primary transition-colors line-clamp-2 leading-snug mb-4">
           {course.title}
         </h4>
+
+        {metricType && (
+          <div className="mb-4">
+            {metricType === "sales" ? (
+              <div className="inline-flex items-center gap-1 bg-primary/5 text-primary text-[12px] font-bold px-2.5 py-1 rounded-lg border border-primary/10">
+                <Flame size={13} className="animate-pulse" />
+                <span>Đã bán: {course.sales || 0} lượt</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1 bg-sky-500/5 text-sky-600 text-[12px] font-bold px-2.5 py-1 rounded-lg border border-sky-500/10">
+                <Eye size={13} />
+                <span>Lượt xem: {course.views || 0}</span>
+              </div>
+            )}
+          </div>
+        )}
 
         <ul className="space-y-2.5 mb-5 text-[13px] text-[#475569] border-b border-slate-100 pb-5">
           <li className="flex items-center gap-2">

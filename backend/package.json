@@ -12,6 +12,7 @@
     "seed": "node -e \"require('./src/utils/seed_more').seedMoreCourses().then(() => process.exit(0)).catch((err) => { console.error(err); process.exit(1); })\""
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1067.0",
     "bcryptjs": "^3.0.3",
     "body-parser": "^2.2.2",
     "cors": "^2.8.6",
@@ -24,6 +25,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.2.0",
     "mongoose": "^9.6.3",
+    "multer": "^2.1.1",
     "nodemailer": "^8.0.7"
   },
   "devDependencies": {

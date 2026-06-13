@@ -12,21 +12,16 @@ const db = require("./models");
 const courseRoutes = require("./routes/courseRoutes");
 const sectionRoutes = require("./routes/sectionRoutes");
 
-const seedRoles = require("./seeders/seedRoles");
-const { seedMoreCourses } = require("./utils/seed_more");
-
 
 const app = express();
 
 // ========== DATABASE CONNECT ==========
 db.connectDB()
-  .then(async () => {
-    await seedRoles();
-    console.log("Database connected");
-    await seedMoreCourses();
+  .then(() => {
+    console.log("Database connected successfully");
   })
   .catch((error) => {
-    console.error(error);
+    console.error("Database connection failed:", error);
   });
 
 // ========== MIDDLEWARE ==========

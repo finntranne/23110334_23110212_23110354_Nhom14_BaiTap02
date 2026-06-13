@@ -1,7 +1,7 @@
 // src/pages/CourseDetailPage.jsx
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   Clock3,
   BookOpen,
@@ -27,10 +27,67 @@ import toast from "react-hot-toast";
 
 import { fetchReviewsByCourseId } from "../redux/slices/reviewSlice";
 import { fetchCourses } from "../services/courseAPI";
+import { Navbar } from "../components/common";
+
+const parseCourseDetails = (course) => {
+  let lessonCount = course?.lessonCount || 0;
+  if (course?.description && course.description.includes("bài")) {
+    const match = course.description.match(/(\d+)\s*bài/);
+    if (match) lessonCount = match[1];
+  }
+
+  let startDate = "Linh hoạt";
+  if (course?.startDate) {
+    startDate = new Date(course.startDate).toLocaleDateString("vi-VN");
+  } else if (course?.description && course.description.includes("Khai giảng")) {
+    const match = course.description.match(/Khai giảng\s*([\d/]+)/);
+    if (match) startDate = match[1];
+  }
+
+  let scheduleDays = "Linh hoạt (Video)";
+  if (course?.schedule) {
+    const parts = course.schedule.split("·");
+    let daysRaw = parts[0]?.trim() || "";
+    scheduleDays = daysRaw
+      .replace(/\bT2\b/g, "Thứ 2")
+      .replace(/\bT3\b/g, "Thứ 3")
+      .replace(/\bT4\b/g, "Thứ 4")
+      .replace(/\bT5\b/g, "Thứ 5")
+      .replace(/\bT6\b/g, "Thứ 6")
+      .replace(/\bT7\b/g, "Thứ 7")
+      .replace(/\bCN\b/g, "Chủ Nhật");
+  } else if (course?.description && course.description.includes("Lịch học")) {
+    const match = course.description.match(/Lịch học:\s*([^·]+)/);
+    if (match) {
+      scheduleDays = match[1].trim()
+        .replace(/\bT2\b/g, "Thứ 2")
+        .replace(/\bT3\b/g, "Thứ 3")
+        .replace(/\bT4\b/g, "Thứ 4")
+        .replace(/\bT5\b/g, "Thứ 5")
+        .replace(/\bT6\b/g, "Thứ 6")
+        .replace(/\bT7\b/g, "Thứ 7")
+        .replace(/\bCN\b/g, "Chủ Nhật");
+    }
+  }
+
+  let classHours = "Tự học";
+  if (course?.schedule && course.schedule.includes("·")) {
+    classHours = course.schedule.split("·")[1]?.trim() || "Tự học";
+  } else if (course?.description && course.description.includes("·")) {
+    const parts = course.description.split("·");
+    const lastPart = parts[parts.length - 1]?.trim() || "";
+    if (lastPart.includes("h")) {
+      classHours = lastPart.replace(/\.$/, "").trim();
+    }
+  }
+
+  return { lessonCount, startDate, scheduleDays, classHours };
+};
 
 const CourseDetailPage = () => {
   const dispatch = useDispatch();
   const { slug } = useParams();
+  const navigate = useNavigate();
 
   const {
     courseDetail,
@@ -47,6 +104,8 @@ const CourseDetailPage = () => {
   const [activeSectionId, setActiveSectionId] = useState(null);
   const [sectionData, setSectionData] = useState([]);
   const [relatedCourses, setRelatedCourses] = useState([]);
+
+  const { lessonCount, startDate, scheduleDays, classHours } = parseCourseDetails(courseDetail);
 
   useEffect(() => {
     dispatch(fetchCourseDetail(slug));
@@ -66,17 +125,17 @@ const CourseDetailPage = () => {
           if (res.data?.success && res.data?.data?.courses) {
             const allCourses = res.data.data.courses;
             const currentTags = courseDetail.tags || [];
-            
+
             const filtered = allCourses.filter(c => {
               if (c.id === courseDetail.id) return false;
-              
+
               const sameCat = c.category && courseDetail.category && c.category.toLowerCase() === courseDetail.category.toLowerCase();
               if (sameCat) return true;
-              
+
               const sharedTags = (c.tags || []).filter(t => currentTags.includes(t));
               return sharedTags.length > 0;
             });
-            
+
             setRelatedCourses(filtered.slice(0, 3));
           }
         } catch (err) {
@@ -105,8 +164,8 @@ const CourseDetailPage = () => {
   const averageRating =
     totalReviews > 0
       ? (
-          reviews.reduce((sum, review) => sum + review.rating, 0) / totalReviews
-        ).toFixed(1)
+        reviews.reduce((sum, review) => sum + review.rating, 0) / totalReviews
+      ).toFixed(1)
       : 0;
 
   // đếm số lượng từng sao
@@ -122,7 +181,7 @@ const CourseDetailPage = () => {
     ratingCount[review.rating]++;
   });
 
-  const REVIEWS_PER_LOAD = 2;
+  const REVIEWS_PER_LOAD = 10;
 
   const [visibleCount, setVisibleCount] = useState(REVIEWS_PER_LOAD);
 
@@ -163,6 +222,7 @@ const CourseDetailPage = () => {
 
   return (
     <div className="bg-slate-100 min-h-screen pb-10">
+      <Navbar />
       {/* HERO */}
       <section className="bg-[#0f172a] text-white">
         <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -174,17 +234,26 @@ const CourseDetailPage = () => {
                 Quay về trang chủ
               </Link>
               <span>/</span>
-              <span>Khóa học</span>
+              <Link
+                to="/courses"
+                className="hover:text-white transition-colors"
+              >
+                Khóa học
+              </Link>
               <span>/</span>
-              <span>Chi tiết</span>
+              <span className="hover:text-white transition-colors">
+                {courseDetail?.title}
+              </span>
             </div>
 
             <h1 className="text-4xl font-bold leading-tight mb-4">
               {courseDetail.title}
             </h1>
 
-            <p className="text-slate-300 leading-7 mb-6">
-              {courseDetail.description}
+            <p className="text-slate-300 leading-7 mb-6"
+              dangerouslySetInnerHTML={{
+                __html: courseDetail.description
+              }}>
             </p>
 
             {/* INFO */}
@@ -196,7 +265,7 @@ const CourseDetailPage = () => {
 
               <div className="flex items-center gap-2">
                 <BookOpen size={18} />
-                <span>{courseDetail.lessonCount || 0} bài học</span>
+                <span>{lessonCount || courseDetail.lessonCount || 0} bài học</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -204,20 +273,24 @@ const CourseDetailPage = () => {
                 <span>Hình thức: {courseDetail.type === 'zoom' ? 'Zoom Live' : 'Video tự học'}</span>
               </div>
             </div>
+
+
           </div>
+
+
 
           {/* RIGHT CARD */}
           <div>
-            <div className="bg-white rounded-2xl overflow-hidden shadow-xl sticky top-5">
+            <div className="bg-white rounded-2xl overflow-hidden shadow-xl sticky top-5 text-slate-800">
               <img
                 src={
                   courseDetail.thumbnail
-                    ? (courseDetail.thumbnail.startsWith("http") || courseDetail.thumbnail.startsWith("/")
+                    ? (courseDetail.thumbnail.startsWith("http")
                       ? courseDetail.thumbnail
                       : `/images/courses/${courseDetail.thumbnail}`)
-                    : "https://picsum.photos/800/450"
+                    : "https://picsum.photos/400/250"
                 }
-                alt=""
+                alt={courseDetail.title}
                 className="w-full h-52 object-cover"
                 onError={(e) => {
                   e.target.onerror = null;
@@ -238,13 +311,23 @@ const CourseDetailPage = () => {
                   )}
                 </div>
 
-                <button className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-xl mb-3">
+                <button
+                  onClick={() => {
+                    dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
+                      .unwrap()
+                      .then(() => {
+                        toast.success("Đã thêm vào giỏ hàng");
+                        navigate("/cart");
+                      })
+                      .catch((err) => toast.error(err || "Lỗi khi đăng ký"));
+                  }}
+                  className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-xl mb-3">
                   Đăng ký ngay
                 </button>
 
-                <button 
+                <button
                   onClick={() => {
-                    dispatch(addToCartThunk(courseDetail.id))
+                    dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
                       .unwrap()
                       .then(() => toast.success("Đã thêm vào giỏ hàng"))
                       .catch((err) => toast.error(err || "Lỗi khi thêm vào giỏ hàng"));
@@ -254,16 +337,19 @@ const CourseDetailPage = () => {
                 </button>
 
                 <div className="border-t mt-6 pt-6 space-y-4 text-sm">
-                  {courseDetail.startDate && (
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Khai giảng</span>
-                      <span className="font-medium">{new Date(courseDetail.startDate).toLocaleDateString("vi-VN")}</span>
-                    </div>
-                  )}
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Khai giảng</span>
+                    <span className="font-medium">{startDate}</span>
+                  </div>
 
                   <div className="flex justify-between">
                     <span className="text-slate-500">Lịch học</span>
-                    <span className="font-medium">{courseDetail.schedule || "Linh hoạt (Video)"}</span>
+                    <span className="font-medium">{scheduleDays}</span>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Giờ học</span>
+                    <span className="font-medium">{classHours}</span>
                   </div>
 
                   <div className="flex justify-between">
@@ -339,9 +425,8 @@ const CourseDetailPage = () => {
 
                       <ChevronDown
                         size={20}
-                        className={`transition-transform ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
+                        className={`transition-transform ${isOpen ? "rotate-180" : ""
+                          }`}
                       />
                     </div>
 
@@ -529,11 +614,10 @@ const CourseDetailPage = () => {
                     <Star
                       key={index}
                       size={22}
-                      className={`${
-                        index < Math.round(averageRating)
-                          ? "fill-yellow-400 text-yellow-400"
-                          : "text-slate-300"
-                      }`}
+                      className={`${index < Math.round(averageRating)
+                        ? "fill-yellow-400 text-yellow-400"
+                        : "text-slate-300"
+                        }`}
                     />
                   ))}
                 </div>
@@ -622,11 +706,10 @@ const CourseDetailPage = () => {
                                     <Star
                                       key={index}
                                       size={16}
-                                      className={`${
-                                        index < review.rating
-                                          ? "fill-yellow-400 text-yellow-400"
-                                          : "text-slate-300"
-                                      }`}
+                                      className={`${index < review.rating
+                                        ? "fill-yellow-400 text-yellow-400"
+                                        : "text-slate-300"
+                                        }`}
                                     />
                                   ))}
                                 </div>
@@ -682,7 +765,7 @@ const CourseDetailPage = () => {
                   className="flex gap-3 border-b pb-4 hover:bg-slate-50 transition-colors duration-200 no-underline text-inherit"
                 >
                   <img
-                    src={course.thumbnail ? `/images/courses/${course.thumbnail}` : "https://picsum.photos/200/200"}
+                    src={course.thumbnail}
                     alt={course.title}
                     className="w-20 h-20 rounded-xl object-cover shrink-0"
                     onError={(e) => {
