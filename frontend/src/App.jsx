@@ -16,6 +16,7 @@ import MyCoursesPage from "./pages/MyCoursesPage";
 
 import CourseDetailPage from "./pages/CourseDetailPage";
 import CartPage from "./pages/CartPage";
+import PaymentResultPage from "./pages/PaymentResultPage";
 
 function App() {
   const dispatch = useDispatch();
@@ -57,6 +58,9 @@ function App() {
 
         {/* Cart */}
         <Route path="/cart" element={<CartPage />} />
+
+        {/* Payment Result */}
+        <Route path="/payment-result" element={<PaymentResultPage />} />
 
         <Route path="/courses" element={<CoursesPage />} />
 

@@ -21,6 +21,7 @@ const db = {
   CartItem: require("./cartItem"),
   Notification: require("./notification"),
   Enrollment: require("./enrollment"),
+  Order: require("./order"),
   connectDB,
   mongoose
 };

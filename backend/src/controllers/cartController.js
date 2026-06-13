@@ -156,7 +156,7 @@ const checkout = async (req, res) => {
         const Enrollment = db.Enrollment;
         // Kiểm tra và tạo enrollment nếu chưa tồn tại
         for (const courseId of courseIds) {
-          const existing = await Enrollment.findOne({ where: { userId, courseId } });
+          const existing = await Enrollment.findOne({ userId, courseId });
           if (!existing) {
             await Enrollment.create({ userId, courseId, progress: 0, completedLessons: 0 });
           }

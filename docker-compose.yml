@@ -14,16 +14,3 @@ services:
       - 8.8.8.8
       - 8.8.4.4
     restart: always
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        - VITE_API_URL=http://localhost:3000/api
-    container_name: devlearn_frontend
-    ports:
-      - "8080:80"
-    restart: always
-    depends_on:
-      - backend

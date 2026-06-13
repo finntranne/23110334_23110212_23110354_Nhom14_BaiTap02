@@ -6,18 +6,18 @@ const Course = db.Course;
 const getMyEnrollments = async (req, res) => {
   try {
     const userId = req.user.id;
-    const enrollments = await Enrollment.findAll({
-      where: { userId },
-      include: [{ model: Course }],
-    });
+    const enrollments = await Enrollment.find({ userId }).populate('courseId').lean();
     // transform to include course details directly
-    const data = enrollments.map(e => ({
-      id: e.id,
-      courseId: e.courseId,
-      progress: e.progress,
-      completedLessons: e.completedLessons,
-      course: e.Course,
-    }));
+    const data = enrollments.map(e => {
+      const courseData = e.courseId ? { ...e.courseId, id: e.courseId._id.toString() } : null;
+      return {
+        id: e._id.toString(),
+        courseId: e.courseId ? (e.courseId._id ? e.courseId._id.toString() : e.courseId.toString()) : null,
+        progress: e.progress,
+        completedLessons: e.completedLessons,
+        course: courseData,
+      };
+    });
     return res.status(200).json({ success: true, data });
   } catch (error) {
     console.error('Error in getMyEnrollments:', error);

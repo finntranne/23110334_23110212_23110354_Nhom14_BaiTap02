@@ -1,0 +1,33 @@
+import api from "./api";
+
+/**
+ * Generate payment redirection URL
+ * @param {Array<string>} courseIds - List of course IDs to pay
+ * @param {string} paymentMethod - 'vnpay', 'momo', or 'zalopay'
+ */
+export const createPaymentUrl = async (courseIds, paymentMethod) => {
+  const response = await api.post("/payment/create-url", { courseIds, paymentMethod });
+  return response.data;
+};
+
+/**
+ * Verify VNPay checkout result
+ * @param {Object} queryParams - Raw query parameters from VNPay return redirect url
+ */
+export const verifyVNPayResult = async (queryParams) => {
+  const response = await api.get("/payment/vnpay-return", { params: queryParams });
+  return response.data;
+};
+
+/**
+ * Verify Mock checkout result (MoMo/ZaloPay)
+ * @param {string} txnRef - Unique transaction reference code
+ * @param {string} method - 'momo' or 'zalopay'
+ * @param {boolean} isSuccess - Status flag
+ */
+export const verifyMockPayment = async (txnRef, method, isSuccess) => {
+  const response = await api.get("/payment/verify-mock", {
+    params: { txnRef, method, isSuccess: isSuccess ? "1" : "0" }
+  });
+  return response.data;
+};

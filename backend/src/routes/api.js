@@ -78,6 +78,9 @@ router.get("/featured-courses", homeController.getFeaturedCourses);
 // CART
 router.use("/cart", require("./cartRoutes"));
 
+// PAYMENT
+router.use("/payment", require("./paymentRoutes"));
+
 router.get("/my-courses", authenticate, require("../controllers/enrollmentController").getMyEnrollments);
 
 router.use("/notifications", require("./notificationRoutes"));

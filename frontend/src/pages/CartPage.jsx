@@ -1,16 +1,39 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchCart, removeFromCartThunk, checkoutThunk } from '../redux/slices/cartSlice';
+import { fetchCart, removeFromCartThunk } from '../redux/slices/cartSlice';
 import { fetchNotifications } from '../redux/slices/notificationSlice';
 import { Link } from 'react-router-dom';
-import { Trash2, ShoppingCart, ArrowLeft, AlertCircle } from 'lucide-react';
+import { Trash2, ShoppingCart, ArrowLeft, AlertCircle, CreditCard, Wallet, ShieldCheck, X, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { createPaymentUrl } from '../services/paymentAPI';
 
 const CartPage = () => {
   const dispatch = useDispatch();
   const { items, loading } = useSelector((state) => state.cart);
   const [selectedItems, setSelectedItems] = useState([]);
   const [itemToDelete, setItemToDelete] = useState(null); // For confirm dialog
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("vnpay");
+  const [paymentLoading, setPaymentLoading] = useState(false);
+
+  const handleProceedToPayment = async () => {
+    setPaymentLoading(true);
+    try {
+      const response = await createPaymentUrl(selectedItems, paymentMethod);
+      if (response.success && response.data?.paymentUrl) {
+        toast.success("Đang chuyển hướng tới cổng thanh toán...");
+        window.location.href = response.data.paymentUrl;
+      } else {
+        toast.error(response.message || "Không thể tạo liên kết thanh toán.");
+      }
+    } catch (err) {
+      console.error("Payment error:", err);
+      toast.error(err.response?.data?.message || "Có lỗi xảy ra khi tạo liên kết thanh toán.");
+    } finally {
+      setPaymentLoading(false);
+      setShowPaymentModal(false);
+    }
+  };
 
   useEffect(() => {
     dispatch(fetchCart());
@@ -167,16 +190,7 @@ const CartPage = () => {
                 <button
                   className="w-full bg-[#072B59] text-white py-4 rounded-xl font-bold hover:bg-blue-900 transition-all disabled:bg-slate-300 disabled:cursor-not-allowed shadow-md hover:shadow-lg active:scale-95"
                   disabled={selectedItems.length === 0}
-                  onClick={() => {
-                    dispatch(checkoutThunk(selectedItems))
-                      .unwrap()
-                      .then(() => {
-                        toast.success('Đặt hàng thành công!');
-                        setSelectedItems([]);
-                        dispatch(fetchNotifications());
-                      })
-                      .catch((err) => toast.error(err || 'Có lỗi khi đặt hàng'));
-                  }}
+                  onClick={() => setShowPaymentModal(true)}
                 >
                   Thanh toán
                 </button>
@@ -212,6 +226,131 @@ const CartPage = () => {
               >
                 Xóa ngay
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Selection Modal */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-md shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+            <button
+              onClick={() => setShowPaymentModal(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-650 p-1.5 hover:bg-slate-100 rounded-full transition-all"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                <CreditCard className="text-[#072B59]" size={22} />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800">Phương thức thanh toán</h3>
+            </div>
+
+            <div className="space-y-3 mb-8">
+              {/* VNPay Option */}
+              <label 
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${
+                  paymentMethod === "vnpay" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="vnpay"
+                  checked={paymentMethod === "vnpay"}
+                  onChange={() => setPaymentMethod("vnpay")}
+                  className="w-5 h-5 text-[#072B59] focus:ring-[#072B59] border-slate-300 mt-0.5 shrink-0"
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-800">Thanh toán qua VNPay</span>
+                    <span className="text-[10px] font-bold text-white bg-blue-600 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">Khuyên dùng</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Hỗ trợ ATM nội địa, Thẻ quốc tế Visa/Mastercard và mã QR</p>
+                </div>
+              </label>
+
+              {/* MoMo Option */}
+              <label 
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${
+                  paymentMethod === "momo" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="momo"
+                  checked={paymentMethod === "momo"}
+                  onChange={() => setPaymentMethod("momo")}
+                  className="w-5 h-5 text-[#072B59] focus:ring-[#072B59] border-slate-300 mt-0.5 shrink-0"
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-800">Ví điện tử MoMo</span>
+                    <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">Demo / Thử nghiệm</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Chuyển hướng qua trang mô phỏng ví điện tử MoMo</p>
+                </div>
+              </label>
+
+              {/* ZaloPay Option */}
+              <label 
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${
+                  paymentMethod === "zalopay" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="zalopay"
+                  checked={paymentMethod === "zalopay"}
+                  onChange={() => setPaymentMethod("zalopay")}
+                  className="w-5 h-5 text-[#072B59] focus:ring-[#072B59] border-slate-300 mt-0.5 shrink-0"
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-800">Ví điện tử ZaloPay</span>
+                    <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">Demo / Thử nghiệm</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Chuyển hướng qua trang mô phỏng ví điện tử ZaloPay</p>
+                </div>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-6">
+              <div className="text-left">
+                <span className="text-xs text-slate-500 block">Tổng tiền thanh toán</span>
+                <span className="text-xl font-extrabold text-[#072B59]">{calculateTotal().toLocaleString("vi-VN")}đ</span>
+              </div>
+              <div className="flex gap-3 shrink-0">
+                <button
+                  onClick={() => setShowPaymentModal(false)}
+                  className="px-4 py-2.5 text-sm font-semibold text-slate-650 hover:bg-slate-100 rounded-xl transition-all"
+                  disabled={paymentLoading}
+                >
+                  Hủy
+                </button>
+                <button
+                  onClick={handleProceedToPayment}
+                  className="bg-[#072B59] hover:bg-blue-900 text-white font-bold py-2.5 px-5 text-sm rounded-xl transition-all shadow-md active:scale-95 flex items-center gap-2"
+                  disabled={paymentLoading}
+                >
+                  {paymentLoading ? (
+                    <>
+                      <Loader2 className="animate-spin text-white" size={16} />
+                      <span>Đang kết nối...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck size={16} />
+                      <span>Thanh toán ngay</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
