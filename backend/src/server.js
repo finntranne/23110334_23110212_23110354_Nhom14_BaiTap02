@@ -31,7 +31,7 @@ app.use(express.urlencoded({ extended: true }));
 // CORS - Cho phép các request từ client
 app.use(
   cors({
-    origin: ["http://localhost:5173"],
+    origin: ["http://localhost:5173", "http://localhost:8080", "http://localhost"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
