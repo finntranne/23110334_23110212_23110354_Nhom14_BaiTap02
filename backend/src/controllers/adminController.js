@@ -1,0 +1,536 @@
+const db = require("../models");
+const Order = db.Order;
+const Course = db.Course;
+const User = db.User;
+const Review = db.Review;
+const Enrollment = db.Enrollment;
+const Coupon = db.Coupon;
+const Category = require("../models/category");
+
+// =======================================
+// HELPER
+// =======================================
+function startOfDay(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+function endOfDay(date) {
+  const d = new Date(date);
+  d.setHours(23, 59, 59, 999);
+  return d;
+}
+function startOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+function endOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+}
+
+// =======================================
+// 1. KPI STATS CARD
+// =======================================
+const getStats = async (req, res) => {
+  try {
+    const now = new Date();
+    const todayStart = startOfDay(now);
+    const todayEnd = endOfDay(now);
+    const monthStart = startOfMonth(now);
+    const monthEnd = endOfMonth(now);
+
+    // Doanh thu hôm nay (completed orders)
+    const todayOrders = await Order.find({
+      status: "completed",
+      updatedAt: { $gte: todayStart, $lte: todayEnd }
+    }).lean();
+    const revenueToday = todayOrders.reduce((s, o) => s + (o.amount || 0), 0);
+
+    // Doanh thu tháng này
+    const monthOrders = await Order.find({
+      status: "completed",
+      updatedAt: { $gte: monthStart, $lte: monthEnd }
+    }).lean();
+    const revenueMonth = monthOrders.reduce((s, o) => s + (o.amount || 0), 0);
+
+    // Đã nhận vào ví (completed)
+    const allCompleted = await Order.find({ status: "completed" }).lean();
+    const totalReceived = allCompleted.reduce((s, o) => s + (o.amount || 0), 0);
+
+    // Đang giao - chờ thu (shipping)
+    const shippingOrders = await Order.find({ status: "shipping" }).lean();
+    const totalShipping = shippingOrders.reduce((s, o) => s + (o.amount || 0), 0);
+
+    // Tổng khách hàng mới trong tháng
+    const newCustomers = await User.countDocuments({
+      createdAt: { $gte: monthStart, $lte: monthEnd }
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        revenueToday,
+        ordersToday: todayOrders.length,
+        revenueMonth,
+        ordersMonth: monthOrders.length,
+        totalReceived,
+        totalShipping,
+        shippingOrdersCount: shippingOrders.length,
+        newCustomers
+      }
+    });
+  } catch (err) {
+    console.error("getStats error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 2. REVENUE CHART
+// =======================================
+const getRevenueChart = async (req, res) => {
+  try {
+    const { range = "month", from, to } = req.query;
+    let start, end, groupFormat, labelFormat;
+    const now = new Date();
+
+    if (from && to) {
+      start = new Date(from);
+      end = new Date(to);
+      end.setHours(23, 59, 59, 999);
+      groupFormat = { $dateToString: { format: "%Y-%m-%d", date: "$updatedAt" } };
+    } else if (range === "day") {
+      start = startOfDay(now);
+      end = endOfDay(now);
+      groupFormat = { $dateToString: { format: "%H:00", date: "$updatedAt" } };
+    } else if (range === "week") {
+      start = new Date(now);
+      start.setDate(now.getDate() - 6);
+      start.setHours(0, 0, 0, 0);
+      end = endOfDay(now);
+      groupFormat = { $dateToString: { format: "%Y-%m-%d", date: "$updatedAt" } };
+    } else if (range === "year") {
+      start = new Date(now.getFullYear(), 0, 1);
+      end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+      groupFormat = { $dateToString: { format: "%Y-%m", date: "$updatedAt" } };
+    } else {
+      // month
+      start = startOfMonth(now);
+      end = endOfMonth(now);
+      groupFormat = { $dateToString: { format: "%Y-%m-%d", date: "$updatedAt" } };
+    }
+
+    const data = await Order.aggregate([
+      { $match: { status: "completed", updatedAt: { $gte: start, $lte: end } } },
+      { $group: { _id: groupFormat, revenue: { $sum: "$amount" }, orders: { $sum: 1 } } },
+      { $sort: { _id: 1 } }
+    ]);
+
+    return res.json({ success: true, data });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 3. CASHFLOW PIE
+// =======================================
+const getCashflow = async (req, res) => {
+  try {
+    const statuses = ["completed", "shipping", "confirmed", "preparing", "pending", "cancelled", "cancel_requested"];
+    const results = await Promise.all(statuses.map(async (s) => {
+      const orders = await Order.find({ status: s }).lean();
+      return {
+        status: s,
+        total: orders.reduce((sum, o) => sum + (o.amount || 0), 0),
+        count: orders.length
+      };
+    }));
+    return res.json({ success: true, data: results });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 4. NEW CUSTOMERS CHART
+// =======================================
+const getNewCustomersChart = async (req, res) => {
+  try {
+    const { range = "month" } = req.query;
+    const now = new Date();
+    let start, end, groupFormat;
+
+    if (range === "week") {
+      start = new Date(now); start.setDate(now.getDate() - 6); start.setHours(0,0,0,0);
+      end = endOfDay(now);
+      groupFormat = { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } };
+    } else if (range === "year") {
+      start = new Date(now.getFullYear(), 0, 1);
+      end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+      groupFormat = { $dateToString: { format: "%Y-%m", date: "$createdAt" } };
+    } else {
+      start = startOfMonth(now);
+      end = endOfMonth(now);
+      groupFormat = { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } };
+    }
+
+    const data = await User.aggregate([
+      { $match: { createdAt: { $gte: start, $lte: end } } },
+      { $group: { _id: groupFormat, count: { $sum: 1 } } },
+      { $sort: { _id: 1 } }
+    ]);
+    return res.json({ success: true, data });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 5. TOP PRODUCTS
+// =======================================
+const getTopProducts = async (req, res) => {
+  try {
+    // Đếm số lần mỗi courseId xuất hiện trong đơn completed
+    const completedOrders = await Order.find({ status: "completed" }, "courseIds").lean();
+    const countMap = {};
+    for (const order of completedOrders) {
+      for (const cid of order.courseIds) {
+        const key = cid.toString();
+        countMap[key] = (countMap[key] || 0) + 1;
+      }
+    }
+    const sortedIds = Object.entries(countMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([id]) => id);
+
+    const courses = await Course.find({ _id: { $in: sortedIds } }, "title originalPrice discountPercent thumbnail").lean();
+
+    const result = sortedIds.map(id => {
+      const c = courses.find(x => x._id.toString() === id);
+      if (!c) return null;
+      const price = Math.round((c.originalPrice || 0) * (1 - (c.discountPercent || 0) / 100));
+      return {
+        id,
+        title: c.title,
+        thumbnail: c.thumbnail,
+        sold: countMap[id] || 0,
+        revenue: price * (countMap[id] || 0)
+      };
+    }).filter(Boolean);
+
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 6. ADMIN NOTIFICATIONS SUMMARY
+// =======================================
+const getNotificationsSummary = async (req, res) => {
+  try {
+    const newOrders = await Order.countDocuments({ status: "confirmed" });
+    const cancelRequests = await Order.countDocuments({ status: "cancel_requested" });
+    const newReviews = await Review.countDocuments({
+      createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+    });
+
+    // Recent notifications list
+    const recentOrders = await Order.find({ status: { $in: ["confirmed", "cancel_requested"] } })
+      .sort({ updatedAt: -1 }).limit(5)
+      .populate("userId", "fullName email")
+      .lean();
+    const recentReviews = await Review.find()
+      .sort({ createdAt: -1 }).limit(3)
+      .populate("userId", "fullName")
+      .lean();
+
+    const notifications = [
+      ...recentOrders.map(o => ({
+        id: o._id,
+        type: o.status === "cancel_requested" ? "cancel" : "order",
+        message: o.status === "cancel_requested"
+          ? `Yêu cầu hủy đơn từ ${o.userId?.fullName || "Khách hàng"}`
+          : `Đơn hàng mới từ ${o.userId?.fullName || "Khách hàng"}`,
+        time: o.updatedAt
+      })),
+      ...recentReviews.map(r => ({
+        id: r._id,
+        type: "review",
+        message: `Đánh giá mới từ ${r.userId?.fullName || "Người dùng"}`,
+        time: r.createdAt
+      }))
+    ].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 8);
+
+    return res.json({
+      success: true,
+      data: { newOrders, cancelRequests, newReviews, notifications }
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 7. COURSES MANAGEMENT
+// =======================================
+const getCourses = async (req, res) => {
+  try {
+    const { search = "" } = req.query;
+    const query = search ? { title: { $regex: search, $options: "i" } } : {};
+
+    const completedOrders = await Order.find({ status: "completed" }, "courseIds").lean();
+    const countMap = {};
+    for (const o of completedOrders) {
+      for (const cid of o.courseIds) {
+        const k = cid.toString();
+        countMap[k] = (countMap[k] || 0) + 1;
+      }
+    }
+
+    const courses = await Course.find(query)
+      .populate("categoryId", "name")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const result = courses.map(c => ({
+      ...c,
+      id: c._id.toString(),
+      soldCount: countMap[c._id.toString()] || 0,
+      categoryName: c.categoryId?.name || "—"
+    }));
+
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const createCourse = async (req, res) => {
+  try {
+    const { title, description, originalPrice, discountPercent, categoryId, thumbnail, images, isNew, isBestSeller, status, approvalStatus } = req.body;
+    const mongoose = require("mongoose");
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
+    const course = await Course.create({
+      title, description, originalPrice: originalPrice || 0,
+      discountPercent: discountPercent || 0,
+      categoryId, thumbnail: thumbnail || (images && images[0]),
+      slug, status: status || "published",
+      approvalStatus: approvalStatus || "approved",
+      isNew: !!isNew, isBestSeller: !!isBestSeller
+    });
+    return res.status(201).json({ success: true, data: course });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const updateCourse = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = { ...req.body, updatedAt: Date.now() };
+    const course = await Course.findByIdAndUpdate(id, updates, { new: true });
+    if (!course) return res.status(404).json({ success: false, message: "Không tìm thấy khóa học" });
+    return res.json({ success: true, data: course });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const deleteCourse = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await Course.findByIdAndDelete(id);
+    return res.json({ success: true, message: "Đã xóa khóa học" });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 8. COUPONS MANAGEMENT
+// =======================================
+const getCoupons = async (req, res) => {
+  try {
+    const coupons = await Coupon.find().sort({ createdAt: -1 })
+      .populate("userIds", "fullName email")
+      .lean();
+    return res.json({ success: true, data: coupons });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const createCoupon = async (req, res) => {
+  try {
+    const coupon = await Coupon.create({ ...req.body });
+    return res.status(201).json({ success: true, data: coupon });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const updateCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const coupon = await Coupon.findByIdAndUpdate(id, { ...req.body, updatedAt: Date.now() }, { new: true });
+    if (!coupon) return res.status(404).json({ success: false, message: "Không tìm thấy mã giảm giá" });
+    return res.json({ success: true, data: coupon });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const deleteCoupon = async (req, res) => {
+  try {
+    await Coupon.findByIdAndDelete(req.params.id);
+    return res.json({ success: true, message: "Đã xóa mã giảm giá" });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 9. ORDERS MANAGEMENT
+// =======================================
+const getOrders = async (req, res) => {
+  try {
+    const { status } = req.query;
+    const query = status && status !== "all" ? { status } : {};
+    const orders = await Order.find(query)
+      .populate("userId", "fullName email")
+      .populate("courseIds", "title thumbnail")
+      .sort({ createdAt: -1 })
+      .lean();
+    const result = orders.map(o => ({ ...o, id: o._id.toString() }));
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const updateOrderStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const order = await Order.findByIdAndUpdate(id, { status, updatedAt: Date.now() }, { new: true });
+    if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
+    return res.json({ success: true, data: order });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const approveCancelOrder = async (req, res) => {
+  try {
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { status: "cancelled", updatedAt: Date.now() },
+      { new: true }
+    );
+    if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
+    return res.json({ success: true, data: order });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const rejectCancelOrder = async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { status: "confirmed", cancelRejectReason: reason, updatedAt: Date.now() },
+      { new: true }
+    );
+    if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
+    return res.json({ success: true, data: order });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 10. USERS LIST (for coupon scope)
+// =======================================
+const getUsers = async (req, res) => {
+  try {
+    const { search = "" } = req.query;
+    const query = search
+      ? { $or: [{ fullName: { $regex: search, $options: "i" } }, { email: { $regex: search, $options: "i" } }] }
+      : {};
+    const users = await User.find(query, "-password").limit(50).lean();
+    return res.json({ success: true, data: users });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 11. CHAT MESSAGES
+// =======================================
+const getChatMessages = async (req, res) => {
+  try {
+    // Simple in-memory store — in production use a Message model
+    return res.json({ success: true, data: [] });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// =======================================
+// 12. CATEGORIES MANAGEMENT
+// =======================================
+const getCategories = async (req, res) => {
+  try {
+    const categories = await Category.find().lean();
+    return res.json({ success: true, data: categories });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const createCategory = async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name) return res.status(400).json({ success: false, message: "Tên danh mục là bắt buộc" });
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
+    const category = await Category.create({ name, slug });
+    return res.status(201).json({ success: true, data: category });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const updateCategory = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name } = req.body;
+    if (!name) return res.status(400).json({ success: false, message: "Tên danh mục là bắt buộc" });
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
+    const category = await Category.findByIdAndUpdate(id, { name, slug }, { new: true });
+    return res.json({ success: true, data: category });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const deleteCategory = async (req, res) => {
+  try {
+    await Category.findByIdAndDelete(req.params.id);
+    return res.json({ success: true, message: "Đã xóa danh mục" });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+module.exports = {
+  getStats, getRevenueChart, getCashflow, getNewCustomersChart, getTopProducts,
+  getNotificationsSummary,
+  getCourses, createCourse, updateCourse, deleteCourse,
+  getCoupons, createCoupon, updateCoupon, deleteCoupon,
+  getOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder,
+  getUsers, getChatMessages,
+  getCategories, createCategory, updateCategory, deleteCategory
+};

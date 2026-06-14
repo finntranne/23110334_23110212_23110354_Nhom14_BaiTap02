@@ -72,9 +72,14 @@ const login = async (req, res) => {
       });
     }
 
-    // Logic điều hướng dựa trên Role trong DB
-    let redirectUrl =
-      userData.user.role === "admin" ? "/admin/profile" : "/user/profile";
+    // Logic điều hướng dựa trên Role trong DB (không phân biệt hoa thường)
+    let roleLower = userData.user.role?.toLowerCase();
+    let redirectUrl = "/";
+    if (roleLower === "admin") {
+      redirectUrl = "/admin";
+    } else if (roleLower === "teacher") {
+      redirectUrl = "/teacher";
+    }
 
     return res.status(200).json({
       errCode: 0,

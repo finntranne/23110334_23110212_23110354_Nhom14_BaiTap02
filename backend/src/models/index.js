@@ -22,6 +22,10 @@ const db = {
   Notification: require("./notification"),
   Enrollment: require("./enrollment"),
   Order: require("./order"),
+  Coupon: require("./coupon"),
+  QA: require("./qa"),
+  Announcement: require("./announcement"),
+  Submission: require("./submission"),
   connectDB,
   mongoose
 };

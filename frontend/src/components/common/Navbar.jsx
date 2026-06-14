@@ -107,6 +107,22 @@ const Navbar = () => {
 
                 {isDropdownOpen && (
                   <div className="absolute top-[calc(100%+10px)] right-0 bg-[#0f172a] border border-[rgba(255,255,255,0.1)] rounded-[12px] shadow-[0_15px_35px_rgba(0,0,0,0.4)] min-w-[230px] py-2 z-[1100] animate-[dropdownIn_0.3s_cubic-bezier(0.19,1,0.22,1)_forwards]">
+                    {user?.role?.toLowerCase() === "admin" && (
+                      <>
+                        <Link to="/admin" className="flex items-center px-5 py-3 text-[13.5px] text-[#cbd5e1] no-underline bg-transparent hover:bg-[rgba(255,255,255,0.05)] hover:text-white transition-all border-l-4 border-transparent hover:border-primary font-semibold text-primary">
+                          Trang quản trị (Admin)
+                        </Link>
+                        <div className="h-px bg-[rgba(255,255,255,0.08)] my-1.5"></div>
+                      </>
+                    )}
+                    {user?.role?.toLowerCase() === "teacher" && (
+                      <>
+                        <Link to="/teacher" className="flex items-center px-5 py-3 text-[13.5px] text-[#67e8f9] no-underline bg-transparent hover:bg-[rgba(255,255,255,0.05)] hover:text-white transition-all border-l-4 border-transparent hover:border-cyan-400 font-semibold">
+                          🎓 Trang giảng viên
+                        </Link>
+                        <div className="h-px bg-[rgba(255,255,255,0.08)] my-1.5"></div>
+                      </>
+                    )}
                     <Link to="/profile" className="flex items-center px-5 py-3 text-[13.5px] text-[#cbd5e1] no-underline bg-transparent hover:bg-[rgba(255,255,255,0.05)] hover:text-white transition-all border-l-4 border-transparent hover:border-primary">Thông tin cá nhân</Link>
                     <Link to="/my-courses" className="flex items-center px-5 py-3 text-[13.5px] text-[#cbd5e1] no-underline bg-transparent hover:bg-[rgba(255,255,255,0.05)] hover:text-white transition-all border-l-4 border-transparent hover:border-primary">Khóa học của tôi</Link>
                     <div className="h-px bg-[rgba(255,255,255,0.08)] my-1.5"></div>
