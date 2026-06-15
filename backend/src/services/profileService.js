@@ -56,8 +56,10 @@ class ProfileService {
       throw new Error("Cập nhật profile thất bại");
     }
 
-    // Gửi email xác nhận
-    await sendProfileUpdateEmail(user.email, value.full_name || user.full_name);
+    // Gửi email xác nhận trong nền để tăng tốc phản hồi, tránh lỗi timeout
+    sendProfileUpdateEmail(user.email, value.full_name || user.full_name).catch((mailError) => {
+      console.error("  🔴 [Nodemailer] Không thể gửi email thông báo cập nhật profile:", mailError.message);
+    });
 
     // Lấy thông tin người dùng sau khi cập nhật
     const updatedUser = await UserRepository.getUserById(userId);

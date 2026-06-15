@@ -22,6 +22,9 @@ let verifyOTPController = async (req, res) => {
   try {
     const { email, code } = req.body;
     const result = await authService.verifyOTP(email, code);
+    if (result && result.errCode !== 0) {
+      return res.status(400).json(result);
+    }
     return res.status(200).json(result);
   } catch (error) {
     return res.status(400).json({

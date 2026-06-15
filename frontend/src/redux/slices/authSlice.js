@@ -36,7 +36,11 @@ export const verifySignUpOTP = createAsyncThunk(
   async ({ email, code }, { rejectWithValue }) => {
     try {
       const res = await authAPI.verifySignUpOTP(email, code);
-      return res?.data || res;
+      const data = res?.data || res;
+      if (data && data.errCode !== 0 && data.errCode !== undefined) {
+        return rejectWithValue(data.message || "Xác thực OTP thất bại");
+      }
+      return data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || "Xác thực OTP thất bại",
@@ -94,6 +98,9 @@ export const verifyPasswordResetOTP = createAsyncThunk(
     try {
       const data = await authAPI.verifyPasswordResetOTP(userId, otp);
       const resData = data?.data || data;
+      if (resData && resData.success === false) {
+        return rejectWithValue(resData.message || "OTP không hợp lệ");
+      }
 
       return {
         ...resData,

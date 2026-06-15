@@ -59,11 +59,10 @@ const handleRegister = async (data) => {
       expiresAt: expiresAt,
     });
 
-    try {
-      await sendOTPEmail_SignUp(data.email, otp);
-    } catch (mailError) {
+    // Gửi email xác thực trong nền để tăng tốc phản hồi đăng ký, tránh lỗi timeout
+    sendOTPEmail_SignUp(data.email, otp).catch((mailError) => {
       console.error("  🔴 [Nodemailer] Không thể gửi email đăng ký:", mailError.message);
-    }
+    });
 
     return {
       errCode: 0,
@@ -218,8 +217,10 @@ const sendPasswordResetOTP = async (email) => {
   const otp = generateOTP();
   await UserRepository.saveOTP(user.id, otp);
 
-  // Gửi OTP qua email
-  await sendOTPEmail(email, otp);
+  // Gửi OTP qua email trong nền để tăng tốc phản hồi, tránh lỗi timeout
+  sendOTPEmail(email, otp).catch((error) => {
+    console.error("🔴 Lỗi gửi email đặt lại mật khẩu:", error);
+  });
 
   return {
     success: true,

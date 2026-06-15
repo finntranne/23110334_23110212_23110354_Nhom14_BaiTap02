@@ -78,8 +78,6 @@ const sendProfileUpdateEmail = async (email, name) => {
 };
 
 const sendOTPEmail_SignUp = async (email, otp) => {
-  await transporter.verify();
-
   await transporter.sendMail({
     from: process.env.MAIL_USER,
 

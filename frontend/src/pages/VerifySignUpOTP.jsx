@@ -48,6 +48,14 @@ const VerifySignUpOTPPage = () => {
     return () => clearTimeout(id);
   }, [timer]);
 
+  // clear error on mount and unmount
+  useEffect(() => {
+    dispatch(clearError());
+    return () => {
+      dispatch(clearError());
+    };
+  }, [dispatch]);
+
   // handle input change
   const handleChange = (index, e) => {
     const val = e.target.value.replace(/\D/g, "").slice(-1);
