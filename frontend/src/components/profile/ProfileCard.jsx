@@ -58,15 +58,9 @@ const ProfileCard = () => {
         <div className="mb-8">
           <h2 className="text-3xl font-bold text-[#042C53] mb-2">{user.full_name || 'Học viên UTE'}</h2>
           <div className="flex items-center gap-3">
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
-              user.is_active ? 'bg-[#EAF3DE] text-[#3B6D11]' : 'bg-[#FEE2E2] text-[#991B1B]'
-            }`}>
-              <span className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-[#5DCAA5]' : 'bg-[#EF4444]'}`}></span>
-              {user.is_active ? 'Đang hoạt động' : 'Tạm khóa'}
-            </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#EEEDFE] text-[#534AB7] rounded-full text-xs font-semibold">
               <ShieldCheck size={14} />
-              {user.role_id === 1 ? 'Quản trị viên' : 'Sinh viên'}
+              {user.role === 'Admin' ? 'Quản trị viên' : user.role === 'Teacher' ? 'Giáo viên' : 'Học viên'}
             </span>
           </div>
         </div>

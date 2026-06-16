@@ -18,6 +18,8 @@ import CourseDetailPage from "./pages/CourseDetailPage";
 import CourseLearningPage from "./pages/CourseLearningPage";
 import CartPage from "./pages/CartPage";
 import PaymentResultPage from "./pages/PaymentResultPage";
+import AdminPage from "./pages/admin/AdminPage";
+import TeacherPage from "./pages/teacher/TeacherPage";
 
 function App() {
   const dispatch = useDispatch();
@@ -67,6 +69,12 @@ function App() {
         <Route path="/payment-result" element={<PaymentResultPage />} />
 
         <Route path="/courses" element={<CoursesPage />} />
+
+        {/* Admin */}
+        <Route path="/admin" element={<AdminPage />} />
+
+        {/* Teacher */}
+        <Route path="/teacher" element={<TeacherPage />} />
 
         {/* Default Route */}
         <Route path="*" element={<Navigate to="/" replace />} />

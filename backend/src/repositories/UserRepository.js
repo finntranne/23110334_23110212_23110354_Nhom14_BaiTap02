@@ -7,7 +7,7 @@ class UserRepository {
    * Lấy người dùng theo email
    */
   async getUserByEmail(email) {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).populate("roleId");
     if (!user) return null;
 
     // Map properties for compatibility
@@ -18,7 +18,7 @@ class UserRepository {
       full_name: uObj.fullName,
       phone: uObj.phoneNumber,
       profile_image: uObj.image,
-      role: uObj.roleId,
+      role: uObj.roleId?.name || "User",
       created_at: uObj.createdAt,
       updated_at: uObj.updatedAt
     };
@@ -28,7 +28,7 @@ class UserRepository {
    * Lấy người dùng theo ID
    */
   async getUserById(id) {
-    const user = await User.findById(id);
+    const user = await User.findById(id).populate("roleId");
     if (!user) return null;
 
     // Map properties for Sequelize compatibility
@@ -39,7 +39,7 @@ class UserRepository {
       full_name: uObj.fullName,
       phone: uObj.phoneNumber,
       profile_image: uObj.image,
-      role: uObj.roleId,
+      role: uObj.roleId?.name || "User",
       created_at: uObj.createdAt,
       updated_at: uObj.updatedAt
     };
