@@ -1,19 +1,22 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const http = require("http");
+const { Server } = require("socket.io");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
 const authRoutes = require("./routes/authRoutes");
 const api = require("./routes/api");
 const profileRoutes = require("./routes/profileRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 const db = require("./models");
 
 const courseRoutes = require("./routes/courseRoutes");
 const sectionRoutes = require("./routes/sectionRoutes");
 
-
 const app = express();
+const httpServer = http.createServer(app);
 
 // ========== DATABASE CONNECT ==========
 db.connectDB()
@@ -55,6 +58,9 @@ app.use("/api", api);
 app.use("/api/profile", profileRoutes);
 app.use("/api/course", courseRoutes);
 app.use("/api/section", sectionRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/teacher", require("./routes/teacherRoutes"));
+
 // Route kiểm tra server
 app.get("/", (req, res) => {
   res.json({
@@ -64,13 +70,98 @@ app.get("/", (req, res) => {
   });
 });
 
+// ========== SOCKET.IO ==========
+const io = new Server(httpServer, {
+  cors: {
+    origin: allowedOrigins,
+    methods: ["GET", "POST"]
+  }
+});
+
+// In-memory message store per user room (use DB in production)
+const messageStore = {};
+
+io.on("connection", (socket) => {
+  console.log("Socket connected:", socket.id);
+
+  // User joins their personal room
+  socket.on("join_user_room", (userId) => {
+    socket.join(`user_${userId}`);
+    socket.userId = userId;
+    console.log(`User ${userId} joined room user_${userId}`);
+    // Notify admin
+    io.to("admin_room").emit("user_connected", { userId });
+  });
+
+  // Admin joins admin room
+  socket.on("join_admin_room", () => {
+    socket.join("admin_room");
+    socket.isAdmin = true;
+    console.log("Admin joined admin_room");
+  });
+
+  // Admin sends message to user
+  socket.on("admin_send_message", ({ toUserId, message, adminName }) => {
+    const msg = {
+      id: Date.now(),
+      from: "admin",
+      fromName: adminName || "Admin",
+      text: message,
+      time: new Date().toISOString()
+    };
+    if (!messageStore[toUserId]) messageStore[toUserId] = [];
+    messageStore[toUserId].push(msg);
+
+    io.to(`user_${toUserId}`).emit("receive_message", msg);
+    io.to("admin_room").emit("message_sent", { toUserId, msg });
+  });
+
+  // User sends message to admin
+  socket.on("user_send_message", ({ userId, message, userName }) => {
+    const msg = {
+      id: Date.now(),
+      from: "user",
+      fromId: userId,
+      fromName: userName || "Khách hàng",
+      text: message,
+      time: new Date().toISOString()
+    };
+    if (!messageStore[userId]) messageStore[userId] = [];
+    messageStore[userId].push(msg);
+
+    io.to("admin_room").emit("receive_user_message", { userId, msg });
+    // Echo back to sender
+    socket.emit("message_sent_confirm", msg);
+  });
+
+  // Get chat history for a user
+  socket.on("get_chat_history", (userId) => {
+    socket.emit("chat_history", messageStore[userId] || []);
+  });
+
+  // Get list of users who have sent messages (for admin sidebar)
+  socket.on("get_chat_users", () => {
+    const users = Object.keys(messageStore).map(userId => ({
+      userId,
+      lastMessage: messageStore[userId].slice(-1)[0] || null,
+      messageCount: messageStore[userId].length
+    }));
+    socket.emit("chat_users_list", users);
+  });
+
+  socket.on("disconnect", () => {
+    console.log("Socket disconnected:", socket.id);
+    if (socket.userId) {
+      io.to("admin_room").emit("user_disconnected", { userId: socket.userId });
+    }
+  });
+});
+
 // ========== ERROR HANDLING ==========
 app.use((err, req, res, next) => {
   console.error("Error:", err);
-
   const status = err.status || 500;
   const message = err.message || "Lỗi server nội bộ";
-
   res.status(status).json({
     success: false,
     message: message,
@@ -89,7 +180,7 @@ app.use((req, res) => {
 // ========== START SERVER ==========
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+httpServer.listen(PORT, () => {
   console.log(`
   ╔══════════════════════════════════════════╗
   ║   API Server đang chạy trên cổng ${PORT}    ║
@@ -98,6 +189,7 @@ app.listen(PORT, () => {
   `);
   console.log("✓ CORS được bật");
   console.log("✓ JSON parser được kích hoạt");
+  console.log("✓ Socket.io được tích hợp");
   console.log(`✓ Chế độ: ${process.env.NODE_ENV || "development"}`);
 });
 
