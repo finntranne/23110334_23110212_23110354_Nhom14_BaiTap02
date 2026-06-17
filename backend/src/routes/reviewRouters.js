@@ -10,5 +10,6 @@ const router = express.Router();
 
 router.get("/course/:courseId", reviewController.getReviewsByCourseId);
 router.post("/course/:courseId", authenticate, reviewController.createReview);
+router.put("/:reviewId", authenticate, reviewController.updateReview);
 
 module.exports = router;

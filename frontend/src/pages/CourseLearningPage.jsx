@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { 
-  PlayCircle, CheckCircle2, ChevronDown, ChevronRight, Lock, 
+  PlayCircle, CheckCircle2, ChevronDown, ChevronRight, ChevronLeft, Lock, 
   ArrowLeft, FileText, CheckSquare, Square, Award, Loader2, Sparkles
 } from "lucide-react";
 import api from "../services/api";
@@ -146,6 +146,34 @@ const CourseLearningPage = () => {
       return;
     }
     setActiveLesson(lesson);
+
+    // Auto open the section containing this lesson
+    const parentSection = sections.find(s => 
+      (s.lessons || []).some(l => l.id === lesson.id)
+    );
+    if (parentSection) {
+      setOpenSections(prev => ({
+        ...prev,
+        [parentSection.id]: true
+      }));
+    }
+  };
+
+  const handleVideoLoadedMetadata = (e) => {
+    if (activeLesson) {
+      const localKey = `video_time_${userId}_${courseId}_${activeLesson.id}`;
+      const savedTime = localStorage.getItem(localKey);
+      if (savedTime) {
+        e.target.currentTime = parseFloat(savedTime);
+      }
+    }
+  };
+
+  const handleVideoTimeUpdate = (e) => {
+    if (activeLesson) {
+      const localKey = `video_time_${userId}_${courseId}_${activeLesson.id}`;
+      localStorage.setItem(localKey, e.target.currentTime.toString());
+    }
   };
 
   const handleToggleComplete = async (lessonId) => {
@@ -195,6 +223,12 @@ const CourseLearningPage = () => {
       </div>
     );
   }
+
+  // Get all lessons in order
+  const allLessons = sections.reduce((acc, s) => [...acc, ...(s.lessons || [])], []);
+  const activeLessonIndex = allLessons.findIndex(l => l.id === activeLesson?.id);
+  const prevLesson = activeLessonIndex > 0 ? allLessons[activeLessonIndex - 1] : null;
+  const nextLesson = activeLessonIndex >= 0 && activeLessonIndex < allLessons.length - 1 ? allLessons[activeLessonIndex + 1] : null;
 
   const youtubeEmbedUrl = activeLesson ? getYoutubeEmbedUrl(activeLesson.videoUrl) : null;
 
@@ -260,6 +294,8 @@ const CourseLearningPage = () => {
                     src={activeLesson.videoUrl} 
                     controls 
                     onEnded={() => handleAutoComplete(activeLesson.id)}
+                    onLoadedMetadata={handleVideoLoadedMetadata}
+                    onTimeUpdate={handleVideoTimeUpdate}
                     className="w-full h-full"
                     poster="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000"
                   ></video>
@@ -304,28 +340,58 @@ const CourseLearningPage = () => {
                   <h2 className="text-2xl font-bold text-white">{activeLesson.title}</h2>
                 </div>
                 
-                {course?.isEnrolled && (
+                <div className="flex flex-wrap items-center gap-3">
                   <button
-                    onClick={() => handleToggleComplete(activeLesson.id)}
-                    className={`flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border transition-all text-sm shrink-0 active:scale-95 ${
-                      completedLessons.includes(activeLesson.id)
-                        ? "bg-emerald-500/10 text-emerald-450 border-emerald-500/30 hover:bg-emerald-500/20"
-                        : "bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800"
+                    disabled={!prevLesson}
+                    onClick={() => prevLesson && handleSelectLesson(prevLesson)}
+                    className={`flex items-center gap-1.5 font-bold py-2.5 px-4 rounded-xl border transition-all text-sm active:scale-95 ${
+                      prevLesson
+                        ? "bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800 cursor-pointer"
+                        : "bg-slate-950/20 text-slate-600 border-slate-900/50 cursor-not-allowed opacity-40"
                     }`}
+                    title={prevLesson ? `Bài trước: ${prevLesson.title}` : "Đây là bài học đầu tiên"}
                   >
-                    {completedLessons.includes(activeLesson.id) ? (
-                      <>
-                        <CheckCircle2 size={16} className="text-emerald-500" />
-                        <span>Đã hoàn thành</span>
-                      </>
-                    ) : (
-                      <>
-                        <PlayCircle size={16} />
-                        <span>Đánh dấu hoàn thành</span>
-                      </>
-                    )}
+                    <ChevronLeft size={16} />
+                    <span>Bài trước</span>
                   </button>
-                )}
+
+                  {course?.isEnrolled && (
+                    <button
+                      onClick={() => handleToggleComplete(activeLesson.id)}
+                      className={`flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border transition-all text-sm shrink-0 active:scale-95 ${
+                        completedLessons.includes(activeLesson.id)
+                          ? "bg-emerald-500/10 text-emerald-450 border-emerald-500/30 hover:bg-emerald-500/20"
+                          : "bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800"
+                      }`}
+                    >
+                      {completedLessons.includes(activeLesson.id) ? (
+                        <>
+                          <CheckCircle2 size={16} className="text-emerald-500" />
+                          <span>Đã hoàn thành</span>
+                        </>
+                      ) : (
+                        <>
+                          <PlayCircle size={16} />
+                          <span>Đánh dấu hoàn thành</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  <button
+                    disabled={!nextLesson}
+                    onClick={() => nextLesson && handleSelectLesson(nextLesson)}
+                    className={`flex items-center gap-1.5 font-bold py-2.5 px-4 rounded-xl border transition-all text-sm active:scale-95 ${
+                      nextLesson
+                        ? "bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800 cursor-pointer"
+                        : "bg-slate-950/20 text-slate-600 border-slate-900/50 cursor-not-allowed opacity-40"
+                    }`}
+                    title={nextLesson ? `Bài tiếp theo: ${nextLesson.title}` : "Đây là bài học cuối cùng"}
+                  >
+                    <span>Bài tiếp theo</span>
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
               </div>
 
               {activeLesson.content ? (

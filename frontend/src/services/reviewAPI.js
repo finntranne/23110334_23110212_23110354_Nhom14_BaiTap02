@@ -12,4 +12,10 @@ export const reviewAPI = {
     const response = await api.post(`/review/course/${courseId}`, reviewData);
     return response.data;
   },
+
+  // Update review
+  updateReview: async (reviewId, reviewData) => {
+    const response = await api.put(`/review/${reviewId}`, reviewData);
+    return response.data;
+  },
 };

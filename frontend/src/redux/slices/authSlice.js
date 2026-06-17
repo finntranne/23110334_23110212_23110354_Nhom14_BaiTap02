@@ -177,7 +177,11 @@ const getUserFromLocalStorage = () => {
 };
 
 const initialState = {
+<<<<<<< HEAD
   user: getUserFromLocalStorage(),
+=======
+  user: localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null,
+>>>>>>> origin/develop
   token: localStorage.getItem("token"),
   refreshToken: localStorage.getItem("refreshToken"),
   isAuthenticated: !!localStorage.getItem("token"),
@@ -311,8 +315,11 @@ const authSlice = createSlice({
         state.token = action.payload.token;
         state.isAuthenticated = true;
         state.successMessage = "Đăng nhập thành công";
+<<<<<<< HEAD
         
         // Save user to localStorage to persist across page refresh
+=======
+>>>>>>> origin/develop
         localStorage.setItem("user", JSON.stringify(action.payload.user));
       })
       .addCase(login.rejected, (state, action) => {

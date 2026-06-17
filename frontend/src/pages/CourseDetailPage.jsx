@@ -25,7 +25,7 @@ import { fetchLessonsBySectionId } from "../redux/slices/sectionSlice";
 import { addToCartThunk } from "../redux/slices/cartSlice";
 import toast from "react-hot-toast";
 
-import { fetchReviewsByCourseId, createReviewThunk } from "../redux/slices/reviewSlice";
+import { fetchReviewsByCourseId, createReviewThunk, updateReviewThunk } from "../redux/slices/reviewSlice";
 import { fetchCourses } from "../services/courseAPI";
 import { Navbar } from "../components/common";
 
@@ -123,6 +123,10 @@ const CourseDetailPage = () => {
   const [hoverRating, setHoverRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [isEditingReview, setIsEditingReview] = useState(false);
+  const [editRating, setEditRating] = useState(0);
+  const [editHoverRating, setEditHoverRating] = useState(0);
+  const [editComment, setEditComment] = useState("");
 
   const { lessonCount, startDate, scheduleDays, classHours } = parseCourseDetails(courseDetail);
 
@@ -201,9 +205,11 @@ const CourseDetailPage = () => {
   });
 
   // Find user's existing review (if any)
-  const userReview = reviews.find(
-    (r) => r.userId === user?.id || r.userId === user?._id || r.User?.id === user?.id
-  );
+  const userReview = reviews.find((r) => {
+    const rUserId = r.userId?.toString() || r.User?.id?.toString() || r.User?._id?.toString();
+    const currentUserId = user?.id?.toString() || user?._id?.toString();
+    return rUserId && currentUserId && rUserId === currentUserId;
+  });
 
   // Exclude user's review from main list to avoid duplication
   const filteredReviews = userReview
@@ -236,6 +242,38 @@ const CourseDetailPage = () => {
       setReviewComment("");
     } catch (err) {
       toast.error(err || "Lỗi khi gửi đánh giá");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleUpdateReview = async (e) => {
+    e.preventDefault();
+    if (editRating < 1 || editRating > 5) {
+      toast.error("Vui lòng chọn số sao từ 1 đến 5");
+      return;
+    }
+    if (editComment.trim().length < 10) {
+      toast.error("Nhận xét phải có ít nhất 10 ký tự");
+      return;
+    }
+
+    setSubmittingReview(true);
+    try {
+      const courseId = courseDetail.id || courseDetail._id;
+      const reviewId = userReview.id || userReview._id;
+      await dispatch(
+        updateReviewThunk({
+          courseId,
+          reviewId,
+          rating: editRating,
+          comment: editComment,
+        })
+      ).unwrap();
+      toast.success("Đánh giá đã được cập nhật!");
+      setIsEditingReview(false);
+    } catch (err) {
+      toast.error(err || "Lỗi khi cập nhật đánh giá");
     } finally {
       setSubmittingReview(false);
     }
@@ -768,33 +806,146 @@ const CourseDetailPage = () => {
             {courseDetail.isEnrolled && isAuthenticated && (
               <div className="mt-8 pt-8 border-t">
                 {userReview ? (
-                  <div className="bg-blue-50/30 border border-blue-100/70 rounded-2xl p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h4 className="font-bold text-lg text-blue-900 flex items-center gap-2">
-                        <CheckCircle2 className="text-emerald-600 w-5 h-5" />
-                        Đánh giá của bạn
+                  isEditingReview ? (
+                    <form onSubmit={handleUpdateReview} className="bg-slate-50 border border-slate-200/60 rounded-2xl p-6">
+                      <h4 className="font-bold text-lg text-slate-800 mb-2">
+                        Chỉnh sửa đánh giá của bạn
                       </h4>
-                      <span className="text-xs text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-full shadow-sm">
-                        Đã gửi vào {new Date(userReview.createdAt).toLocaleDateString("vi-VN")}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 mb-3">
-                      {Array.from({ length: 5 }).map((_, index) => (
-                        <Star
-                          key={index}
-                          size={18}
-                          className={`${
-                            index < userReview.rating
-                              ? "fill-yellow-400 text-yellow-400"
-                              : "text-slate-200"
-                          }`}
+                      <p className="text-sm text-slate-500 mb-4">
+                        Cập nhật nhận xét hoặc số sao đánh giá của bạn cho khóa học này.
+                      </p>
+                      
+                      {/* Chọn sao */}
+                      <div className="mb-5">
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          Điểm số đánh giá <span className="text-red-550">*</span>
+                        </label>
+                        <div className="flex items-center gap-2">
+                          {Array.from({ length: 5 }).map((_, index) => {
+                            const starValue = index + 1;
+                            return (
+                              <button
+                                key={index}
+                                type="button"
+                                onClick={() => setEditRating(starValue)}
+                                onMouseEnter={() => setEditHoverRating(starValue)}
+                                onMouseLeave={() => setEditHoverRating(0)}
+                                className="focus:outline-none transition-all active:scale-90"
+                              >
+                                <Star
+                                  size={32}
+                                  className={`transition-colors duration-150 ${
+                                    starValue <= (editHoverRating || editRating)
+                                      ? "fill-yellow-400 text-yellow-400"
+                                      : "text-slate-300"
+                                  }`}
+                                />
+                              </button>
+                            );
+                          })}
+                          {editRating > 0 && (
+                            <span className="text-sm font-semibold text-slate-600 ml-2">
+                              {editRating === 5 && "Cực kỳ hài lòng (5/5)"}
+                              {editRating === 4 && "Rất tốt (4/5)"}
+                              {editRating === 3 && "Bình thường (3/5)"}
+                              {editRating === 2 && "Chưa hài lòng (2/5)"}
+                              {editRating === 1 && "Tệ (1/5)"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Bình luận */}
+                      <div className="mb-5">
+                        <label htmlFor="edit-review-comment" className="block text-sm font-medium text-slate-700 mb-2">
+                          Nhận xét chi tiết <span className="text-red-555">*</span>
+                        </label>
+                        <textarea
+                          id="edit-review-comment"
+                          rows="4"
+                          value={editComment}
+                          onChange={(e) => setEditComment(e.target.value)}
+                          placeholder="Hãy chia sẻ những điều bạn thích hoặc mong muốn khóa học cải thiện (tối thiểu 10 ký tự)..."
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none text-slate-800"
+                          maxLength="1000"
                         />
-                      ))}
+                        <div className="flex justify-between items-center mt-1">
+                          <span className="text-xs text-slate-400">
+                            {editComment.trim().length < 10 ? (
+                              <span className="text-amber-600">Cần thêm {10 - editComment.trim().length} ký tự</span>
+                            ) : (
+                              <span className="text-emerald-600">Độ dài hợp lệ</span>
+                            )}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {editComment.length}/1000
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="submit"
+                          disabled={submittingReview}
+                          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-md active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        >
+                          {submittingReview ? (
+                            <>
+                              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                              <span>Đang cập nhật...</span>
+                            </>
+                          ) : (
+                            <span>Cập nhật đánh giá</span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingReview(false)}
+                          className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2.5 px-5 rounded-xl transition-all active:scale-[0.98]"
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="bg-blue-50/30 border border-blue-100/70 rounded-2xl p-6">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="font-bold text-lg text-blue-900 flex items-center gap-2">
+                          <CheckCircle2 className="text-emerald-600 w-5 h-5" />
+                          Đánh giá của bạn
+                        </h4>
+                        <span className="text-xs text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-full shadow-sm">
+                          Đã gửi vào {new Date(userReview.createdAt).toLocaleDateString("vi-VN")}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 mb-3">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <Star
+                            key={index}
+                            size={18}
+                            className={`${
+                              index < userReview.rating
+                                ? "fill-yellow-400 text-yellow-400"
+                                : "text-slate-200"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-slate-700 italic bg-white p-4 rounded-xl border border-slate-100 shadow-sm leading-relaxed">
+                        "{userReview.comment}"
+                      </p>
+                      <button
+                        onClick={() => {
+                          setEditRating(userReview.rating);
+                          setEditComment(userReview.comment);
+                          setIsEditingReview(true);
+                        }}
+                        className="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all shadow-sm active:scale-95"
+                      >
+                        Chỉnh sửa đánh giá
+                      </button>
                     </div>
-                    <p className="text-slate-700 italic bg-white p-4 rounded-xl border border-slate-100 shadow-sm leading-relaxed">
-                      "{userReview.comment}"
-                    </p>
-                  </div>
+                  )
                 ) : (
                   <form onSubmit={handleSubmitReview} className="bg-slate-50 border border-slate-200/60 rounded-2xl p-6">
                     <h4 className="font-bold text-lg text-slate-800 mb-2">
