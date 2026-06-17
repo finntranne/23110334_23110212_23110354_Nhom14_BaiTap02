@@ -46,4 +46,26 @@ router.patch('/phone', ProfileController.updatePhone);
  */
 router.patch('/address', ProfileController.updateAddress);
 
+/**
+ * @route   POST /api/profile/change-password
+ * @desc    Đổi mật khẩu
+ * @body    { oldPassword, newPassword, confirmPassword }
+ * @return  { success, message }
+ */
+router.post('/change-password', ProfileController.changePassword);
+
+/**
+ * @route   GET /api/profile/coupons
+ * @desc    Lấy danh sách mã giảm giá của người dùng
+ * @return  { success, data: coupons[] }
+ */
+router.get('/coupons', ProfileController.getUserCoupons);
+
+/**
+ * @route   GET /api/profile/reviews
+ * @desc    Lấy lịch sử đánh giá của người dùng
+ * @return  { success, data: reviews[] }
+ */
+router.get('/reviews', ProfileController.getUserReviews);
+
 module.exports = router;

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
@@ -33,6 +33,7 @@ const VerifySignUpOTPPage = () => {
 
   // refs
   const inputsRef = useRef([]);
+  const focusTimeoutRef = useRef(null);
 
   // countdown timer
   useEffect(() => {
@@ -47,6 +48,15 @@ const VerifySignUpOTPPage = () => {
 
     return () => clearTimeout(id);
   }, [timer]);
+
+  // cleanup focus timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (focusTimeoutRef.current) {
+        clearTimeout(focusTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // handle input change
   const handleChange = (index, e) => {
@@ -65,9 +75,18 @@ const VerifySignUpOTPPage = () => {
       dispatch(clearError());
     }
 
-    // next input
+    // next input - with timeout to ensure DOM is updated
     if (val && index < OTP_LENGTH - 1) {
-      inputsRef.current[index + 1]?.focus();
+      // Clear existing timeout to prevent multiple focuses
+      if (focusTimeoutRef.current) {
+        clearTimeout(focusTimeoutRef.current);
+      }
+      
+      focusTimeoutRef.current = setTimeout(() => {
+        if (inputsRef.current[index + 1]) {
+          inputsRef.current[index + 1].focus();
+        }
+      }, 0);
     }
   };
 
@@ -86,6 +105,11 @@ const VerifySignUpOTPPage = () => {
       .replace(/\D/g, "")
       .slice(0, OTP_LENGTH);
 
+    // Clear any pending focus timeout
+    if (focusTimeoutRef.current) {
+      clearTimeout(focusTimeoutRef.current);
+    }
+
     const newOtp = [...otp];
     pasted.split("").forEach((ch, i) => {
       newOtp[i] = ch;
@@ -93,16 +117,34 @@ const VerifySignUpOTPPage = () => {
     setOtp(newOtp);
 
     const nextIndex = Math.min(pasted.length, OTP_LENGTH - 1);
-    inputsRef.current[nextIndex]?.focus();
+    
+    // Focus with delay to ensure DOM is updated
+    focusTimeoutRef.current = setTimeout(() => {
+      if (inputsRef.current[nextIndex]) {
+        inputsRef.current[nextIndex].focus();
+      }
+    }, 0);
   };
 
   // resend otp
   const handleResend = () => {
     if (!canResend) return;
+    
+    // Clear any pending focus timeout
+    if (focusTimeoutRef.current) {
+      clearTimeout(focusTimeoutRef.current);
+    }
+    
     setOtp(Array(OTP_LENGTH).fill(""));
     setTimer(RESEND_SECONDS);
     setCanResend(false);
-    inputsRef.current[0]?.focus();
+    
+    // Focus first input after a brief delay to ensure DOM is updated
+    setTimeout(() => {
+      if (inputsRef.current[0]) {
+        inputsRef.current[0].focus();
+      }
+    }, 0);
   };
 
   // verify otp
@@ -167,7 +209,11 @@ const VerifySignUpOTPPage = () => {
             {otp.map((digit, i) => (
               <input
                 key={i}
-                ref={(el) => (inputsRef.current[i] = el)}
+                ref={(el) => {
+                  if (el) {
+                    inputsRef.current[i] = el;
+                  }
+                }}
                 type="text"
                 inputMode="numeric"
                 maxLength={1}

@@ -131,12 +131,53 @@ export const resetPasswordWithOTP = createAsyncThunk(
   },
 );
 
+// Validate/Restore Auth State - gọi khi app load
+export const validateAuthState = createAsyncThunk(
+  "auth/validateAuthState",
+  async (_, { rejectWithValue }) => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        return null; // Không có token, không cần validate
+      }
+
+      // Fetch user profile từ API để validate token
+      const response = await authAPI.validateToken();
+      const data = response?.data || response;
+
+      return data;
+    } catch (error) {
+      console.error("Token validation failed:", error);
+      // Nếu lỗi 401, xóa token
+      if (error.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+      }
+      return rejectWithValue(
+        error.response?.data?.message || "Xác thực token thất bại"
+      );
+    }
+  },
+);
+
 // ======================
 // INITIAL STATE
 // ======================
 
+// Helper function to safely get user from localStorage
+const getUserFromLocalStorage = () => {
+  try {
+    const userStr = localStorage.getItem("user");
+    return userStr ? JSON.parse(userStr) : null;
+  } catch (error) {
+    console.error("Error parsing user from localStorage:", error);
+    return null;
+  }
+};
+
 const initialState = {
-  user: null,
+  user: getUserFromLocalStorage(),
   token: localStorage.getItem("token"),
   refreshToken: localStorage.getItem("refreshToken"),
   isAuthenticated: !!localStorage.getItem("token"),
@@ -206,6 +247,7 @@ const authSlice = createSlice({
 
       localStorage.removeItem("token");
       localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
     },
   },
 
@@ -269,6 +311,9 @@ const authSlice = createSlice({
         state.token = action.payload.token;
         state.isAuthenticated = true;
         state.successMessage = "Đăng nhập thành công";
+        
+        // Save user to localStorage to persist across page refresh
+        localStorage.setItem("user", JSON.stringify(action.payload.user));
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
@@ -337,6 +382,28 @@ const authSlice = createSlice({
       .addCase(resetPasswordWithOTP.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      });
+
+    // VALIDATE AUTH STATE
+    builder
+      .addCase(validateAuthState.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(validateAuthState.fulfilled, (state, action) => {
+        state.loading = false;
+        if (action.payload) {
+          const userData = action.payload.data || action.payload;
+          state.user = userData;
+          state.isAuthenticated = true;
+          localStorage.setItem("user", JSON.stringify(userData));
+        }
+      })
+      .addCase(validateAuthState.rejected, (state) => {
+        state.loading = false;
+        state.user = null;
+        state.token = null;
+        state.refreshToken = null;
+        state.isAuthenticated = false;
       });
   },
 });

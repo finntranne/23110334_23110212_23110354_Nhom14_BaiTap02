@@ -2,10 +2,12 @@ import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { logout } from "../../redux/slices/authSlice";
+import { fetchProfile } from "../../redux/slices/profileSlice";
 import NotificationDropdown from "./NotificationDropdown";
 
 const Navbar = () => {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
+  const { user: profileUser } = useSelector((state) => state.profile);
   const cartItems = useSelector((state) => state.cart.items || []);
   const dispatch = useDispatch();
   const location = useLocation();
@@ -16,6 +18,12 @@ const Navbar = () => {
     dispatch(logout());
     setIsDropdownOpen(false);
   };
+
+  useEffect(() => {
+    if (isAuthenticated && !profileUser) {
+      dispatch(fetchProfile());
+    }
+  }, [isAuthenticated, profileUser, dispatch]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -96,10 +104,10 @@ const Navbar = () => {
                   aria-expanded={isDropdownOpen}
                 >
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center text-white text-[13px] font-semibold border border-[rgba(255,255,255,0.2)] overflow-hidden">
-                    {user?.image ? (
-                      <img src={user.image} alt="avatar" className="w-full h-full rounded-full object-cover" />
+                    {profileUser?.image || user?.image ? (
+                      <img src={profileUser?.image || user?.image} alt="avatar" className="w-full h-full rounded-full object-cover" />
                     ) : (
-                      (user?.fullName || user?.email || "User").substring(0, 1).toUpperCase()
+                      (profileUser?.full_name || user?.fullName || user?.email || "User").substring(0, 1).toUpperCase()
                     )}
                   </div>
                   <svg className={`text-white/90 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180 text-white' : ''}`} width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>

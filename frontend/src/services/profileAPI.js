@@ -64,6 +64,28 @@ export const profileAPI = {
 
     return response.data;
   },
+
+  // Get user's available coupons
+  getUserCoupons: async () => {
+    const response = await api.get("/profile/coupons");
+    return response.data;
+  },
+
+  // Get user's review history
+  getUserReviews: async () => {
+    const response = await api.get("/profile/reviews");
+    return response.data;
+  },
+
+  // Change password
+  changePassword: async (oldPassword, newPassword, confirmPassword) => {
+    const response = await api.post("/profile/change-password", {
+      oldPassword,
+      newPassword,
+      confirmPassword,
+    });
+    return response.data;
+  },
 };
 
 export default profileAPI;

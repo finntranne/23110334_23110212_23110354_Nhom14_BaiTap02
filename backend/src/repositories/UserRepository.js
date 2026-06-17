@@ -83,6 +83,7 @@ class UserRepository {
     if (profileData.phone !== undefined) updates.phoneNumber = profileData.phone;
     if (profileData.address !== undefined) updates.address = profileData.address;
     if (profileData.profile_image !== undefined) updates.image = profileData.profile_image;
+    if (profileData.password !== undefined) updates.password = profileData.password;
 
     updates.updatedAt = new Date();
 

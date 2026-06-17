@@ -44,6 +44,11 @@ export const authAPI = {
       confirmPassword,
     });
   },
+
+  // Validate token and get current user
+  validateToken: () => {
+    return api.get("/profile");
+  },
 };
 
 export default authAPI;
