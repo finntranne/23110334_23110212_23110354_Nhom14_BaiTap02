@@ -86,6 +86,27 @@ class ReviewRepository {
   }
 
   /**
+   * Cập nhật đánh giá của khóa học
+   * @param {string} reviewId - ID của đánh giá
+   * @param {number} rating - Điểm đánh giá mới (1-5)
+   * @param {string} comment - Nhận xét mới
+   * @return {Promise<boolean>} - Trạng thái cập nhật thành công hay không
+   */
+  async updateReview(reviewId, rating, comment) {
+    const res = await Review.updateOne(
+      { _id: reviewId },
+      { 
+        $set: { 
+          rating: Number(rating), 
+          comment: comment || "",
+          updatedAt: new Date()
+        } 
+      }
+    );
+    return res.modifiedCount > 0;
+  }
+
+  /**
    * Xóa đánh giá của người dùng
    * @param {string} id - ID của đánh giá
    * @param {string} userId - ID của học viên thực hiện đánh giá

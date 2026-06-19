@@ -16,10 +16,11 @@ const APPROVAL_LABELS = {
 const EMPTY_FORM = {
   title: "",
   description: "",
-  originalPrice: 0,
-  discountPercent: 0,
-  status: "draft",
+  originalPrice: "",
+  discountPercent: "",
+  status: "published",
   categoryId: "",
+  newCategoryName: "",
 };
 
 function formatVND(n) {
@@ -75,10 +76,11 @@ export default function TeacherCoursesTab() {
     setForm({
       title: c.title || "",
       description: c.description || "",
-      originalPrice: c.originalPrice || 0,
-      discountPercent: c.discountPercent || 0,
-      status: c.status || "draft",
+      originalPrice: c.originalPrice !== undefined ? c.originalPrice : "",
+      discountPercent: c.discountPercent !== undefined ? c.discountPercent : "",
+      status: c.status || "published",
       categoryId: c.categoryId?._id || c.categoryId || "",
+      newCategoryName: "",
     });
     setShowModal(true);
   };
@@ -154,7 +156,7 @@ export default function TeacherCoursesTab() {
       {/* Course Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {filtered.map((course) => {
-          const statusInfo = STATUS_LABELS[course.status] || STATUS_LABELS.draft;
+          const statusInfo = STATUS_LABELS[course.status] || STATUS_LABELS.published;
           const approvalInfo = APPROVAL_LABELS[course.approvalStatus] || APPROVAL_LABELS.pending;
           const salePrice = Math.round(
             course.originalPrice * (1 - (course.discountPercent || 0) / 100)
@@ -275,8 +277,15 @@ export default function TeacherCoursesTab() {
               <div>
                 <label className="text-xs font-semibold text-gray-600 mb-1 block">Danh mục *</label>
                 <select
-                  value={form.categoryId}
-                  onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                  value={form.categoryId === "new" ? "new" : form.categoryId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "new") {
+                      setForm({ ...form, categoryId: "new", newCategoryName: "" });
+                    } else {
+                      setForm({ ...form, categoryId: val, newCategoryName: undefined });
+                    }
+                  }}
                   className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
                 >
                   <option value="">-- Chọn danh mục --</option>
@@ -285,15 +294,27 @@ export default function TeacherCoursesTab() {
                       {cat.name}
                     </option>
                   ))}
+                  <option value="new">+ Nhập danh mục mới...</option>
                 </select>
               </div>
+              {form.categoryId === "new" && (
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 mb-1 block">Tên danh mục mới *</label>
+                  <input
+                    value={form.newCategoryName || ""}
+                    onChange={(e) => setForm({ ...form, newCategoryName: e.target.value })}
+                    placeholder="Nhập tên danh mục mới..."
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                  />
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-gray-600 mb-1 block">Giá gốc (đ)</label>
                   <input
                     type="number"
-                    value={form.originalPrice}
-                    onChange={(e) => setForm({ ...form, originalPrice: +e.target.value })}
+                    value={form.originalPrice === 0 ? "" : form.originalPrice}
+                    onChange={(e) => setForm({ ...form, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })}
                     className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
                   />
                 </div>
@@ -303,8 +324,8 @@ export default function TeacherCoursesTab() {
                     type="number"
                     min="0"
                     max="100"
-                    value={form.discountPercent}
-                    onChange={(e) => setForm({ ...form, discountPercent: +e.target.value })}
+                    value={form.discountPercent === 0 ? "" : form.discountPercent}
+                    onChange={(e) => setForm({ ...form, discountPercent: e.target.value === "" ? "" : Number(e.target.value) })}
                     className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
                   />
                 </div>
@@ -316,11 +337,11 @@ export default function TeacherCoursesTab() {
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
                   className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
                 >
-                  <option value="draft">Bản nháp</option>
                   <option value="published">Xuất bản</option>
                   <option value="hidden">Ẩn</option>
                 </select>
               </div>
+
               {!editCourse && (
                 <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-xs text-yellow-700">
                   ⚠️ Khóa học mới sẽ được gửi lên Admin để xem xét và phê duyệt trước khi xuất bản.
@@ -336,7 +357,7 @@ export default function TeacherCoursesTab() {
               </button>
               <button
                 onClick={handleSave}
-                disabled={!form.title || !form.categoryId}
+                disabled={!form.title || !form.categoryId || (form.categoryId === "new" && !form.newCategoryName?.trim())}
                 className="px-5 py-2 rounded-xl text-white text-sm font-semibold disabled:opacity-50 transition hover:brightness-110"
                 style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
               >

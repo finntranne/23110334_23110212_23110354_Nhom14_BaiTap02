@@ -6,7 +6,8 @@ import {
   updatePhone,
   updateAddress,
   clearSuccessMessage,
-  clearError
+  clearError,
+  setIsEditing
 } from '../../redux/slices/profileSlice';
 import Input from '../common/Input';
 import Button from '../common/Button';
@@ -23,6 +24,8 @@ const ProfileForm = () => {
     phone: '',
     address: ''
   });
+  const [imagePreview, setImagePreview] = useState(null);
+  const [avatarError, setAvatarError] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
 
   useEffect(() => {
@@ -32,6 +35,8 @@ const ProfileForm = () => {
         phone: user.phone || '',
         address: user.address || ''
       });
+      setImagePreview(user.image || null);
+      setAvatarError('');
     }
   }, [user]);
 
@@ -67,9 +72,39 @@ const ProfileForm = () => {
     }
   };
 
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    setAvatarError('');
+
+    if (!file) return;
+
+    // Validate type (must be image)
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('Tập tin phải là một file ảnh (png, jpeg, webp,...)');
+      return;
+    }
+
+    // Limit size to 2MB
+    const MAX_SIZE = 2 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+      setAvatarError('Kích thước ảnh đại diện không được vượt quá 2MB');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImagePreview(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errors = validateForm();
+
+    if (avatarError) {
+      return;
+    }
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
@@ -79,7 +114,8 @@ const ProfileForm = () => {
     dispatch(updateProfile({
       full_name: formData.fullName,
       phone: formData.phone,
-      address: formData.address
+      address: formData.address,
+      profile_image: imagePreview
     }));
   };
 
@@ -112,6 +148,32 @@ const ProfileForm = () => {
           onClose={() => dispatch(clearSuccessMessage())}
         />
       )}
+
+      {/* Avatar Upload with Preview */}
+      <div className="flex flex-col items-center mb-6">
+        <div className="w-24 h-24 rounded-full border-2 border-gray-300 bg-gray-100 flex items-center justify-center overflow-hidden mb-3 relative group">
+          {imagePreview ? (
+            <img src={imagePreview} alt="avatar preview" className="w-full h-full object-cover" />
+          ) : (
+            <span className="text-gray-400 text-3xl font-bold">
+              {(formData.fullName || 'U').charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
+        <label className="cursor-pointer bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors font-semibold px-4 py-2 rounded-lg border border-blue-200 text-sm">
+          Chọn ảnh đại diện
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+        </label>
+        {avatarError && (
+          <p className="mt-2 text-sm text-red-500 font-medium">{avatarError}</p>
+        )}
+        <p className="text-xs text-gray-500 mt-1">Hỗ trợ JPG, PNG, WEBP. Tối đa 2MB.</p>
+      </div>
 
       {/* Name */}
       <div>
@@ -171,6 +233,7 @@ const ProfileForm = () => {
           type="button"
           variant="secondary"
           size="lg"
+          onClick={() => dispatch(setIsEditing(false))}
         >
           Hủy
         </Button>

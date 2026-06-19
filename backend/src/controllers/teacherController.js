@@ -206,7 +206,27 @@ const getCourses = async (req, res) => {
 const createCourse = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
-    const { title, description, originalPrice, discountPercent, categoryId, thumbnail } = req.body;
+    const { title, description, originalPrice, discountPercent, categoryId, newCategoryName, thumbnail, status } = req.body;
+    
+    let resolvedCategoryId = categoryId;
+    if (newCategoryName && newCategoryName.trim()) {
+      const normalizedNewCatName = newCategoryName.trim();
+      let existingCat = await Category.findOne({
+        name: { $regex: new RegExp("^" + normalizedNewCatName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "$", "i") }
+      });
+      
+      if (existingCat) {
+        resolvedCategoryId = existingCat._id;
+      } else {
+        const catSlug = normalizedNewCatName.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
+        const newCat = await Category.create({
+          name: normalizedNewCatName,
+          slug: catSlug
+        });
+        resolvedCategoryId = newCat._id;
+      }
+    }
+
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
 
     const course = await Course.create({
@@ -214,10 +234,10 @@ const createCourse = async (req, res) => {
       description,
       originalPrice: originalPrice || 0,
       discountPercent: discountPercent || 0,
-      categoryId,
+      categoryId: resolvedCategoryId,
       thumbnail: thumbnail || "",
       slug,
-      status: "draft",
+      status: status || "published",
       approvalStatus: "pending",
       teacherId
     });
@@ -232,11 +252,30 @@ const updateCourse = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
     const { id } = req.params;
-    const { title, description, originalPrice, discountPercent, status } = req.body;
+    const { title, description, originalPrice, discountPercent, status, categoryId, newCategoryName } = req.body;
 
     const course = await Course.findOne({ _id: id, teacherId });
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found or unauthorized" });
+    }
+
+    let resolvedCategoryId = categoryId;
+    if (newCategoryName && newCategoryName.trim()) {
+      const normalizedNewCatName = newCategoryName.trim();
+      let existingCat = await Category.findOne({
+        name: { $regex: new RegExp("^" + normalizedNewCatName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "$", "i") }
+      });
+      
+      if (existingCat) {
+        resolvedCategoryId = existingCat._id;
+      } else {
+        const catSlug = normalizedNewCatName.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
+        const newCat = await Category.create({
+          name: normalizedNewCatName,
+          slug: catSlug
+        });
+        resolvedCategoryId = newCat._id;
+      }
     }
 
     if (title) course.title = title;
@@ -244,6 +283,7 @@ const updateCourse = async (req, res) => {
     if (originalPrice !== undefined) course.originalPrice = originalPrice;
     if (discountPercent !== undefined) course.discountPercent = discountPercent;
     if (status) course.status = status;
+    if (resolvedCategoryId) course.categoryId = resolvedCategoryId;
     course.updatedAt = Date.now();
 
     await course.save();

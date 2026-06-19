@@ -1,5 +1,6 @@
 const UserRepository = require("../repositories/UserRepository");
 const { sendProfileUpdateEmail } = require("../services/emailService");
+const { hashPassword, comparePassword, validatePasswordStrength } = require("../utils/passwordService");
 const Joi = require("joi");
 
 class ProfileService {
@@ -31,7 +32,7 @@ class ProfileService {
           "string.pattern.base": "Số điện thoại không hợp lệ (10-11 chữ số)",
         }),
       address: Joi.string().max(500),
-      profile_image: Joi.string().uri(),
+      profile_image: Joi.string().allow(null, ''),
     });
 
     const { error, value } = schema.validate(profileData, {
@@ -83,7 +84,7 @@ class ProfileService {
           "string.pattern.base": "Số điện thoại không hợp lệ (10-11 chữ số)",
         }),
       address: Joi.string().max(500),
-      profile_image: Joi.string().uri(),
+      profile_image: Joi.string().allow(null, ''),
     }).min(1);
 
     const { error, value } = schema.validate(profileData, {
@@ -95,6 +96,57 @@ class ProfileService {
     }
 
     return value;
+  }
+
+  /**
+   * Đổi mật khẩu
+   */
+  async changePassword(userId, oldPassword, newPassword) {
+    // Xác thực dữ liệu đầu vào
+    if (!oldPassword || !newPassword) {
+      throw new Error("Mật khẩu cũ và mật khẩu mới không được để trống");
+    }
+
+    // Kiểm tra mật khẩu mới không được trùng với mật khẩu cũ
+    if (oldPassword === newPassword) {
+      throw new Error("Mật khẩu mới không được trùng với mật khẩu hiện tại");
+    }
+
+    // Xác thực độ mạnh của mật khẩu mới
+    const strengthValidation = validatePasswordStrength(newPassword);
+    if (!strengthValidation.isStrong) {
+      const errorMessages = strengthValidation.errors.join("; ");
+      throw new Error(`Mật khẩu không đủ mạnh: ${errorMessages}`);
+    }
+
+    // Lấy thông tin người dùng
+    const user = await UserRepository.getUserById(userId);
+    if (!user) {
+      throw new Error("Người dùng không tồn tại");
+    }
+
+    // Kiểm tra mật khẩu cũ
+    const isPasswordValid = await comparePassword(oldPassword, user.password);
+    if (!isPasswordValid) {
+      throw new Error("Mật khẩu hiện tại không chính xác");
+    }
+
+    // Mã hóa mật khẩu mới
+    const hashedNewPassword = await hashPassword(newPassword);
+
+    // Cập nhật mật khẩu
+    const updated = await UserRepository.updateProfile(userId, {
+      password: hashedNewPassword,
+    });
+
+    if (!updated) {
+      throw new Error("Đổi mật khẩu thất bại");
+    }
+
+    return {
+      success: true,
+      message: "Mật khẩu đã được thay đổi thành công",
+    };
   }
 }
 

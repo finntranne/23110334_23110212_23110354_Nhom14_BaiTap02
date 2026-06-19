@@ -24,14 +24,14 @@ const MyCoursesPage = () => {
                 : `/images/courses/${raw}`)
               : "https://picsum.photos/400/200";
             return {
-              id: enrollment.course.id,
-              title: enrollment.course.title,
+              id: enrollment.courseId || enrollment.course?.id || enrollment.course?._id,
+              title: enrollment.course?.title || '',
               thumbnail,
               progress: enrollment.progress,
-              totalLessons: enrollment.course.lessonCount || 10,
+              totalLessons: enrollment.course?.lessonCount || 10,
               completedLessons: enrollment.completedLessons,
               lastAccessed: "Gần đây",
-              type: enrollment.course.type || "video"
+              type: enrollment.course?.type || "video"
             };
           });
           setCourses(formattedCourses);

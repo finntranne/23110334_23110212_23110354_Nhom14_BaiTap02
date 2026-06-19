@@ -1,8 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCart } from "./redux/slices/cartSlice";
 import { fetchNotifications } from "./redux/slices/notificationSlice";
+import { validateAuthState } from "./redux/slices/authSlice";
 import { Toaster } from "react-hot-toast";
 
 import Login from "./pages/Login";
@@ -24,7 +25,17 @@ import TeacherPage from "./pages/teacher/TeacherPage";
 function App() {
   const dispatch = useDispatch();
   const { isAuthenticated } = useSelector((state) => state.auth);
+  const hasValidated = useRef(false);
 
+  // Validate auth state on app load
+  useEffect(() => {
+    if (!hasValidated.current) {
+      hasValidated.current = true;
+      dispatch(validateAuthState());
+    }
+  }, [dispatch]);
+
+  // Fetch cart and notifications when authenticated
   useEffect(() => {
     if (isAuthenticated) {
       dispatch(fetchCart());

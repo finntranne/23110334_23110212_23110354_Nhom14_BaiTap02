@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, Link } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
@@ -23,15 +23,16 @@ const Login = () => {
 
   const { loading, error } = useSelector((state) => state.auth);
 
+  // Clear auth error when page loads (mount)
+  useEffect(() => {
+    dispatch(clearError());
+  }, [dispatch]);
+
   const handleChange = (field) => (e) => {
     setFormData((prev) => ({ ...prev, [field]: e.target.value }));
 
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
-    }
-
-    if (error) {
-      dispatch(clearError());
     }
   };
 

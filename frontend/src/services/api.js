@@ -6,6 +6,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -32,8 +33,13 @@ api.interceptors.response.use(
       // Nếu Backend báo lỗi 401 (Chưa xác thực / Hết hạn token)
       localStorage.removeItem('token');
       localStorage.removeItem('refreshToken');
-      // Ép chuyển hướng về trang đăng nhập
-      window.location.href = '/login';
+      localStorage.removeItem('user');
+      
+      // Không ép chuyển hướng/tải lại trang nếu request là tới trang đăng nhập
+      const requestUrl = error.config?.url || '';
+      if (!requestUrl.includes('/login') && !requestUrl.includes('/register') && !requestUrl.includes('/verify-signup-otp')) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

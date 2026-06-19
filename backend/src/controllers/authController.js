@@ -123,7 +123,7 @@ const sendPasswordResetOTP = async (req, res, next) => {
         success: false,
         message: "Email là bắt buộc",
       });
-    }
+    } 
 
     const result = await authService.sendPasswordResetOTP(email);
     return res.status(200).json(result);

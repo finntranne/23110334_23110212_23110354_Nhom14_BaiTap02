@@ -256,9 +256,7 @@ export default function ProductsTab() {
                   <td className="px-4 py-3 text-center">
                     <div className="flex flex-col items-center gap-1">
                       {c.status === "hidden" ? (
-                        <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs">Vi phạm (Ẩn)</span>
-                      ) : c.status === "draft" ? (
-                        <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs">Nháp</span>
+                        <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs">Ẩn (vi phạm)</span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs">Đang bán</span>
                       )}
@@ -268,6 +266,7 @@ export default function ProductsTab() {
                       </button>
                     </div>
                   </td>
+
                   {/* Actions */}
                   <td className="px-4 py-3 text-center">
                     <div className="flex items-center gap-1.5 justify-center">
@@ -384,8 +383,6 @@ export default function ProductsTab() {
                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
                     <option value="published">Đang bán</option>
                     <option value="hidden">Ẩn khóa học (vi phạm)</option>
-                    <option value="draft">Nháp</option>
-                    <option value="archived">Lưu trữ</option>
                   </select>
                 </div>
                 <div>

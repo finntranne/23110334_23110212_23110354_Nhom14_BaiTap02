@@ -5,16 +5,17 @@ class ReviewService {
     if (!courseId || !userId || !rating) {
       throw new Error("Course ID, User ID, and rating are required");
     }
-
-    if (rating < 1 || rating > 5) {
-      throw new Error("Rating must be between 1 and 5");
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new Error("Rating must be an integer between 1 and 5");
     }
-
+    if (!comment || comment.trim() === "") {
+      throw new Error("Comment content cannot be empty");
+    }
     return await ReviewRepository.createReview(
       courseId,
       userId,
       rating,
-      comment,
+      comment.trim(),
     );
   }
 

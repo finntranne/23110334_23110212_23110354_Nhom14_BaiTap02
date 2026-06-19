@@ -1,6 +1,6 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import authAPI from "../../services/authAPI"; // <-- Sửa import nếu cần
-import { createUserApi } from "../../util/api"; // giữ nếu bạn vẫn dùng file này
+﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import authAPI from "../../services/authAPI"; // <-- Sá»­a import náº¿u cáº§n
+import { createUserApi } from "../../util/api"; // giá»¯ náº¿u báº¡n váº«n dÃ¹ng file nÃ y
 
 // ======================
 // ASYNC THUNKS
@@ -12,9 +12,9 @@ export const registerUser = createAsyncThunk(
     try {
       const res = await authAPI.register(userData);
 
-      const data = res?.data || res; // Một số API trả về response.data
+      const data = res?.data || res; // Má»™t sá»‘ API tráº£ vá» response.data
 
-      console.log("📨 Cleaned Response:", data);
+      console.log("ðŸ“¨ Cleaned Response:", data);
 
       return {
         errCode: data.errCode,
@@ -25,7 +25,7 @@ export const registerUser = createAsyncThunk(
 
       return rejectWithValue({
         message:
-          errorData.message || errorData.errMessage || "Đăng ký thất bại",
+          errorData.message || errorData.errMessage || "ÄÄƒng kÃ½ tháº¥t báº¡i",
       });
     }
   },
@@ -43,13 +43,13 @@ export const verifySignUpOTP = createAsyncThunk(
       return data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || "Xác thực OTP thất bại",
+        error.response?.data?.message || "XÃ¡c thá»±c OTP tháº¥t báº¡i",
       );
     }
   },
 );
 
-// Login, Forgot Password... (giữ nguyên như cũ, chỉ tinh chỉnh nhẹ)
+// Login, Forgot Password... (giá»¯ nguyÃªn nhÆ° cÅ©, chá»‰ tinh chá»‰nh nháº¹)
 export const login = createAsyncThunk(
   "auth/login",
   async ({ email, password }, { rejectWithValue }) => {
@@ -58,7 +58,7 @@ export const login = createAsyncThunk(
       const data = response?.data || response;
 
       if (!data.token || !data.user) {
-        return rejectWithValue(data.message || "Phản hồi từ máy chủ không hợp lệ");
+        return rejectWithValue(data.message || "Pháº£n há»“i tá»« mÃ¡y chá»§ khÃ´ng há»£p lá»‡");
       }
 
       const { token, user, redirectUrl } = data;
@@ -71,7 +71,7 @@ export const login = createAsyncThunk(
       const errorMessage = 
         error.response?.data?.message || 
         error.message || 
-        "Đăng nhập thất bại";
+        "ÄÄƒng nháº­p tháº¥t báº¡i";
       return rejectWithValue(errorMessage);
     }
   },
@@ -86,7 +86,7 @@ export const sendPasswordResetOTP = createAsyncThunk(
 
       return data?.data || data;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Có lỗi xảy ra");
+      return rejectWithValue(error.response?.data?.message || "CÃ³ lá»—i xáº£y ra");
     }
   },
 );
@@ -108,7 +108,7 @@ export const verifyPasswordResetOTP = createAsyncThunk(
       };
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || "OTP không hợp lệ",
+        error.response?.data?.message || "OTP khÃ´ng há»£p lá»‡",
       );
     }
   },
@@ -132,7 +132,37 @@ export const resetPasswordWithOTP = createAsyncThunk(
       return data?.data || data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || "Đặt lại mật khẩu thất bại",
+        error.response?.data?.message || "Äáº·t láº¡i máº­t kháº©u tháº¥t báº¡i",
+      );
+    }
+  },
+);
+
+// Validate/Restore Auth State - gá»i khi app load
+export const validateAuthState = createAsyncThunk(
+  "auth/validateAuthState",
+  async (_, { rejectWithValue }) => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        return null; // KhÃ´ng cÃ³ token, khÃ´ng cáº§n validate
+      }
+
+      // Fetch user profile tá»« API Ä‘á»ƒ validate token
+      const response = await authAPI.validateToken();
+      const data = response?.data || response;
+
+      return data;
+    } catch (error) {
+      console.error("Token validation failed:", error);
+      // Náº¿u lá»—i 401, xÃ³a token
+      if (error.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+      }
+      return rejectWithValue(
+        error.response?.data?.message || "XÃ¡c thá»±c token tháº¥t báº¡i"
       );
     }
   },
@@ -142,8 +172,19 @@ export const resetPasswordWithOTP = createAsyncThunk(
 // INITIAL STATE
 // ======================
 
+// Helper function to safely get user from localStorage
+const getUserFromLocalStorage = () => {
+  try {
+    const userStr = localStorage.getItem("user");
+    return userStr ? JSON.parse(userStr) : null;
+  } catch (error) {
+    console.error("Error parsing user from localStorage:", error);
+    return null;
+  }
+};
+
 const initialState = {
-  user: null,
+user: getUserFromLocalStorage(),
   token: localStorage.getItem("token"),
   refreshToken: localStorage.getItem("refreshToken"),
   isAuthenticated: !!localStorage.getItem("token"),
@@ -213,6 +254,7 @@ const authSlice = createSlice({
 
       localStorage.removeItem("token");
       localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
     },
   },
 
@@ -235,17 +277,17 @@ const authSlice = createSlice({
           state.registerSuccess = true;
           state.registeredEmail = action.meta.arg.email;
           state.error = null;
-          state.successMessage = payload.message || "Đăng ký thành công!";
+          state.successMessage = payload.message || "ÄÄƒng kÃ½ thÃ nh cÃ´ng!";
         } else {
           state.registerSuccess = false;
-          state.error = payload?.message || "Đăng ký thất bại";
+          state.error = payload?.message || "ÄÄƒng kÃ½ tháº¥t báº¡i";
         }
       })
 
       .addCase(registerUser.rejected, (state, action) => {
         state.loading = false;
         state.registerSuccess = false;
-        state.error = action.payload?.message || "Có lỗi xảy ra khi đăng ký";
+        state.error = action.payload?.message || "CÃ³ lá»—i xáº£y ra khi Ä‘Äƒng kÃ½";
       });
 
     // ==================== VERIFY SIGN UP OTP ====================
@@ -256,8 +298,8 @@ const authSlice = createSlice({
       })
       .addCase(verifySignUpOTP.fulfilled, (state, action) => {
         state.loading = false;
-        state.successMessage = action.payload.message || "Xác thực thành công";
-        // Có thể set user hoặc redirect ở component
+        state.successMessage = action.payload.message || "XÃ¡c thá»±c thÃ nh cÃ´ng";
+        // CÃ³ thá»ƒ set user hoáº·c redirect á»Ÿ component
       })
       .addCase(verifySignUpOTP.rejected, (state, action) => {
         state.loading = false;
@@ -275,7 +317,9 @@ const authSlice = createSlice({
         state.user = action.payload.user;
         state.token = action.payload.token;
         state.isAuthenticated = true;
-        state.successMessage = "Đăng nhập thành công";
+        state.successMessage = "ÄÄƒng nháº­p thÃ nh cÃ´ng";
+// Save user to localStorage to persist across page refresh
+        localStorage.setItem("user", JSON.stringify(action.payload.user));
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
@@ -345,6 +389,28 @@ const authSlice = createSlice({
         state.loading = false;
         state.error = action.payload;
       });
+
+    // VALIDATE AUTH STATE
+    builder
+      .addCase(validateAuthState.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(validateAuthState.fulfilled, (state, action) => {
+        state.loading = false;
+        if (action.payload) {
+          const userData = action.payload.data || action.payload;
+          state.user = userData;
+          state.isAuthenticated = true;
+          localStorage.setItem("user", JSON.stringify(userData));
+        }
+      })
+      .addCase(validateAuthState.rejected, (state) => {
+        state.loading = false;
+        state.user = null;
+        state.token = null;
+        state.refreshToken = null;
+        state.isAuthenticated = false;
+      });
   },
 });
 
@@ -359,3 +425,5 @@ export const {
 } = authSlice.actions;
 
 export default authSlice.reducer;
+
+

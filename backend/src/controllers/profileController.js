@@ -102,6 +102,89 @@ class ProfileController {
       next(error);
     }
   }
+
+  /**
+   * Lấy mã giảm giá khả dụng của người dùng từ MongoDB
+   */
+  async getUserCoupons(req, res, next) {
+    try {
+      const db = require('../models');
+      const userId = req.user.id;
+      const coupons = await db.Coupon.find({
+        $or: [
+          { scope: 'all' },
+          { userIds: userId }
+        ],
+        isActive: true
+      }).sort({ expiresAt: 1 }).lean();
+      
+      return res.status(200).json({
+        success: true,
+        data: coupons
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Lấy lịch sử đánh giá của người dùng từ MongoDB
+   */
+  async getUserReviews(req, res, next) {
+    try {
+      const db = require('../models');
+      const userId = req.user.id;
+      const reviews = await db.Review.find({ userId: userId }).sort({ createdAt: -1 }).lean();
+      
+      const courseIds = reviews.map(r => r.courseId).filter(Boolean);
+      const courses = await db.Course.find({ _id: { $in: courseIds } }, 'title').lean();
+      const courseMap = new Map(courses.map(c => [c._id.toString(), c.title]));
+      
+      const populatedReviews = reviews.map(r => ({
+        ...r,
+        courseTitle: r.courseId ? (courseMap.get(r.courseId.toString()) || 'Khóa học không tên') : 'Khóa học không tên'
+      }));
+      
+      return res.status(200).json({
+        success: true,
+        data: populatedReviews
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Đổi mật khẩu
+   * POST /api/profile/change-password
+   */
+  async changePassword(req, res, next) {
+    try {
+      const userId = req.user.id;
+      const { oldPassword, newPassword, confirmPassword } = req.body;
+
+      // Kiểm tra các trường bắt buộc
+      if (!oldPassword || !newPassword || !confirmPassword) {
+        return res.status(400).json({
+          success: false,
+          message: 'Vui lòng cung cấp mật khẩu cũ, mật khẩu mới và xác nhận mật khẩu'
+        });
+      }
+
+      // Kiểm tra mật khẩu mới và xác nhận mật khẩu có khớp không
+      if (newPassword !== confirmPassword) {
+        return res.status(400).json({
+          success: false,
+          message: 'Mật khẩu mới và xác nhận mật khẩu không khớp'
+        });
+      }
+
+      const result = await ProfileService.changePassword(userId, oldPassword, newPassword);
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = new ProfileController();

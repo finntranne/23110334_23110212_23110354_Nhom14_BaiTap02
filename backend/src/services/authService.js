@@ -186,9 +186,20 @@ const handleUserLogin = async (email, password) => {
         message: "Mật khẩu không chính xác",
       };
     }
+    let roleName;
 
-    // Lấy tên role từ bảng Role liên kết
-    const roleName = user.Role ? user.Role.name : "user";
+    if (user.Role) {
+      roleName = user.Role.name;
+    } else {
+      roleName = "user";
+    }
+
+    if (!user.isVerified) {
+      return {
+        errCode: 7,
+        message: "Tài khoản chưa được xác thực",
+      };
+    }
 
     return {
       errCode: 0,
