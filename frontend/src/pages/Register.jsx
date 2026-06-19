@@ -51,23 +51,23 @@ const RegisterPage = () => {
     const errs = {};
 
     if (!form.fullName.trim()) {
-      errs.fullName = "Họ và tên là bắt buộc";
+      errs.fullName = "Full name is required";
     }
 
     if (!form.email.trim()) {
-      errs.email = "Email là bắt buộc";
+      errs.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(form.email)) {
-      errs.email = "Email không hợp lệ";
+      errs.email = "Invalid email address";
     }
 
     if (!form.password) {
-      errs.password = "Mật khẩu là bắt buộc";
+      errs.password = "Password is required";
     } else if (form.password.length < 8) {
-      errs.password = "Mật khẩu phải có ít nhất 8 ký tự";
+      errs.password = "Password must be at least 8 characters";
     }
 
     if (form.confirmPassword !== form.password) {
-      errs.confirmPassword = "Mật khẩu xác nhận không khớp";
+      errs.confirmPassword = "Confirm Password does not match";
     }
 
     return errs;
@@ -109,7 +109,7 @@ const RegisterPage = () => {
       });
       setErrors({});
 
-      navigate("/verify-signup-otp");
+      navigate("/register/verify-otp");
     }
   }, [registerSuccess, navigate, form.email]);
 

@@ -22,6 +22,12 @@ export const authAPI = {
     });
   },
 
+  resendSignUpOTP: (email) => {
+    return api.post("/resend-signup-otp", {
+      email,
+    });
+  },
+
   // FORGOT PASSWORD
   sendPasswordResetOTP: (email) => {
     return api.post("/forgot-password", {

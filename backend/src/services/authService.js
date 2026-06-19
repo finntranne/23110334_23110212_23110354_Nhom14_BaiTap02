@@ -20,7 +20,7 @@ const handleRegister = async (data) => {
     if (!data.email || !data.email.includes("@")) {
       return {
         errCode: 1,
-        message: "Email không đúng định dạng!",
+        message: "Invalid email address format!",
       };
     }
 
@@ -31,7 +31,7 @@ const handleRegister = async (data) => {
     if (userExists) {
       return {
         errCode: 2,
-        message: "Email này đã được sử dụng. Hãy dùng email khác!",
+        message: "This email is already in use. Please use another email!",
       };
     }
 
@@ -66,7 +66,8 @@ const handleRegister = async (data) => {
 
     return {
       errCode: 0,
-      message: "Mã OTP đã được gửi đến email của bạn!",
+      message: "OTP code has been sent to your email!",
+      expiresAt: expiresAt,
     };
   } catch (error) {
     console.error("Lỗi tại authService:", error);
@@ -79,14 +80,14 @@ const verifyOTP = async (email, code) => {
     if (!email || !email.includes("@")) {
       return {
         errCode: 1,
-        message: "Email không đúng định dạng!",
+        message: "Invalid email address format!",
       };
     }
 
     if (!code) {
       return {
         errCode: 2,
-        message: "Vui lòng nhập mã OTP!",
+        message: "Please enter the OTP code!",
       };
     }
 
@@ -97,7 +98,7 @@ const verifyOTP = async (email, code) => {
     if (!user) {
       return {
         errCode: 3,
-        message: "Email không tồn tại!",
+        message: "Email does not exist!",
       };
     }
 
@@ -109,21 +110,21 @@ const verifyOTP = async (email, code) => {
     if (!otpRecord) {
       return {
         errCode: 4,
-        message: "Mã OTP không chính xác!",
+        message: "Incorrect OTP code!",
       };
     }
 
     if (otpRecord.isUsed) {
       return {
         errCode: 5,
-        message: "Mã OTP đã được sử dụng!",
+        message: "OTP code has been used!",
       };
     }
 
     if (new Date() > otpRecord.expiresAt) {
       return {
         errCode: 6,
-        message: "Mã OTP đã hết hạn!",
+        message: "OTP code has expired!",
       };
     }
 
@@ -139,7 +140,7 @@ const verifyOTP = async (email, code) => {
 
     return {
       errCode: 0,
-      message: "Xác thực tài khoản thành công!",
+      message: "Account verified successfully!",
     };
   } catch (error) {
     console.error("Lỗi tại verifyOTP:", error);
@@ -168,14 +169,14 @@ const handleUserLogin = async (email, password) => {
     if (!user) {
       return {
         errCode: 1,
-        message: "Email không tồn tại trong hệ thống",
+        message: "Email does not exist in the system",
       };
     }
 
     if (!user.password) {
       return {
         errCode: 3,
-        message: "Dữ liệu người dùng không hợp lệ",
+        message: "Invalid user data",
       };
     }
 
@@ -183,7 +184,7 @@ const handleUserLogin = async (email, password) => {
     if (!isMatch) {
       return {
         errCode: 2,
-        message: "Mật khẩu không chính xác",
+        message: "Incorrect password",
       };
     }
     let roleName;
@@ -197,7 +198,7 @@ const handleUserLogin = async (email, password) => {
     if (!user.isVerified) {
       return {
         errCode: 7,
-        message: "Tài khoản chưa được xác thực",
+        message: "Account has not been verified",
       };
     }
 
@@ -213,7 +214,7 @@ const handleUserLogin = async (email, password) => {
     };
   } catch (error) {
     console.error("handleUserLogin error:", error);
-    throw new Error("Lỗi xác thực: " + (error.message || "Không xác định được lỗi"));
+    throw new Error("Authentication error: " + (error.message || "Unknown error"));
   }
 };
 
@@ -221,12 +222,12 @@ const sendPasswordResetOTP = async (email) => {
   // Kiểm tra người dùng có tồn tại không
   const user = await UserRepository.getUserByEmail(email);
   if (!user) {
-    throw new Error("Email không tồn tại trong hệ thống");
+    throw new Error("Email does not exist in the system");
   }
 
   // Tạo và lưu OTP
   const otp = generateOTP();
-  await UserRepository.saveOTP(user.id, otp);
+  const expiresAt = await UserRepository.saveOTP(user.id, otp);
 
   // Gửi OTP qua email trong nền để tăng tốc phản hồi, tránh lỗi timeout
   sendOTPEmail(email, otp).catch((error) => {
@@ -235,8 +236,9 @@ const sendPasswordResetOTP = async (email) => {
 
   return {
     success: true,
-    message: "OTP đã được gửi vào email của bạn",
+    message: "OTP has been sent to your email",
     userId: user.id,
+    expiresAt: expiresAt,
   };
 };
 
@@ -247,12 +249,12 @@ const verifyPasswordResetOTP = async (userId, otp) => {
   const otpRecord = await UserRepository.verifyOTP(userId, otp);
 
   if (!otpRecord) {
-    throw new Error("OTP không hợp lệ hoặc hết hạn");
+    throw new Error("Invalid or expired OTP");
   }
 
   return {
     success: true,
-    message: "OTP hợp lệ",
+    message: "Valid OTP",
   };
 };
 
@@ -263,14 +265,14 @@ const resetPasswordWithOTP = async (userId, otp, newPassword) => {
   // Xác minh OTP
   const otpRecord = await UserRepository.verifyOTP(userId, otp);
   if (!otpRecord) {
-    throw new Error("OTP không hợp lệ hoặc hết hạn");
+    throw new Error("Invalid or expired OTP");
   }
 
   // Kiểm tra độ mạnh mật khẩu
   const strengthCheck = validatePasswordStrength(newPassword);
   if (!strengthCheck.isStrong) {
     throw new Error(
-      `Mật khẩu không đủ mạnh: ${strengthCheck.errors.join(", ")}`,
+      `Password is not strong enough: ${strengthCheck.errors.join(", ")}`,
     );
   }
 
@@ -285,8 +287,60 @@ const resetPasswordWithOTP = async (userId, otp, newPassword) => {
 
   return {
     success: true,
-    message: "Mật khẩu đã được đặt lại thành công",
+    message: "Password has been reset successfully",
   };
+};
+
+const handleResendSignUpOTP = async (email) => {
+  try {
+    if (!email || !email.includes("@")) {
+      return {
+        errCode: 1,
+        message: "Invalid email address format!",
+      };
+    }
+
+    const user = await db.User.findOne({ email });
+    if (!user) {
+      return {
+        errCode: 2,
+        message: "Email does not exist in the system!",
+      };
+    }
+
+    if (user.isVerified) {
+      return {
+        errCode: 3,
+        message: "Account has been verified!",
+      };
+    }
+
+    const otp = generateOTP();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    // Delete old registration OTP for this user
+    await db.OTP.deleteMany({ userId: user._id, type: "register" });
+
+    await db.OTP.create({
+      userId: user._id,
+      code: otp,
+      expiresAt: expiresAt,
+      type: "register",
+    });
+
+    sendOTPEmail_SignUp(email, otp).catch((mailError) => {
+      console.error("  🔴 [Nodemailer] Không thể gửi email đăng ký:", mailError.message);
+    });
+
+    return {
+      errCode: 0,
+      message: "New OTP code has been sent to your email!",
+      expiresAt: expiresAt,
+    };
+  } catch (error) {
+    console.error("Lỗi tại handleResendSignUpOTP:", error);
+    throw error;
+  }
 };
 
 module.exports = {
@@ -296,4 +350,5 @@ module.exports = {
   sendPasswordResetOTP,
   verifyPasswordResetOTP,
   resetPasswordWithOTP,
+  handleResendSignUpOTP,
 };

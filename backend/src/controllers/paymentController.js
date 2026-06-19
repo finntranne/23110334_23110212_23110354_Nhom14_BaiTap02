@@ -140,7 +140,7 @@ const handleVNPayIpn = async (req, res) => {
   try {
     console.log("VNPay IPN Callback Query:", req.query);
     const strategy = paymentContext.getStrategy("vnpay");
-    
+
     // Verify parameters signature
     const callbackResult = await strategy.verifyCallback(req.query);
 
@@ -185,7 +185,7 @@ const handleVNPayReturn = async (req, res) => {
   try {
     console.log("VNPay Return Callback Query:", req.query);
     const strategy = paymentContext.getStrategy("vnpay");
-    
+
     const callbackResult = await strategy.verifyCallback(req.query);
     if (!callbackResult.isValid) {
       return res.status(400).json({ success: false, message: "Chữ ký giao dịch không hợp lệ" });
@@ -225,7 +225,7 @@ const handleVNPayReturn = async (req, res) => {
 const verifyMockPayment = async (req, res) => {
   try {
     const { txnRef, method, isSuccess } = req.query;
-    
+
     if (!txnRef || !method) {
       return res.status(400).json({ success: false, message: "Thiếu thông tin giao dịch" });
     }

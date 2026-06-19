@@ -34,6 +34,13 @@ router.post(
   authController.verifyOTPController,
 );
 
+// RESEND OTP
+router.post(
+  "/resend-signup-otp",
+  authLimiter,
+  authController.handleResendSignUpOTP,
+);
+
 // LOGIN
 router.post(
   "/login",

@@ -9,11 +9,11 @@ const { validatePasswordStrength } = require("../utils/passwordService");
 exports.loginValidation = [
   body("email")
     .notEmpty()
-    .withMessage("Email là bắt buộc")
+    .withMessage("Email is required")
     .isEmail()
-    .withMessage("Email không hợp lệ"),
+    .withMessage("Invalid email address"),
 
-  body("password").notEmpty().withMessage("Mật khẩu là bắt buộc"),
+  body("password").notEmpty().withMessage("Password is required"),
 ];
 
 // ======================
@@ -41,10 +41,9 @@ exports.registerValidation = [
 exports.forgotPasswordValidation = [
   body("email")
     .notEmpty()
-    .withMessage("Email là bắt buộc")
-
+    .withMessage("Email is required")
     .isEmail()
-    .withMessage("Email không hợp lệ"),
+    .withMessage("Invalid email address"),
 ];
 
 // ======================
@@ -52,14 +51,14 @@ exports.forgotPasswordValidation = [
 // ======================
 
 exports.verifyOTPValidation = [
-  body("userId").notEmpty().withMessage("userId là bắt buộc"),
+  body("userId").notEmpty().withMessage("userId is required"),
 
   body("otp")
     .notEmpty()
-    .withMessage("OTP là bắt buộc")
+    .withMessage("OTP is required")
 
     .isLength({ min: 6, max: 6 })
-    .withMessage("OTP phải gồm 6 số"),
+    .withMessage("OTP must be 6 digits"),
 ];
 
 // ======================
@@ -67,13 +66,13 @@ exports.verifyOTPValidation = [
 // ======================
 
 exports.resetPasswordValidation = [
-  body("userId").notEmpty().withMessage("userId là bắt buộc"),
+  body("userId").notEmpty().withMessage("userId is required"),
 
-  body("otp").notEmpty().withMessage("OTP là bắt buộc"),
+  body("otp").notEmpty().withMessage("OTP is required"),
 
   body("newPassword")
     .notEmpty()
-    .withMessage("Mật khẩu mới là bắt buộc")
+    .withMessage("New password is required")
 
     .custom((value) => {
       const result = validatePasswordStrength(value);
@@ -87,7 +86,7 @@ exports.resetPasswordValidation = [
 
   body("confirmPassword").custom((value, { req }) => {
     if (value !== req.body.newPassword) {
-      throw new Error("Mật khẩu xác nhận không khớp");
+      throw new Error("Confirm password does not match");
     }
 
     return true;

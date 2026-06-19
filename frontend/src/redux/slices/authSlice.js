@@ -1,4 +1,4 @@
-﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import authAPI from "../../services/authAPI"; // <-- Sá»­a import náº¿u cáº§n
 import { createUserApi } from "../../util/api"; // giá»¯ náº¿u báº¡n váº«n dÃ¹ng file nÃ y
 
@@ -19,6 +19,7 @@ export const registerUser = createAsyncThunk(
       return {
         errCode: data.errCode,
         message: data.message,
+        expiresAt: data.expiresAt,
       };
     } catch (error) {
       const errorData = error.response?.data || error;
@@ -44,6 +45,24 @@ export const verifySignUpOTP = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || "XÃ¡c thá»±c OTP tháº¥t báº¡i",
+      );
+    }
+  },
+);
+
+export const resendSignUpOTP = createAsyncThunk(
+  "auth/resendSignUpOTP",
+  async (email, { rejectWithValue }) => {
+    try {
+      const res = await authAPI.resendSignUpOTP(email);
+      const data = res?.data || res;
+      if (data && data.errCode !== 0 && data.errCode !== undefined) {
+        return rejectWithValue(data.message || "Gửi lại OTP thất bại");
+      }
+      return data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || "Gửi lại OTP thất bại",
       );
     }
   },
@@ -199,9 +218,9 @@ user: getUserFromLocalStorage(),
 
   // Forgot password states
   forgotPasswordStep: "email",
-  forgotPasswordEmail: "",
-  forgotPasswordUserId: null,
-  forgotPasswordOTP: "",
+  forgotPasswordEmail: localStorage.getItem("forgotPasswordEmail") || "",
+  forgotPasswordUserId: localStorage.getItem("forgotPasswordUserId") || null,
+  forgotPasswordOTP: localStorage.getItem("forgotPasswordOTP") || "",
 };
 
 // ======================
@@ -242,6 +261,11 @@ const authSlice = createSlice({
       state.forgotPasswordOTP = "";
       state.error = null;
       state.successMessage = null;
+
+      localStorage.removeItem("forgotPasswordEmail");
+      localStorage.removeItem("forgotPasswordUserId");
+      localStorage.removeItem("forgotPasswordOTP");
+      localStorage.removeItem("otpExpiresAt");
     },
 
     logout: (state) => {
@@ -277,10 +301,13 @@ const authSlice = createSlice({
           state.registerSuccess = true;
           state.registeredEmail = action.meta.arg.email;
           state.error = null;
-          state.successMessage = payload.message || "ÄÄƒng kÃ½ thÃ nh cÃ´ng!";
+          state.successMessage = payload.message || "Đăng ký thành công!";
+          if (payload.expiresAt) {
+            localStorage.setItem("otpExpiresAt", payload.expiresAt);
+          }
         } else {
           state.registerSuccess = false;
-          state.error = payload?.message || "ÄÄƒng kÃ½ tháº¥t báº¡i";
+          state.error = payload?.message || "Ä Äƒng kÃ½ tháº¥t báº¡i";
         }
       })
 
@@ -302,6 +329,24 @@ const authSlice = createSlice({
         // CÃ³ thá»ƒ set user hoáº·c redirect á»Ÿ component
       })
       .addCase(verifySignUpOTP.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
+
+    // ==================== RESEND SIGN UP OTP ====================
+    builder
+      .addCase(resendSignUpOTP.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(resendSignUpOTP.fulfilled, (state, action) => {
+        state.loading = false;
+        state.successMessage = action.payload.message || "Gửi lại OTP thành công";
+        if (action.payload.expiresAt) {
+          localStorage.setItem("otpExpiresAt", action.payload.expiresAt);
+        }
+      })
+      .addCase(resendSignUpOTP.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       });
@@ -335,12 +380,16 @@ const authSlice = createSlice({
 
       .addCase(sendPasswordResetOTP.fulfilled, (state, action) => {
         state.loading = false;
-
         state.forgotPasswordStep = "otp";
-
         state.forgotPasswordUserId = action.payload.userId;
-
+        state.forgotPasswordEmail = action.meta.arg;
         state.successMessage = action.payload.message;
+
+        localStorage.setItem("forgotPasswordUserId", action.payload.userId);
+        localStorage.setItem("forgotPasswordEmail", action.meta.arg);
+        if (action.payload.expiresAt) {
+          localStorage.setItem("otpExpiresAt", action.payload.expiresAt);
+        }
       })
 
       .addCase(sendPasswordResetOTP.rejected, (state, action) => {
@@ -357,12 +406,11 @@ const authSlice = createSlice({
 
       .addCase(verifyPasswordResetOTP.fulfilled, (state, action) => {
         state.loading = false;
-
         state.forgotPasswordStep = "password";
-
         state.forgotPasswordOTP = action.payload.otp;
-
         state.successMessage = action.payload.message;
+
+        localStorage.setItem("forgotPasswordOTP", action.payload.otp);
       })
 
       .addCase(verifyPasswordResetOTP.rejected, (state, action) => {
@@ -379,10 +427,13 @@ const authSlice = createSlice({
 
       .addCase(resetPasswordWithOTP.fulfilled, (state, action) => {
         state.loading = false;
-
         state.forgotPasswordStep = "success";
-
         state.successMessage = action.payload.message;
+
+        localStorage.removeItem("forgotPasswordEmail");
+        localStorage.removeItem("forgotPasswordUserId");
+        localStorage.removeItem("forgotPasswordOTP");
+        localStorage.removeItem("otpExpiresAt");
       })
 
       .addCase(resetPasswordWithOTP.rejected, (state, action) => {

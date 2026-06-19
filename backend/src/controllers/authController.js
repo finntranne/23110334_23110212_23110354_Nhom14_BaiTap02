@@ -40,7 +40,7 @@ const login = async (req, res) => {
   if (!email || !password) {
     return res.status(400).json({
       errCode: 1,
-      message: "Vui lòng nhập đầy đủ email và mật khẩu",
+      message: "Please enter email and password",
     });
   }
 
@@ -59,7 +59,7 @@ const login = async (req, res) => {
       console.error("Invalid user data from authService:", userData.user);
       return res.status(500).json({
         errCode: -1,
-        message: "Dữ liệu người dùng không hợp lệ",
+        message: "Invalid user data",
       });
     }
 
@@ -71,7 +71,7 @@ const login = async (req, res) => {
       console.error("Token generation error:", tokenError.message);
       return res.status(500).json({
         errCode: -1,
-        message: "Lỗi tạo token: " + tokenError.message,
+        message: "Token generation error: " + tokenError.message,
       });
     }
 
@@ -86,7 +86,7 @@ const login = async (req, res) => {
 
     return res.status(200).json({
       errCode: 0,
-      message: "Đăng nhập thành công",
+      message: "Login successful",
       token,
       user: userData.user,
       redirectUrl,
@@ -95,7 +95,7 @@ const login = async (req, res) => {
     console.error("Login error:", error);
     return res.status(500).json({
       errCode: -1,
-      message: error.message || "Lỗi máy chủ nội bộ",
+      message: error.message || "Internal server error",
     });
   }
 };
@@ -121,7 +121,7 @@ const sendPasswordResetOTP = async (req, res, next) => {
     if (!email) {
       return res.status(400).json({
         success: false,
-        message: "Email là bắt buộc",
+        message: "Email is required",
       });
     } 
 
@@ -143,7 +143,7 @@ const verifyPasswordResetOTP = async (req, res, next) => {
     if (!userId || !otp) {
       return res.status(400).json({
         success: false,
-        message: "userId và otp là bắt buộc",
+        message: "userId and otp are required",
       });
     }
 
@@ -166,14 +166,14 @@ const resetPasswordWithOTP = async (req, res, next) => {
     if (!userId || !otp || !newPassword || !confirmPassword) {
       return res.status(400).json({
         success: false,
-        message: "userId, otp, newPassword và confirmPassword là bắt buộc",
+        message: "userId, otp, newPassword, and confirmPassword are required",
       });
     }
 
     if (newPassword !== confirmPassword) {
       return res.status(400).json({
         success: false,
-        message: "Mật khẩu không khớp",
+        message: "Passwords do not match",
       });
     }
 
@@ -188,6 +188,22 @@ const resetPasswordWithOTP = async (req, res, next) => {
   }
 };
 
+const handleResendSignUpOTP = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const result = await authService.handleResendSignUpOTP(email);
+    if (result && result.errCode !== 0) {
+      return res.status(400).json(result);
+    }
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(500).json({
+      errCode: -1,
+      message: error.message || "Lỗi gửi lại mã OTP",
+    });
+  }
+};
+
 module.exports = {
   handleRegister,
   verifyOTPController,
@@ -197,4 +213,5 @@ module.exports = {
   sendPasswordResetOTP,
   verifyPasswordResetOTP,
   resetPasswordWithOTP,
+  handleResendSignUpOTP,
 };

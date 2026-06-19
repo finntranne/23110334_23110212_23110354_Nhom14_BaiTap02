@@ -1,9 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
 import { baseButtonClass } from "../components/ui/auth/button";
-import { verifySignUpOTP, clearError } from "../redux/slices/authSlice";
+import {
+  verifySignUpOTP,
+  resendSignUpOTP,
+  verifyPasswordResetOTP,
+  sendPasswordResetOTP,
+  clearError,
+} from "../redux/slices/authSlice";
 
 const RESEND_SECONDS = 300;
 const OTP_LENGTH = 6;
@@ -14,19 +20,50 @@ const formatTime = (seconds) => {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 };
 
-const VerifySignUpOTPPage = () => {
+const parseDate = (dateStr) => {
+  if (!dateStr) return null;
+  if (/^\d+$/.test(dateStr)) {
+    return new Date(parseInt(dateStr, 10));
+  }
+  return new Date(dateStr);
+};
+
+const VerifyOTPPage = ({ flow: propFlow }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
 
+  // Detect flow
+  const flow = propFlow || (location.pathname.includes("/forgot-password") ? "forgot-password" : "signup");
+
   // redux state
-  const { loading, error } = useSelector((state) => state.auth);
+  const { loading, error, forgotPasswordEmail, forgotPasswordUserId } = useSelector((state) => state.auth);
+
+  // Resolve email and userId based on flow
+  const email = flow === "signup"
+    ? localStorage.getItem("email")
+    : (forgotPasswordEmail || localStorage.getItem("forgotPasswordEmail"));
+
+  const userId = flow === "signup"
+    ? null
+    : (forgotPasswordUserId || localStorage.getItem("forgotPasswordUserId"));
 
   // otp state
   const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(""));
 
+  // calculate remaining time
+  const getRemainingTime = useCallback(() => {
+    const expiresAt = localStorage.getItem("otpExpiresAt");
+    if (!expiresAt) return RESEND_SECONDS;
+    const parsedDate = parseDate(expiresAt);
+    if (!parsedDate || isNaN(parsedDate.getTime())) return RESEND_SECONDS;
+    const diff = Math.floor((parsedDate.getTime() - Date.now()) / 1000);
+    return diff > 0 ? diff : 0;
+  }, []);
+
   // resend timer
-  const [timer, setTimer] = useState(RESEND_SECONDS);
-  const [canResend, setCanResend] = useState(false);
+  const [timer, setTimer] = useState(getRemainingTime);
+  const [canResend, setCanResend] = useState(() => getRemainingTime() <= 0);
 
   // local validation
   const [errors, setErrors] = useState({});
@@ -34,6 +71,17 @@ const VerifySignUpOTPPage = () => {
   // refs
   const inputsRef = useRef([]);
   const focusTimeoutRef = useRef(null);
+
+  // Redirect if no email exists
+  useEffect(() => {
+    if (!email) {
+      if (flow === "signup") {
+        navigate("/register");
+      } else {
+        navigate("/forgot-password");
+      }
+    }
+  }, [email, flow, navigate]);
 
   // countdown timer
   useEffect(() => {
@@ -43,7 +91,18 @@ const VerifySignUpOTPPage = () => {
     }
 
     const id = setTimeout(() => {
-      setTimer((t) => t - 1);
+      const expiresAt = localStorage.getItem("otpExpiresAt");
+      if (expiresAt) {
+        const parsedDate = parseDate(expiresAt);
+        if (parsedDate && !isNaN(parsedDate.getTime())) {
+          const diff = Math.max(0, Math.floor((parsedDate.getTime() - Date.now()) / 1000));
+          setTimer(diff);
+        } else {
+          setTimer((t) => t - 1);
+        }
+      } else {
+        setTimer((t) => t - 1);
+      }
     }, 1000);
 
     return () => clearTimeout(id);
@@ -77,7 +136,6 @@ const VerifySignUpOTPPage = () => {
 
     // next input - with timeout to ensure DOM is updated
     if (val && index < OTP_LENGTH - 1) {
-      // Clear existing timeout to prevent multiple focuses
       if (focusTimeoutRef.current) {
         clearTimeout(focusTimeoutRef.current);
       }
@@ -105,7 +163,6 @@ const VerifySignUpOTPPage = () => {
       .replace(/\D/g, "")
       .slice(0, OTP_LENGTH);
 
-    // Clear any pending focus timeout
     if (focusTimeoutRef.current) {
       clearTimeout(focusTimeoutRef.current);
     }
@@ -118,7 +175,6 @@ const VerifySignUpOTPPage = () => {
 
     const nextIndex = Math.min(pasted.length, OTP_LENGTH - 1);
 
-    // Focus with delay to ensure DOM is updated
     focusTimeoutRef.current = setTimeout(() => {
       if (inputsRef.current[nextIndex]) {
         inputsRef.current[nextIndex].focus();
@@ -127,19 +183,43 @@ const VerifySignUpOTPPage = () => {
   };
 
   // resend otp
-  const handleResend = () => {
+  const handleResend = async () => {
     if (!canResend) return;
 
-    // Clear any pending focus timeout
     if (focusTimeoutRef.current) {
       clearTimeout(focusTimeoutRef.current);
     }
 
     setOtp(Array(OTP_LENGTH).fill(""));
-    setTimer(RESEND_SECONDS);
-    setCanResend(false);
 
-    // Focus first input after a brief delay to ensure DOM is updated
+    let resultAction;
+    if (flow === "signup") {
+      resultAction = await dispatch(resendSignUpOTP(email));
+    } else {
+      resultAction = await dispatch(sendPasswordResetOTP(email));
+    }
+
+    if (
+      (flow === "signup" && resendSignUpOTP.fulfilled.match(resultAction)) ||
+      (flow === "forgot-password" && sendPasswordResetOTP.fulfilled.match(resultAction))
+    ) {
+      const expiresAt = resultAction.payload.expiresAt;
+      if (expiresAt) {
+        const parsedDate = parseDate(expiresAt);
+        if (parsedDate && !isNaN(parsedDate.getTime())) {
+          const diff = Math.max(0, Math.floor((parsedDate.getTime() - Date.now()) / 1000));
+          setTimer(diff);
+          setCanResend(false);
+        } else {
+          setTimer(RESEND_SECONDS);
+          setCanResend(false);
+        }
+      } else {
+        setTimer(RESEND_SECONDS);
+        setCanResend(false);
+      }
+    }
+
     setTimeout(() => {
       if (inputsRef.current[0]) {
         inputsRef.current[0].focus();
@@ -151,48 +231,57 @@ const VerifySignUpOTPPage = () => {
   const handleVerify = async (e) => {
     e.preventDefault();
     const code = otp.join("");
-    const email = localStorage.getItem("email");
     setErrors({});
 
-    // validate
     if (code.length < OTP_LENGTH) {
       setErrors({
-        api: "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số!",
+        api: "Please enter the full 6-digit OTP code!",
       });
       return;
     }
 
-    // dispatch redux thunk
-    const resultAction = await dispatch(
-      verifySignUpOTP({
-        email,
-        code,
-      })
-    );
-
-    // success
-    if (verifySignUpOTP.fulfilled.match(resultAction)) {
-      localStorage.removeItem("email");
-      navigate("/login");
+    let resultAction;
+    if (flow === "signup") {
+      resultAction = await dispatch(verifySignUpOTP({ email, code }));
+      if (verifySignUpOTP.fulfilled.match(resultAction)) {
+        localStorage.removeItem("email");
+        localStorage.removeItem("otpExpiresAt");
+        navigate("/login");
+      }
+    } else {
+      resultAction = await dispatch(verifyPasswordResetOTP({ userId, otp: code }));
+      if (verifyPasswordResetOTP.fulfilled.match(resultAction)) {
+        navigate("/reset-password");
+      }
     }
   };
 
   const isComplete = otp.every((digit) => digit !== "");
 
+  // Customized texts
+  const tagText = flow === "signup" ? "Verify Your Account" : "Verify OTP";
+  const titleText = flow === "signup" ? "Enter 6-digit code" : "Enter 6-digit code";
+  const descText = flow === "signup"
+    ? `We sent an OTP to your email address ${email ? `(${email})` : ""}.`
+    : `We have sent the password reset OTP code to your email ${email ? `(${email})` : ""}.`;
+
+  const backToLink = flow === "signup" ? "/register" : "/forgot-password";
+  const backToText = flow === "signup" ? "Register" : "Forgot password";
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#eef2f9] px-4 py-5">
       <div className="w-full max-w-[500px] rounded-[32px] bg-white px-10 pt-10 pb-9 text-left shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
         {/* Header */}
-        <p className="mb-1 text-center text-[18px] font-bold uppercase tracking-[5px] text-blue-600">
-          Verify Your Account
+        <p className="mb-1 text-left text-[18px] font-bold uppercase tracking-[5px] text-blue-600">
+          {tagText}
         </p>
 
-        <h1 className="mt-[10px] mb-[10px] text-center text-[2rem] font-bold leading-none text-slate-900">
-          Enter 6-digit code
+        <h1 className="mt-[10px] mb-[10px] text-left text-[2rem] font-bold leading-none text-slate-900">
+          {titleText}
         </h1>
 
-        <p className="mb-7 text-center text-[16px] leading-[1.6] text-gray-500">
-          We sent an OTP to your email address.
+        <p className="mb-7 text-left text-[16px] leading-[1.6] text-gray-500">
+          {descText}
         </p>
 
         {/* Form */}
@@ -277,8 +366,8 @@ const VerifySignUpOTPPage = () => {
         {/* Footer */}
         <p className="mt-6 text-center text-[15px] text-gray-500">
           Back to{" "}
-          <Link to="/register" className="font-bold text-blue-600 hover:underline">
-            Register
+          <Link to={backToLink} className="font-bold text-blue-600 hover:underline">
+            {backToText}
           </Link>
         </p>
       </div>
@@ -286,4 +375,4 @@ const VerifySignUpOTPPage = () => {
   );
 };
 
-export default VerifySignUpOTPPage;
+export default VerifyOTPPage;

@@ -40,13 +40,13 @@ const Login = () => {
     const errs = {};
 
     if (!formData.email.trim()) {
-      errs.email = "Email là bắt buộc";
+      errs.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      errs.email = "Email không hợp lệ";
+      errs.email = "Invalid email address";
     }
 
     if (!formData.password) {
-      errs.password = "Mật khẩu là bắt buộc";
+      errs.password = "Password is required";
     }
 
     return errs;
@@ -154,7 +154,7 @@ const Login = () => {
               disabled:opacity-60 disabled:cursor-not-allowed
             `}
           >
-            {loading ? "Đang đăng nhập..." : "Login"}
+            {loading ? "Logging in..." : "Login"}
           </button>
 
           {/* Divider */}

@@ -8,9 +8,10 @@ import { Toaster } from "react-hot-toast";
 
 import Login from "./pages/Login";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/Register";
-import VerifySignUpOTPPage from "./pages/VerifySignUpOTP";
+import VerifyOTPPage from "./pages/VerifyOTPPage";
 import HomePage from "./pages/HomePage";
 import CoursesPage from "./pages/CoursesPage";
 import MyCoursesPage from "./pages/MyCoursesPage";
@@ -51,15 +52,15 @@ function App() {
         
         {/* Register */}
         <Route path="/register" element={<RegisterPage />} />
-
-        {/* Verify Sign Up OTP */}
-        <Route path="/verify-signup-otp" element={<VerifySignUpOTPPage />} />
+        <Route path="/register/verify-otp" element={<VerifyOTPPage flow="signup" />} />
 
         {/* Login */}
         <Route path="/login" element={<Login />} />
 
         {/* Forgot Password */}
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/forgot-password/verify-otp" element={<VerifyOTPPage flow="forgot-password" />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Profile */}
         <Route path="/profile" element={<ProfilePage />} />

@@ -109,8 +109,9 @@ class UserRepository {
           createdAt: new Date()
         }
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
+    return expiresAt;
   }
 
   /**
