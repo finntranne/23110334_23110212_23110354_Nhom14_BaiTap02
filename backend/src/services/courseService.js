@@ -12,7 +12,7 @@ const courseReasonRepository = require("../repositories/CourseReasonRepository")
  * Xây dựng điều kiện query MongoDB từ query params (các cột có sẵn trong Course)
  */
 const buildWhereClause = async ({ search, type, category }) => {
-  const where = { approvalStatus: "approved", status: { $ne: "hidden" } };
+  const where = { approvalStatus: { $nin: ["pending", "rejected"] }, status: { $ne: "hidden" } };
 
   // Tìm theo tên khoá học
   if (search && search.trim()) {

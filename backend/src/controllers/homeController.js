@@ -8,7 +8,7 @@ const CategoryModel = require("../models/category");
 const getHomePageData = async (req, res) => {
   try {
     const rawCourses = await db.Course.aggregate([
-      { $match: { approvalStatus: 'approved', status: { $ne: 'hidden' } } },
+      { $match: { approvalStatus: { $nin: ['pending', 'rejected'] }, status: { $ne: 'hidden' } } },
       { $limit: 8 },
       {
         $lookup: {
@@ -123,7 +123,7 @@ const getCourses = async (req, res) => {
     const limit = parseInt(req.query.limit) || 4;
     const category = req.query.category || "Tất cả";
     
-    let whereClause = { approvalStatus: 'approved', status: { $ne: 'hidden' } };
+    let whereClause = { approvalStatus: { $nin: ['pending', 'rejected'] }, status: { $ne: 'hidden' } };
     
     if (category !== "Tất cả") {
       if (category === "Zoom Live") {
@@ -249,7 +249,7 @@ const getCourses = async (req, res) => {
 const getFeaturedCourses = async (req, res) => {
   try {
     const allCourses = await db.Course.aggregate([
-      { $match: { approvalStatus: 'approved', status: { $ne: 'hidden' } } },
+      { $match: { approvalStatus: { $nin: ['pending', 'rejected'] }, status: { $ne: 'hidden' } } },
       {
         $lookup: {
           from: "reviews",
