@@ -32,6 +32,19 @@ const CourseLearningPage = () => {
   const [activeLesson, setActiveLesson] = useState(null);
   const [completedLessons, setCompletedLessons] = useState([]); // List of lesson IDs
   const [openSections, setOpenSections] = useState({});
+  const [videoLoading, setVideoLoading] = useState(false);
+
+  // Get all lessons in order
+  const allLessons = sections.reduce((acc, s) => [...acc, ...(s.lessons || [])], []);
+  const activeLessonIndex = allLessons.findIndex(l => l.id === activeLesson?.id);
+  const prevLesson = activeLessonIndex > 0 ? allLessons[activeLessonIndex - 1] : null;
+  const nextLesson = activeLessonIndex >= 0 && activeLessonIndex < allLessons.length - 1 ? allLessons[activeLessonIndex + 1] : null;
+
+
+  // Reset video loading state when lesson changes
+  useEffect(() => {
+    setVideoLoading(false);
+  }, [activeLesson]);
 
   useEffect(() => {
     const fetchLearningData = async () => {
@@ -176,6 +189,136 @@ const CourseLearningPage = () => {
     }
   };
 
+  // Prefetch the next lesson's video URL in the background
+  useEffect(() => {
+    if (nextLesson && nextLesson.videoUrl && !getYoutubeEmbedUrl(nextLesson.videoUrl)) {
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.href = nextLesson.videoUrl;
+      link.as = "video";
+      document.head.appendChild(link);
+      
+      return () => {
+        if (document.head.contains(link)) {
+          document.head.removeChild(link);
+        }
+      };
+    }
+  }, [nextLesson]);
+
+  // Handle HLS Streaming (.m3u8) dynamically using hls.js
+  useEffect(() => {
+    if (!activeLesson || !activeLesson.videoUrl) return;
+    const video = document.getElementById("main-video-player");
+    if (!video) return;
+
+    const isHlsUrl = activeLesson.videoUrl.includes(".m3u8");
+
+    if (isHlsUrl) {
+      const loadHls = () => {
+        if (window.Hls) {
+          initHls(window.Hls, video, activeLesson.videoUrl);
+        } else {
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
+          script.onload = () => {
+            if (window.Hls) {
+              initHls(window.Hls, video, activeLesson.videoUrl);
+            }
+          };
+          document.head.appendChild(script);
+        }
+      };
+
+      loadHls();
+    } else {
+      if (video.hlsInstance) {
+        video.hlsInstance.destroy();
+        video.hlsInstance = null;
+      }
+      video.src = activeLesson.videoUrl;
+    }
+
+    return () => {
+      if (video.hlsInstance) {
+        video.hlsInstance.destroy();
+        video.hlsInstance = null;
+      }
+    };
+  }, [activeLesson]);
+
+  const initHls = (HlsClass, videoElement, url) => {
+    if (videoElement.hlsInstance) {
+      videoElement.hlsInstance.destroy();
+    }
+
+    if (HlsClass.isSupported()) {
+      const hls = new HlsClass({
+        maxStartFrameKeepLimit: 3,
+        enableWorker: true,
+        lowLatencyMode: true,
+        backBufferLength: 60
+      });
+      hls.loadSource(url);
+      hls.attachMedia(videoElement);
+      videoElement.hlsInstance = hls;
+
+      hls.on(HlsClass.Events.MANIFEST_PARSED, () => {
+        // Auto play when ready
+        videoElement.play().catch(() => {});
+      });
+
+      hls.on(HlsClass.Events.ERROR, function (event, data) {
+        if (data.fatal) {
+          switch (data.type) {
+            case HlsClass.ErrorTypes.NETWORK_ERROR:
+              hls.startLoad();
+              break;
+            case HlsClass.ErrorTypes.MEDIA_ERROR:
+              hls.recoverMediaError();
+              break;
+            default:
+              hls.destroy();
+              break;
+          }
+        }
+      });
+    } else if (videoElement.canPlayType("application/vnd.apple.mpegurl")) {
+      videoElement.src = url;
+    }
+  };
+
+
+  const handleVideoLoadStart = () => {
+    setVideoLoading(true);
+  };
+
+  const handleVideoWaiting = () => {
+    setVideoLoading(true);
+  };
+
+  const handleVideoPlaying = () => {
+    setVideoLoading(false);
+  };
+
+  const handleVideoCanPlay = () => {
+    setVideoLoading(false);
+  };
+
+  const handleVideoSeeking = () => {
+    setVideoLoading(true);
+  };
+
+  const handleVideoSeeked = () => {
+    setVideoLoading(false);
+  };
+
+  const handleVideoError = () => {
+    setVideoLoading(false);
+  };
+
+
+
   const handleToggleComplete = async (lessonId) => {
     if (!course?.isEnrolled) {
       toast.error("Chỉ học viên đã đăng ký mới có thể lưu tiến độ học tập.");
@@ -224,11 +367,7 @@ const CourseLearningPage = () => {
     );
   }
 
-  // Get all lessons in order
-  const allLessons = sections.reduce((acc, s) => [...acc, ...(s.lessons || [])], []);
-  const activeLessonIndex = allLessons.findIndex(l => l.id === activeLesson?.id);
-  const prevLesson = activeLessonIndex > 0 ? allLessons[activeLessonIndex - 1] : null;
-  const nextLesson = activeLessonIndex >= 0 && activeLessonIndex < allLessons.length - 1 ? allLessons[activeLessonIndex + 1] : null;
+
 
   const youtubeEmbedUrl = activeLesson ? getYoutubeEmbedUrl(activeLesson.videoUrl) : null;
 
@@ -279,20 +418,37 @@ const CourseLearningPage = () => {
         <div className="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto space-y-6">
           {/* VIDEO CONTAINER */}
           <div className="w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative">
+            {videoLoading && activeLesson && activeLesson.videoUrl && !youtubeEmbedUrl && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-[4px] z-25 transition-all duration-300">
+                <div className="flex flex-col items-center gap-3">
+                  <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
+                  <p className="text-xs text-slate-400 font-medium tracking-wide">Đang tải luồng video...</p>
+                </div>
+              </div>
+            )}
             {activeLesson ? (
               activeLesson.videoUrl ? (
                 youtubeEmbedUrl ? (
                   <iframe
                     className="w-full h-full"
                     src={youtubeEmbedUrl}
-                title={activeLesson.title}
+                    title={activeLesson.title}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
                   ></iframe>
                 ) : (
                   <video 
-                    src={activeLesson.videoUrl} 
+                    id="main-video-player"
+                    src={activeLesson.videoUrl.includes(".m3u8") ? undefined : activeLesson.videoUrl} 
                     controls 
+                    preload="auto"
+                    onLoadStart={handleVideoLoadStart}
+                    onWaiting={handleVideoWaiting}
+                    onPlaying={handleVideoPlaying}
+                    onCanPlay={handleVideoCanPlay}
+                    onSeeking={handleVideoSeeking}
+                    onSeeked={handleVideoSeeked}
+                    onError={handleVideoError}
                     onEnded={() => handleAutoComplete(activeLesson.id)}
                     onLoadedMetadata={handleVideoLoadedMetadata}
                     onTimeUpdate={handleVideoTimeUpdate}

@@ -14,6 +14,7 @@ import {
   CheckCircle,
   Lightbulb,
   ChevronDown,
+  Loader2,
 } from "lucide-react";
 
 import {
@@ -96,9 +97,106 @@ const getYoutubeEmbedUrl = (url) => {
 
 const CourseDetailPage = () => {
   const [previewLesson, setPreviewLesson] = useState(null);
+  const [videoLoading, setVideoLoading] = useState(false);
   const dispatch = useDispatch();
   const { slug } = useParams();
   const navigate = useNavigate();
+
+  // Reset video loading state when preview lesson changes
+  useEffect(() => {
+    setVideoLoading(false);
+  }, [previewLesson]);
+
+  const handleVideoLoadStart = () => setVideoLoading(true);
+  const handleVideoWaiting = () => setVideoLoading(true);
+  const handleVideoPlaying = () => setVideoLoading(false);
+  const handleVideoCanPlay = () => setVideoLoading(false);
+  const handleVideoSeeking = () => setVideoLoading(true);
+  const handleVideoSeeked = () => setVideoLoading(false);
+  const handleVideoError = () => setVideoLoading(false);
+
+
+  // Handle HLS Streaming (.m3u8) dynamically using hls.js in preview modal
+  useEffect(() => {
+    if (!previewLesson || !previewLesson.videoUrl) return;
+    const video = document.getElementById("preview-video-player");
+    if (!video) return;
+
+    const isHlsUrl = previewLesson.videoUrl.includes(".m3u8");
+
+    if (isHlsUrl) {
+      const loadHls = () => {
+        if (window.Hls) {
+          initHls(window.Hls, video, previewLesson.videoUrl);
+        } else {
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
+          script.onload = () => {
+            if (window.Hls) {
+              initHls(window.Hls, video, previewLesson.videoUrl);
+            }
+          };
+          document.head.appendChild(script);
+        }
+      };
+
+      loadHls();
+    } else {
+      if (video.hlsInstance) {
+        video.hlsInstance.destroy();
+        video.hlsInstance = null;
+      }
+      video.src = previewLesson.videoUrl;
+    }
+
+    return () => {
+      if (video.hlsInstance) {
+        video.hlsInstance.destroy();
+        video.hlsInstance = null;
+      }
+    };
+  }, [previewLesson]);
+
+  const initHls = (HlsClass, videoElement, url) => {
+    if (videoElement.hlsInstance) {
+      videoElement.hlsInstance.destroy();
+    }
+
+    if (HlsClass.isSupported()) {
+      const hls = new HlsClass({
+        maxStartFrameKeepLimit: 3,
+        enableWorker: true,
+        lowLatencyMode: true,
+        backBufferLength: 60
+      });
+      hls.loadSource(url);
+      hls.attachMedia(videoElement);
+      videoElement.hlsInstance = hls;
+
+      hls.on(HlsClass.Events.MANIFEST_PARSED, () => {
+        videoElement.play().catch(() => {});
+      });
+
+      hls.on(HlsClass.Events.ERROR, function (event, data) {
+        if (data.fatal) {
+          switch (data.type) {
+            case HlsClass.ErrorTypes.NETWORK_ERROR:
+              hls.startLoad();
+              break;
+            case HlsClass.ErrorTypes.MEDIA_ERROR:
+              hls.recoverMediaError();
+              break;
+            default:
+              hls.destroy();
+              break;
+          }
+        }
+      });
+    } else if (videoElement.canPlayType("application/vnd.apple.mpegurl")) {
+      videoElement.src = url;
+    }
+  };
+
 
   const {
     courseDetail,
@@ -1186,7 +1284,15 @@ const CourseDetailPage = () => {
               <span className="text-slate-100 line-clamp-1">{previewLesson.title}</span>
             </div>
 
-            <div className="aspect-video w-full bg-black">
+            <div className="aspect-video w-full bg-black relative">
+              {videoLoading && previewLesson && previewLesson.videoUrl && !getYoutubeEmbedUrl(previewLesson.videoUrl) && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-[4px] z-25 transition-all duration-300">
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
+                    <p className="text-xs text-slate-400 font-medium tracking-wide">Đang tải luồng video...</p>
+                  </div>
+                </div>
+              )}
               {(() => {
                 const embedUrl = getYoutubeEmbedUrl(previewLesson.videoUrl);
                 if (embedUrl) {
@@ -1201,7 +1307,21 @@ const CourseDetailPage = () => {
                   );
                 } else if (previewLesson.videoUrl) {
                   return (
-                    <video src={previewLesson.videoUrl} controls autoPlay className="w-full h-full"></video>
+                    <video 
+                      id="preview-video-player"
+                      src={previewLesson.videoUrl.includes(".m3u8") ? undefined : previewLesson.videoUrl} 
+                      controls 
+                      autoPlay 
+                      preload="auto"
+                      onLoadStart={handleVideoLoadStart}
+                      onWaiting={handleVideoWaiting}
+                      onPlaying={handleVideoPlaying}
+                      onCanPlay={handleVideoCanPlay}
+                      onSeeking={handleVideoSeeking}
+                      onSeeked={handleVideoSeeked}
+                      onError={handleVideoError}
+                      className="w-full h-full"
+                    ></video>
                   );
                 } else {
                   return (
