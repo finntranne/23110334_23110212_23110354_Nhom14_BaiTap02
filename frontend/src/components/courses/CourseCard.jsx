@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { addToCartThunk } from "../../redux/slices/cartSlice";
+import { getImageUrl } from "../../util/imageUrl";
 import toast from "react-hot-toast";
 import { Flame, Eye } from "lucide-react";
 
@@ -117,7 +118,7 @@ const CourseCard = ({ course, rank, metricType }) => {
         </div>
 
         <img
-          src={course.thumbnail}
+          src={getImageUrl(course.thumbnail)}
           alt={course.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           onError={(e) => {

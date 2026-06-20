@@ -56,6 +56,33 @@ app.use(
 const homeController = require("./controllers/homeController");
 app.get("/api/home-data", homeController.getHomePageData);
 
+// Proxy endpoint for R2 images (bypass CORS issues)
+app.get("/api/r2-file/:fileName", async (req, res) => {
+  try {
+    const { GetObjectCommand } = require("@aws-sdk/client-s3");
+    const s3 = require("./config/r2");
+    
+    const params = {
+      Bucket: process.env.R2_BUCKET,
+      Key: req.params.fileName,
+    };
+    
+    const command = new GetObjectCommand(params);
+    const data = await s3.send(command);
+    
+    // Set proper headers for browser caching and CORS
+    res.set("Access-Control-Allow-Origin", "*");
+    res.set("Cache-Control", "public, max-age=31536000"); // 1 year cache
+    res.set("Content-Type", data.ContentType || "application/octet-stream");
+    
+    // Pipe the data to response
+    data.Body.pipe(res);
+  } catch (error) {
+    console.error("R2 Proxy Error:", error);
+    res.status(404).json({ error: "File not found" });
+  }
+});
+
 app.use("/api", api);
 app.use("/api/profile", profileRoutes);
 app.use("/api/course", courseRoutes);

@@ -53,8 +53,9 @@ export default function TeacherStatsTab() {
 
   useEffect(() => {
     const fetchStats = async () => {
+      setLoading(true);
       try {
-        const res = await teacherAPI.getStats();
+        const res = await teacherAPI.getStats(range);
         if (res.success) {
           setStats(res.data);
         }
@@ -66,7 +67,7 @@ export default function TeacherStatsTab() {
       }
     };
     fetchStats();
-  }, []);
+  }, [range]);
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
@@ -150,7 +151,9 @@ export default function TeacherStatsTab() {
       {/* Revenue Chart */}
       <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-base font-bold text-gray-800">📊 Doanh thu & Học viên theo tháng</h3>
+          <h3 className="text-base font-bold text-gray-800">
+            📊 Doanh thu & Học viên theo {range === "week" ? "tuần (7 ngày qua)" : range === "year" ? "năm" : "tháng"}
+          </h3>
           <div className="flex gap-2">
             {["week", "month", "year"].map((r) => (
               <button

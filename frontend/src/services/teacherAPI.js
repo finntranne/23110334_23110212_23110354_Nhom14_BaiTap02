@@ -2,8 +2,8 @@ import api from "./api";
 
 const teacherAPI = {
   // Stats
-  getStats: async () => {
-    const res = await api.get("/teacher/stats");
+  getStats: async (range) => {
+    const res = await api.get("/teacher/stats", { params: { range } });
     return res.data;
   },
 
@@ -40,6 +40,10 @@ const teacherAPI = {
   },
   createLesson: async (lessonData) => {
     const res = await api.post("/teacher/lessons", lessonData);
+    return res.data;
+  },
+  updateLesson: async (id, lessonData) => {
+    const res = await api.put(`/teacher/lessons/${id}`, lessonData);
     return res.data;
   },
   deleteLesson: async (id) => {
@@ -93,6 +97,19 @@ const teacherAPI = {
   // Categories
   getCategories: async () => {
     const res = await api.get("/teacher/categories");
+    return res.data;
+  },
+
+  // File Upload
+  uploadFile: async (file, fileType) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("fileType", fileType);
+    const res = await api.post("/teacher/upload", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
     return res.data;
   },
 };

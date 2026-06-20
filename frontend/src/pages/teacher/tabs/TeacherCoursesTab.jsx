@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import teacherAPI from "../../../services/teacherAPI";
+import { getImageUrl } from "../../../util/imageUrl";
 
 const STATUS_LABELS = {
   published: { label: "Đã xuất bản", color: "bg-emerald-100 text-emerald-700" },
@@ -21,6 +22,9 @@ const EMPTY_FORM = {
   status: "published",
   categoryId: "",
   newCategoryName: "",
+  thumbnail: "",
+  thumbnailFile: null,
+  type: "video",
 };
 
 function formatVND(n) {
@@ -81,19 +85,44 @@ export default function TeacherCoursesTab() {
       status: c.status || "published",
       categoryId: c.categoryId?._id || c.categoryId || "",
       newCategoryName: "",
+      thumbnail: c.thumbnail || "",
+      thumbnailFile: null,
+      type: c.type || "video",
     });
     setShowModal(true);
   };
 
   const handleSave = async () => {
     try {
+      let formData = { ...form };
+
+      // Upload thumbnail if a new file is selected
+      if (form.thumbnailFile) {
+        const uploadRes = await teacherAPI.uploadFile(form.thumbnailFile, "thumbnail");
+        if (uploadRes.success) {
+          formData.thumbnail = uploadRes.url;
+        } else {
+          alert("Lỗi tải lên hình ảnh: " + uploadRes.message);
+          return;
+        }
+      } else if (editCourse && !form.thumbnail) {
+        // Keep existing thumbnail if editing and no new file selected
+        formData.thumbnail = editCourse.thumbnail || "";
+      }
+
+      // Remove file objects from form before sending to backend
+      delete formData.thumbnailFile;
+      
+      // Only include thumbnail if it has values
+      if (!formData.thumbnail) delete formData.thumbnail;
+
       if (editCourse) {
-        const res = await teacherAPI.updateCourse(editCourse._id, form);
+        const res = await teacherAPI.updateCourse(editCourse._id, formData);
         if (res.success) {
           fetchCoursesAndCategories();
         }
       } else {
-        const res = await teacherAPI.createCourse(form);
+        const res = await teacherAPI.createCourse(formData);
         if (res.success) {
           fetchCoursesAndCategories();
         }
@@ -168,11 +197,11 @@ export default function TeacherCoursesTab() {
             >
               {/* Thumbnail */}
               <div
-                className="h-36 flex items-center justify-center text-4xl"
+                className="h-36 flex items-center justify-center text-4xl overflow-hidden"
                 style={{ background: "linear-gradient(135deg,#e0f2fe,#dbeafe)" }}
               >
-                {course.thumbnail ? (
-                  <img src={course.thumbnail} alt="" className="w-full h-full object-cover" />
+                {course.thumbnail && course.thumbnail.trim() ? (
+                  <img src={getImageUrl(course.thumbnail)} alt="" className="w-full h-full object-cover" onError={(e) => {e.target.style.display = 'none'}} />
                 ) : (
                   "📚"
                 )}
@@ -244,121 +273,194 @@ export default function TeacherCoursesTab() {
 
       {/* Modal - Create/Edit Course */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
             <div
-              className="px-6 py-4 text-white"
+              className="px-6 py-4 text-white flex items-center justify-between"
               style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
             >
-              <h3 className="font-bold text-lg">
+              <h3 className="font-bold text-lg flex items-center gap-2">
                 {editCourse ? "✏️ Chỉnh sửa khóa học" : "➕ Tạo khóa học mới"}
               </h3>
+              <button 
+                onClick={() => setShowModal(false)}
+                className="text-white hover:text-cyan-100 transition text-2xl font-semibold leading-none"
+              >
+                &times;
+              </button>
             </div>
-            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-              <div>
-                <label className="text-xs font-semibold text-gray-600 mb-1 block">Tên khóa học *</label>
-                <input
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="VD: Lập trình Python cơ bản"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-600 mb-1 block">Mô tả</label>
-                <textarea
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  rows={3}
-                  placeholder="Mô tả khóa học..."
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 resize-none"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-600 mb-1 block">Danh mục *</label>
-                <select
-                  value={form.categoryId === "new" ? "new" : form.categoryId}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === "new") {
-                      setForm({ ...form, categoryId: "new", newCategoryName: "" });
-                    } else {
-                      setForm({ ...form, categoryId: val, newCategoryName: undefined });
-                    }
-                  }}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                >
-                  <option value="">-- Chọn danh mục --</option>
-                  {categories.map((cat) => (
-                    <option key={cat._id} value={cat._id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                  <option value="new">+ Nhập danh mục mới...</option>
-                </select>
-              </div>
-              {form.categoryId === "new" && (
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 mb-1 block">Tên danh mục mới *</label>
-                  <input
-                    value={form.newCategoryName || ""}
-                    onChange={(e) => setForm({ ...form, newCategoryName: e.target.value })}
-                    placeholder="Nhập tên danh mục mới..."
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                  />
+            <div className="p-6 overflow-y-auto flex-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                {/* Cột trái: Thông tin cơ bản */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">Tên khóa học *</label>
+                    <input
+                      value={form.title}
+                      onChange={(e) => setForm({ ...form, title: e.target.value })}
+                      placeholder="VD: Lập trình Python cơ bản"
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">Mô tả khóa học</label>
+                    <textarea
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      rows={5}
+                      placeholder="Mô tả chi tiết về khóa học của bạn..."
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition resize-none bg-gray-50/30"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">Danh mục *</label>
+                    <select
+                      value={form.categoryId === "new" ? "new" : form.categoryId}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "new") {
+                          setForm({ ...form, categoryId: "new", newCategoryName: "" });
+                        } else {
+                          setForm({ ...form, categoryId: val, newCategoryName: undefined });
+                        }
+                      }}
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
+                    >
+                      <option value="">-- Chọn danh mục --</option>
+                      {categories.map((cat) => (
+                        <option key={cat._id} value={cat._id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                      <option value="new">+ Nhập danh mục mới...</option>
+                    </select>
+                  </div>
+                  
+                  {form.categoryId === "new" && (
+                    <div className="animate-fadeIn">
+                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Tên danh mục mới *</label>
+                      <input
+                        value={form.newCategoryName || ""}
+                        onChange={(e) => setForm({ ...form, newCategoryName: e.target.value })}
+                        placeholder="Nhập tên danh mục mới..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 mb-1 block">Giá gốc (đ)</label>
-                  <input
-                    type="number"
-                    value={form.originalPrice === 0 ? "" : form.originalPrice}
-                    onChange={(e) => setForm({ ...form, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 mb-1 block">Giảm giá (%)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={form.discountPercent === 0 ? "" : form.discountPercent}
-                    onChange={(e) => setForm({ ...form, discountPercent: e.target.value === "" ? "" : Number(e.target.value) })}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-600 mb-1 block">Trạng thái</label>
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                >
-                  <option value="published">Xuất bản</option>
-                  <option value="hidden">Ẩn</option>
-                </select>
-              </div>
 
-              {!editCourse && (
-                <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-xs text-yellow-700">
-                  ⚠️ Khóa học mới sẽ được gửi lên Admin để xem xét và phê duyệt trước khi xuất bản.
+                {/* Cột phải: Giá cả, hình ảnh, trạng thái */}
+                <div className="space-y-4 flex flex-col justify-between">
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-bold text-gray-700 mb-1.5 block">Giá gốc (đ)</label>
+                        <input
+                          type="number"
+                          value={form.originalPrice === 0 ? "" : form.originalPrice}
+                          onChange={(e) => setForm({ ...form, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })}
+                          placeholder="0"
+                          className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-700 mb-1.5 block">Giảm giá (%)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={form.discountPercent === 0 ? "" : form.discountPercent}
+                          onChange={(e) => setForm({ ...form, discountPercent: e.target.value === "" ? "" : Number(e.target.value) })}
+                          placeholder="0"
+                          className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Hình ảnh đại diện (Thumbnail)</label>
+                      <div className="border-2 border-dashed border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center gap-3 bg-gray-50/50 hover:bg-gray-50 transition">
+                        {(form.thumbnailFile || (form.thumbnail && form.thumbnail.trim())) ? (
+                          <div className="relative group w-full h-36 rounded-lg overflow-hidden border border-gray-200 bg-white">
+                            <img
+                              src={form.thumbnailFile ? URL.createObjectURL(form.thumbnailFile) : getImageUrl(form.thumbnail)}
+                              alt="Thumbnail preview"
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                              <span className="text-white text-xs font-semibold">Thay đổi ảnh</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-4">
+                            <span className="text-4xl block mb-2">🖼️</span>
+                            <span className="text-xs text-gray-400">Chưa có ảnh đại diện nào được chọn</span>
+                          </div>
+                        )}
+                        <input
+                          type="file"
+                          id="thumbnail-upload"
+                          accept="image/*"
+                          onChange={(e) => setForm({ ...form, thumbnailFile: e.target.files?.[0] || null })}
+                          className="hidden"
+                        />
+                        <label
+                          htmlFor="thumbnail-upload"
+                          className="cursor-pointer px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 shadow-sm transition inline-block text-center w-full"
+                        >
+                          {(form.thumbnailFile || (form.thumbnail && form.thumbnail.trim())) ? "Chọn ảnh khác" : "Tải ảnh lên"}
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Loại khóa học</label>
+                      <select
+                        value={form.type}
+                        onChange={(e) => setForm({ ...form, type: e.target.value })}
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
+                      >
+                        <option value="video">📹 Video có sẵn</option>
+                        <option value="zoom">🎥 Zoom Live</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Trạng thái</label>
+                      <select
+                        value={form.status}
+                        onChange={(e) => setForm({ ...form, status: e.target.value })}
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
+                      >
+                        <option value="published">Xuất bản</option>
+                        <option value="hidden">Ẩn</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {!editCourse && (
+                    <div className="bg-yellow-50 border border-yellow-100 rounded-xl p-3 text-xs text-yellow-800 flex gap-2 items-start mt-4">
+                      <span>⚠️</span>
+                      <p>Khóa học mới sẽ được gửi lên Admin để xem xét và phê duyệt trước khi xuất bản.</p>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
-            <div className="px-6 py-4 border-t border-gray-100 flex gap-3 justify-end">
+            <div className="px-6 py-4 border-t border-gray-100 flex gap-3 justify-end bg-gray-50/50">
               <button
                 onClick={() => setShowModal(false)}
-                className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition"
+                className="px-6 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-100 transition"
               >
                 Hủy
               </button>
               <button
                 onClick={handleSave}
                 disabled={!form.title || !form.categoryId || (form.categoryId === "new" && !form.newCategoryName?.trim())}
-                className="px-5 py-2 rounded-xl text-white text-sm font-semibold disabled:opacity-50 transition hover:brightness-110"
+                className="px-6 py-2.5 rounded-xl text-white text-sm font-semibold disabled:opacity-50 transition hover:brightness-110 shadow-md"
                 style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
               >
                 {editCourse ? "Lưu thay đổi" : "Tạo khóa học"}
@@ -427,7 +529,7 @@ const MOCK_CHAPTERS = [
   },
 ];
 
-const TYPE_ICON = { video: "🎬", quiz: "📝", doc: "📄" };
+const TYPE_ICON = { video: "🎬", quiz: "📝", article: "📄", doc: "📄" };
 
 function CourseContentManager({ course, onBack }) {
   const [chapters, setChapters] = useState([]);
@@ -435,6 +537,12 @@ function CourseContentManager({ course, onBack }) {
   const [expandedChapter, setExpandedChapter] = useState(null);
   const [showAddLesson, setShowAddLesson] = useState(null);
   const [newLesson, setNewLesson] = useState({ title: "", type: "video" });
+
+  const [uploading, setUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  const [editingLessonId, setEditingLessonId] = useState(null);
+  const [editLessonForm, setEditLessonForm] = useState({ title: "", type: "video" });
 
   useEffect(() => {
     fetchSections();
@@ -456,21 +564,99 @@ function CourseContentManager({ course, onBack }) {
     }
   };
 
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+
   const addLesson = async (sectionId) => {
     if (!newLesson.title) return;
+    setUploading(true);
     try {
-      const res = await teacherAPI.createLesson({
+      let fileUrl = "";
+      if (selectedFile) {
+        // Upload via teacher upload API
+        const uploadRes = await teacherAPI.uploadFile(selectedFile, newLesson.type === "video" ? "video" : "document");
+        if (uploadRes.success) {
+          fileUrl = uploadRes.url;
+        } else {
+          alert("Lỗi tải lên tệp: " + uploadRes.message);
+          setUploading(false);
+          return;
+        }
+      }
+
+      const payload = {
         sectionId,
         title: newLesson.title,
         type: newLesson.type,
-      });
+      };
+
+      if (newLesson.type === "video") {
+        payload.videoUrl = fileUrl;
+      } else {
+        payload.content = fileUrl; // URL for pdf/word/document
+      }
+
+      const res = await teacherAPI.createLesson(payload);
       if (res.success) {
         fetchSections();
         setNewLesson({ title: "", type: "video" });
+        setSelectedFile(null);
         setShowAddLesson(null);
       }
     } catch (err) {
       alert("Lỗi thêm bài học: " + (err.response?.data?.message || err.message));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const startEditLesson = (lesson) => {
+    setEditingLessonId(lesson.id);
+    setEditLessonForm({
+      title: lesson.title,
+      type: lesson.type || "video",
+      videoUrl: lesson.videoUrl || "",
+      content: lesson.content || "",
+    });
+    setSelectedFile(null);
+  };
+
+  const saveEditedLesson = async (lessonId) => {
+    if (!editLessonForm.title) return;
+    setUploading(true);
+    try {
+      let payload = { ...editLessonForm };
+      
+      if (selectedFile) {
+        const uploadRes = await teacherAPI.uploadFile(selectedFile, editLessonForm.type === "video" ? "video" : "document");
+        if (uploadRes.success) {
+          if (editLessonForm.type === "video") {
+            payload.videoUrl = uploadRes.url;
+            payload.content = "";
+          } else {
+            payload.content = uploadRes.url;
+            payload.videoUrl = "";
+          }
+        } else {
+          alert("Lỗi tải tệp: " + uploadRes.message);
+          setUploading(false);
+          return;
+        }
+      }
+
+      const res = await teacherAPI.updateLesson(lessonId, payload);
+      if (res.success) {
+        fetchSections();
+        setEditingLessonId(null);
+        setSelectedFile(null);
+      }
+    } catch (err) {
+      alert("Lỗi sửa bài học: " + (err.response?.data?.message || err.message));
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -576,61 +762,194 @@ function CourseContentManager({ course, onBack }) {
             {expandedChapter === ch.id && (
               <div className="border-t border-gray-100">
                 {ch.lessons.map((lesson, li) => (
-                  <div
-                    key={lesson.id}
-                    className="flex items-center gap-3 px-5 py-3 hover:bg-cyan-50/30 transition border-b border-gray-50 last:border-0"
-                  >
-                    <span className="text-gray-400 text-xs w-5 text-center">{li + 1}</span>
-                    <span className="text-lg">{TYPE_ICON[lesson.type] || "📄"}</span>
-                    <span className="flex-1 text-sm text-gray-700">{lesson.title}</span>
-                    <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">{lesson.type}</span>
-                    {lesson.duration && lesson.duration !== "—" && (
-                      <span className="text-xs text-gray-400">⏱ {lesson.duration}</span>
+                  <div key={lesson.id}>
+                    {editingLessonId === lesson.id ? (
+                      /* Edit Lesson Form inline */
+                      <div className="px-8 py-4 bg-gray-50 border-b border-gray-100 flex flex-col gap-3">
+                        <div className="flex items-center gap-3">
+                          <input
+                            value={editLessonForm.title}
+                            onChange={(e) => setEditLessonForm({ ...editLessonForm, title: e.target.value })}
+                            placeholder="Tên bài học..."
+                            className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                          />
+                          <select
+                            value={editLessonForm.type}
+                            onChange={(e) => {
+                              setEditLessonForm({ ...editLessonForm, type: e.target.value });
+                              setSelectedFile(null);
+                            }}
+                            className="border border-gray-200 rounded-lg px-2 py-2 text-sm bg-white focus:outline-none"
+                          >
+                            <option value="video">Video</option>
+                            <option value="quiz">Quiz</option>
+                            <option value="article">Tài liệu</option>
+                          </select>
+                        </div>
+
+                        {editLessonForm.type !== "quiz" && (
+                          <div className="flex flex-col gap-1.5 text-xs text-gray-600 bg-white p-3 rounded-lg border border-gray-100">
+                            {(editLessonForm.videoUrl || editLessonForm.content) && (
+                              <div className="mb-1 text-gray-500 truncate max-w-lg">
+                                📄 Tệp hiện tại: <a href={editLessonForm.videoUrl || editLessonForm.content} target="_blank" rel="noreferrer" className="text-cyan-600 hover:underline">{editLessonForm.videoUrl || editLessonForm.content}</a>
+                              </div>
+                            )}
+                            <div className="flex items-center gap-3">
+                              <label className="font-semibold text-gray-600">Thay đổi tệp đính kèm:</label>
+                              <input
+                                type="file"
+                                accept={editLessonForm.type === "video" ? "video/*" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"}
+                                onChange={handleFileChange}
+                                className="text-xs text-gray-500"
+                              />
+                              {selectedFile && (
+                                <button type="button" onClick={() => setSelectedFile(null)} className="text-[10px] text-red-500 font-bold hover:underline">Hủy chọn</button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex gap-2 justify-end">
+                          <button
+                            onClick={() => setEditingLessonId(null)}
+                            className="px-3.5 py-1.5 rounded-lg border border-gray-200 text-gray-500 text-xs font-semibold hover:bg-white transition"
+                            disabled={uploading}
+                          >
+                            Hủy
+                          </button>
+                          <button
+                            onClick={() => saveEditedLesson(lesson.id)}
+                            className="px-4 py-1.5 rounded-lg text-white text-xs font-semibold disabled:opacity-60 flex items-center gap-1.5"
+                            style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
+                            disabled={uploading || !editLessonForm.title}
+                          >
+                            {uploading ? (
+                              <>
+                                <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                Đang tải...
+                              </>
+                            ) : (
+                              "Lưu"
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Display Lesson Item */
+                      <div className="flex items-center gap-3 px-5 py-3 hover:bg-cyan-50/30 transition border-b border-gray-50 last:border-0">
+                        <span className="text-gray-400 text-xs w-5 text-center">{li + 1}</span>
+                        <span className="text-lg">{TYPE_ICON[lesson.type] || "📄"}</span>
+                        <span className="flex-1 text-sm text-gray-700">{lesson.title}</span>
+                        <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">
+                          {lesson.type === "article" ? "Tài liệu" : lesson.type}
+                        </span>
+                        {(lesson.videoUrl || lesson.content) && (
+                          <span className="text-xs text-gray-400 line-clamp-1 max-w-[150px]">
+                            🔗 {lesson.type === "video" ? "Video đã tải lên" : "Tệp đính kèm"}
+                          </span>
+                        )}
+                        {lesson.duration && lesson.duration !== "—" && (
+                          <span className="text-xs text-gray-400">⏱ {lesson.duration}</span>
+                        )}
+                        <div className="flex items-center gap-2 ml-1">
+                          <button
+                            onClick={() => startEditLesson(lesson)}
+                            className="text-xs text-blue-500 hover:text-blue-700 hover:underline px-1.5 transition"
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            onClick={() => removeLesson(lesson.id)}
+                            className="text-xs text-red-400 hover:text-red-600 transition px-1.5"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
                     )}
-                    <button
-                      onClick={() => removeLesson(lesson.id)}
-                      className="text-xs text-red-400 hover:text-red-600 transition px-1.5"
-                    >
-                      ✕
-                    </button>
                   </div>
                 ))}
 
                 {/* Add Lesson */}
                 {showAddLesson === ch.id ? (
-                  <div className="px-5 py-3 bg-cyan-50 border-t border-cyan-100 flex items-center gap-3">
-                    <input
-                      value={newLesson.title}
-                      onChange={(e) => setNewLesson({ ...newLesson, title: e.target.value })}
-                      placeholder="Tên bài học..."
-                      className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                    />
-                    <select
-                      value={newLesson.type}
-                      onChange={(e) => setNewLesson({ ...newLesson, type: e.target.value })}
-                      className="border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none"
-                    >
-                      <option value="video">Video</option>
-                      <option value="quiz">Quiz</option>
-                      <option value="article">Tài liệu</option>
-                    </select>
-                    <button
-                      onClick={() => addLesson(ch.id)}
-                      className="px-3 py-2 rounded-lg text-white text-xs font-semibold"
-                      style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
-                    >
-                      Thêm
-                    </button>
-                    <button
-                      onClick={() => setShowAddLesson(null)}
-                      className="text-gray-400 text-xs"
-                    >
-                      ✕
-                    </button>
+                  <div className="px-5 py-4 bg-cyan-50 border-t border-cyan-100 flex flex-col gap-3">
+                    <div className="flex items-center gap-3">
+                      <input
+                        value={newLesson.title}
+                        onChange={(e) => setNewLesson({ ...newLesson, title: e.target.value })}
+                        placeholder="Tên bài học..."
+                        className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                      />
+                      <select
+                        value={newLesson.type}
+                        onChange={(e) => {
+                          setNewLesson({ ...newLesson, type: e.target.value });
+                          setSelectedFile(null);
+                        }}
+                        className="border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none"
+                      >
+                        <option value="video">Video</option>
+                        <option value="quiz">Quiz</option>
+                        <option value="article">Tài liệu</option>
+                      </select>
+                    </div>
+
+                    {/* File Upload Selector */}
+                    {newLesson.type !== "quiz" && (
+                      <div className="flex items-center gap-3">
+                        <label className="text-xs font-semibold text-gray-600">
+                          {newLesson.type === "video" ? "Tải lên Video (Cloudflare R2):" : "Đính kèm tệp (pdf, word,...) :"}
+                        </label>
+                        <input
+                          type="file"
+                          accept={newLesson.type === "video" ? "video/*" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"}
+                          onChange={handleFileChange}
+                          className="text-xs text-gray-500"
+                        />
+                        {selectedFile && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFile(null)}
+                            className="text-xs text-red-500 font-semibold"
+                          >
+                            Hủy chọn tệp
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex gap-2 justify-end mt-1">
+                      <button
+                        onClick={() => setShowAddLesson(null)}
+                        className="px-3 py-2 rounded-lg border border-gray-200 text-gray-500 text-xs font-semibold hover:bg-white transition"
+                        disabled={uploading}
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        onClick={() => addLesson(ch.id)}
+                        className="px-4 py-2 rounded-lg text-white text-xs font-semibold disabled:opacity-60 flex items-center gap-1.5"
+                        style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
+                        disabled={uploading || !newLesson.title}
+                      >
+                        {uploading ? (
+                          <>
+                            <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            Đang tải...
+                          </>
+                        ) : (
+                          "Thêm bài học"
+                        )}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <button
-                    onClick={() => setShowAddLesson(ch.id)}
+                    onClick={() => {
+                      setShowAddLesson(ch.id);
+                      setNewLesson({ title: "", type: "video" });
+                      setSelectedFile(null);
+                    }}
                     className="w-full px-5 py-3 text-xs text-cyan-600 font-semibold hover:bg-cyan-50 transition text-left border-t border-gray-50"
                   >
                     + Thêm bài học

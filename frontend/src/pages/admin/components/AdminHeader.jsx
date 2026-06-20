@@ -19,7 +19,7 @@ function timeAgo(date) {
   return new Date(date).toLocaleDateString("vi-VN");
 }
 
-const TYPE_ICON = { order: "🛍️", cancel: "⚠️", review: "⭐" };
+const TYPE_ICON = { order: "🛍️", cancel: "⚠️", review: "⭐", pending_course: "📝" };
 
 export default function AdminHeader({ activeTab }) {
   const [showDropdown, setShowDropdown] = useState(false);
@@ -38,8 +38,17 @@ export default function AdminHeader({ activeTab }) {
 
   useEffect(() => {
     loadSummary();
+
+    const handleUpdate = () => {
+      loadSummary();
+    };
+    window.addEventListener("admin-notification-update", handleUpdate);
+
     pollRef.current = setInterval(loadSummary, 30000);
-    return () => clearInterval(pollRef.current);
+    return () => {
+      clearInterval(pollRef.current);
+      window.removeEventListener("admin-notification-update", handleUpdate);
+    };
   }, [loadSummary]);
 
   // Close dropdown on outside click
@@ -53,7 +62,7 @@ export default function AdminHeader({ activeTab }) {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const totalBadge = summary ? (summary.newOrders + summary.cancelRequests + summary.newReviews) : 0;
+  const totalBadge = summary ? (summary.newOrders + summary.cancelRequests + summary.newReviews + (summary.pendingCourses || 0)) : 0;
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between px-8 py-4 bg-white border-b border-gray-100"
@@ -92,18 +101,22 @@ export default function AdminHeader({ activeTab }) {
               {/* Summary Stats */}
               <div className="px-5 py-4 bg-gradient-to-r from-indigo-600 to-violet-600">
                 <p className="text-white font-bold text-sm mb-3">📋 Tổng quan thông báo</p>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="bg-white/20 rounded-xl px-3 py-2 text-center">
-                    <p className="text-white text-xl font-bold">{summary?.newOrders || 0}</p>
-                    <p className="text-white/80 text-xs">Đơn mới</p>
+                <div className="grid grid-cols-4 gap-2">
+                  <div className="bg-white/20 rounded-xl px-2 py-1.5 text-center">
+                    <p className="text-white text-base font-bold">{summary?.newOrders || 0}</p>
+                    <p className="text-white/80 text-[10px]">Đơn mới</p>
                   </div>
-                  <div className="bg-white/20 rounded-xl px-3 py-2 text-center">
-                    <p className="text-white text-xl font-bold">{summary?.cancelRequests || 0}</p>
-                    <p className="text-white/80 text-xs">Yêu cầu hủy</p>
+                  <div className="bg-white/20 rounded-xl px-2 py-1.5 text-center">
+                    <p className="text-white text-base font-bold">{summary?.cancelRequests || 0}</p>
+                    <p className="text-white/80 text-[10px]">Yêu cầu hủy</p>
                   </div>
-                  <div className="bg-white/20 rounded-xl px-3 py-2 text-center">
-                    <p className="text-white text-xl font-bold">{summary?.newReviews || 0}</p>
-                    <p className="text-white/80 text-xs">Đánh giá mới</p>
+                  <div className="bg-white/20 rounded-xl px-2 py-1.5 text-center">
+                    <p className="text-white text-base font-bold">{summary?.newReviews || 0}</p>
+                    <p className="text-white/80 text-[10px]">Đánh giá</p>
+                  </div>
+                  <div className="bg-white/20 rounded-xl px-2 py-1.5 text-center border border-yellow-300/25 bg-yellow-500/10">
+                    <p className="text-yellow-200 text-base font-bold">{summary?.pendingCourses || 0}</p>
+                    <p className="text-yellow-100/90 text-[10px] font-semibold">Cần duyệt</p>
                   </div>
                 </div>
               </div>

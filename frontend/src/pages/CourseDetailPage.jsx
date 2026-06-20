@@ -28,6 +28,7 @@ import toast from "react-hot-toast";
 
 import { fetchReviewsByCourseId, createReviewThunk, updateReviewThunk } from "../redux/slices/reviewSlice";
 import { fetchCourses } from "../services/courseAPI";
+import { getImageUrl } from "../util/imageUrl";
 import { Navbar } from "../components/common";
 
 const parseCourseDetails = (course) => {
@@ -480,11 +481,7 @@ const CourseDetailPage = () => {
             <div className="bg-white rounded-2xl overflow-hidden shadow-xl sticky top-5 text-slate-800">
               <img
                 src={
-                  courseDetail.thumbnail
-                    ? (courseDetail.thumbnail.startsWith("http")
-                      ? courseDetail.thumbnail
-                      : `/images/courses/${courseDetail.thumbnail}`)
-                    : "https://picsum.photos/400/250"
+                  getImageUrl(courseDetail.thumbnail)
                 }
                 alt={courseDetail.title}
                 className="w-full h-52 object-cover"
@@ -1240,7 +1237,7 @@ const CourseDetailPage = () => {
                   className="flex gap-3 border-b pb-4 hover:bg-slate-50 transition-colors duration-200 no-underline text-inherit"
                 >
                   <img
-                    src={course.thumbnail}
+                    src={getImageUrl(course.thumbnail)}
                     alt={course.title}
                     className="w-20 h-20 rounded-xl object-cover shrink-0"
                     onError={(e) => {

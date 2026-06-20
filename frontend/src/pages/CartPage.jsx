@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { Trash2, ShoppingCart, ArrowLeft, AlertCircle, CreditCard, Wallet, ShieldCheck, X, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createPaymentUrl } from '../services/paymentAPI';
+import { getImageUrl } from '../util/imageUrl';
 
 const CartPage = () => {
   const dispatch = useDispatch();
@@ -133,13 +134,7 @@ const CartPage = () => {
                         />
                       </div>
                       <img
-                        src={
-                          item.Course?.thumbnail
-                            ? (item.Course.thumbnail.startsWith("http") || item.Course.thumbnail.startsWith("/")
-                              ? item.Course.thumbnail
-                              : `/images/courses/${item.Course.thumbnail}`)
-                            : "https://placehold.co/100x100"
-                        }
+                        src={getImageUrl(item.Course?.thumbnail)}
                         alt={item.Course?.title}
                         className="w-28 h-20 object-cover rounded-lg shadow-sm"
                       />

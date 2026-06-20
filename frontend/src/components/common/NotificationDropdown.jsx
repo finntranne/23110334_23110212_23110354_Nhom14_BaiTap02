@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Bell, Check, CheckCircle2 } from 'lucide-react';
 import { fetchNotifications, markAsReadThunk, markAllAsReadThunk } from '../../redux/slices/notificationSlice';
 
-const NotificationDropdown = () => {
+const NotificationDropdown = ({ lightBg = false }) => {
   const dispatch = useDispatch();
   const { items, unreadCount, loading } = useSelector((state) => state.notification);
   const [isOpen, setIsOpen] = useState(false);
@@ -53,7 +53,11 @@ const NotificationDropdown = () => {
     <div className="relative" ref={dropdownRef}>
       <button 
         onClick={handleToggle}
-        className="relative text-white/90 hover:text-white p-2 rounded-full bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] transition-all hover:scale-105 focus:outline-none cursor-pointer"
+        className={`relative p-2 rounded-full transition-all hover:scale-105 focus:outline-none cursor-pointer ${
+          lightBg 
+            ? "text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200" 
+            : "text-white/90 hover:text-white bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)]"
+        }`}
       >
         <Bell size={20} />
         {unreadCount > 0 && (

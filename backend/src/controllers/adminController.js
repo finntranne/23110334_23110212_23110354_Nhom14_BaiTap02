@@ -235,6 +235,7 @@ const getNotificationsSummary = async (req, res) => {
     const newReviews = await Review.countDocuments({
       createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
     });
+    const pendingCourses = await Course.countDocuments({ approvalStatus: "pending" });
 
     // Recent notifications list
     const recentOrders = await Order.find({ status: { $in: ["confirmed", "cancel_requested"] } })
@@ -244,6 +245,10 @@ const getNotificationsSummary = async (req, res) => {
     const recentReviews = await Review.find()
       .sort({ createdAt: -1 }).limit(3)
       .populate("userId", "fullName")
+      .lean();
+    const recentPendingCourses = await Course.find({ approvalStatus: "pending" })
+      .sort({ updatedAt: -1 }).limit(5)
+      .populate("teacherId", "fullName")
       .lean();
 
     const notifications = [
@@ -260,12 +265,18 @@ const getNotificationsSummary = async (req, res) => {
         type: "review",
         message: `Đánh giá mới từ ${r.userId?.fullName || "Người dùng"}`,
         time: r.createdAt
+      })),
+      ...recentPendingCourses.map(c => ({
+        id: c._id,
+        type: "pending_course",
+        message: `Khóa học cần duyệt: "${c.title}" từ ${c.teacherId?.fullName || "Giảng viên"}`,
+        time: c.updatedAt || c.createdAt
       }))
     ].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 8);
 
     return res.json({
       success: true,
-      data: { newOrders, cancelRequests, newReviews, notifications }
+      data: { newOrders, cancelRequests, newReviews, pendingCourses, notifications }
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -291,6 +302,7 @@ const getCourses = async (req, res) => {
 
     const courses = await Course.find(query)
       .populate("categoryId", "name")
+      .populate("teacherId", "fullName email")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -298,7 +310,8 @@ const getCourses = async (req, res) => {
       ...c,
       id: c._id.toString(),
       soldCount: countMap[c._id.toString()] || 0,
-      categoryName: c.categoryId?.name || "—"
+      categoryName: c.categoryId?.name || "—",
+      teacherName: c.teacherId?.fullName || "—"
     }));
 
     return res.json({ success: true, data: result });
@@ -309,18 +322,24 @@ const getCourses = async (req, res) => {
 
 const createCourse = async (req, res) => {
   try {
-    const { title, description, originalPrice, discountPercent, categoryId, thumbnail, images, isNew, isBestSeller, status, approvalStatus } = req.body;
+    const { title, description, originalPrice, discountPercent, categoryId, thumbnail, images, isNew, isBestSeller, status, approvalStatus, teacherId } = req.body;
     const mongoose = require("mongoose");
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
-    const course = await Course.create({
+    let course = await Course.create({
       title, description, originalPrice: originalPrice || 0,
       discountPercent: discountPercent || 0,
       categoryId, thumbnail: thumbnail || (images && images[0]),
       slug, status: status || "published",
       approvalStatus: approvalStatus || "approved",
-      isNew: !!isNew, isBestSeller: !!isBestSeller
+      isNew: !!isNew, isBestSeller: !!isBestSeller,
+      teacherId: teacherId || null
     });
-    return res.status(201).json({ success: true, data: course });
+    // Populate teacherId and categoryId for consistent response
+    course = await Course.findById(course._id)
+      .populate("categoryId", "name")
+      .populate("teacherId", "fullName email")
+      .lean();
+    return res.status(201).json({ success: true, data: { ...course, id: course._id.toString() } });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -329,10 +348,45 @@ const createCourse = async (req, res) => {
 const updateCourse = async (req, res) => {
   try {
     const { id } = req.params;
+    const oldCourse = await Course.findById(id);
+    if (!oldCourse) return res.status(404).json({ success: false, message: "Không tìm thấy khóa học" });
+
     const updates = { ...req.body, updatedAt: Date.now() };
-    const course = await Course.findByIdAndUpdate(id, updates, { new: true });
-    if (!course) return res.status(404).json({ success: false, message: "Không tìm thấy khóa học" });
-    return res.json({ success: true, data: course });
+    if (updates.teacherId === "") {
+      updates.teacherId = null;
+    }
+    let course = await Course.findByIdAndUpdate(id, updates, { new: true })
+      .populate("categoryId", "name")
+      .populate("teacherId", "fullName email");
+
+    // Send notification to teacher if approvalStatus changes
+    if (req.body.approvalStatus && req.body.approvalStatus !== oldCourse.approvalStatus && course.teacherId) {
+      let title = "";
+      let message = "";
+      
+      if (req.body.approvalStatus === "approved") {
+        title = "Khóa học đã được duyệt 🎉";
+        message = `Khóa học "${course.title}" của bạn đã được admin phê duyệt và xuất bản thành công!`;
+      } else if (req.body.approvalStatus === "rejected") {
+        title = "Khóa học bị từ chối phê duyệt ❌";
+        message = `Khóa học "${course.title}" của bạn không được phê duyệt. Vui lòng kiểm tra lại nội dung hoặc liên hệ admin.`;
+      } else if (req.body.approvalStatus === "pending") {
+        title = "Khóa học đang chờ duyệt ⏳";
+        message = `Khóa học "${course.title}" của bạn đã được gửi và đang chờ duyệt.`;
+      }
+      
+      if (title) {
+        await db.Notification.create({
+          userId: course.teacherId._id || course.teacherId,
+          title,
+          message,
+          type: "course"
+        });
+      }
+    }
+
+    const courseObj = course.toObject ? course.toObject() : course;
+    return res.json({ success: true, data: { ...courseObj, id: courseObj._id.toString() } });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -460,8 +514,16 @@ const getUsers = async (req, res) => {
     const query = search
       ? { $or: [{ fullName: { $regex: search, $options: "i" } }, { email: { $regex: search, $options: "i" } }] }
       : {};
-    const users = await User.find(query, "-password").limit(50).lean();
-    return res.json({ success: true, data: users });
+    const users = await User.find(query, "-password").populate("roleId").limit(100).lean();
+    
+    // Map to include role name on each user
+    const result = users.map(u => ({
+      ...u,
+      id: u._id.toString(),
+      role: u.roleId?.name || "User"
+    }));
+
+    return res.json({ success: true, data: result });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

@@ -51,8 +51,8 @@ export default function StudentsTab() {
   const filtered = students.filter(
     (s) =>
       !search ||
-      s.fullName.toLowerCase().includes(search.toLowerCase()) ||
-      s.email.toLowerCase().includes(search.toLowerCase())
+      (s.fullName && s.fullName.toLowerCase().includes(search.toLowerCase())) ||
+      (s.email && s.email.toLowerCase().includes(search.toLowerCase()))
   );
 
   const sendNotification = async () => {

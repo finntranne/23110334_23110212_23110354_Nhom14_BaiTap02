@@ -3,6 +3,7 @@ const router = express.Router();
 const teacherController = require("../controllers/teacherController");
 const { authenticate } = require("../middlewares/authMiddleware");
 const authorize = require("../middlewares/roleMiddleware");
+const upload = require("../middlewares/uploadMiddleware");
 
 // All teacher routes require authentication and teacher or admin role
 router.use(authenticate);
@@ -22,6 +23,7 @@ router.get("/courses/:courseId/sections", teacherController.getCourseSections);
 router.post("/sections", teacherController.createSection);
 router.delete("/sections/:id", teacherController.deleteSection);
 router.post("/lessons", teacherController.createLesson);
+router.put("/lessons/:id", teacherController.updateLesson);
 router.delete("/lessons/:id", teacherController.deleteLesson);
 
 // Students
@@ -43,5 +45,15 @@ router.delete("/announcements/:id", teacherController.deleteAnnouncement);
 
 // Categories
 router.get("/categories", teacherController.getCategories);
+
+// File Upload - with error handling for multer
+router.post("/upload", (req, res, next) => {
+  upload.single("file")(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    next();
+  });
+}, teacherController.uploadFile);
 
 module.exports = router;

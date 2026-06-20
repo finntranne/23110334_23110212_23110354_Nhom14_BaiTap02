@@ -1,5 +1,6 @@
 import React from "react";
 import { useSelector } from "react-redux";
+import NotificationDropdown from "../../../components/common/NotificationDropdown";
 
 const TAB_TITLES = {
   stats: "📊 Thống kê cá nhân",
@@ -37,6 +38,9 @@ export default function TeacherHeader({ activeTab }) {
           <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
           <span className="text-xs font-semibold text-cyan-700">Giảng viên đang hoạt động</span>
         </div>
+
+        {/* Notifications Dropdown */}
+        <NotificationDropdown lightBg={true} />
 
         {/* Avatar */}
         <div className="flex items-center gap-2">

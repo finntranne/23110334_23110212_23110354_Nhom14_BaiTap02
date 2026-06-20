@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, PlayCircle, Clock3, Award, ArrowLeft } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { getMyCourses } from '../services/enrollmentAPI';
+import { getImageUrl } from '../util/imageUrl';
 
 const MyCoursesPage = () => {
   const { user } = useSelector(state => state.auth);
@@ -17,12 +18,7 @@ const MyCoursesPage = () => {
           // Format data to match UI expectations
           const validEnrollments = res.data.data.filter(e => e.course);
           const formattedCourses = validEnrollments.map(enrollment => {
-            const raw = enrollment.course.thumbnail;
-            const thumbnail = raw
-              ? (raw.startsWith("http") || raw.startsWith("/")
-                ? raw
-                : `/images/courses/${raw}`)
-              : "https://picsum.photos/400/200";
+            const thumbnail = getImageUrl(enrollment.course.thumbnail);
             return {
               id: enrollment.courseId || enrollment.course?.id || enrollment.course?._id,
               title: enrollment.course?.title || '',

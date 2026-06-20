@@ -12,6 +12,7 @@ const QA = db.QA;
 const Announcement = db.Announcement;
 const Submission = db.Submission;
 const Notification = db.Notification;
+const { uploadToR2, deleteFromR2, extractFileNameFromUrl } = require("../services/uploadService");
 
 // Helper to calculate course sale price
 function getCourseSalePrice(course) {
@@ -29,16 +30,20 @@ const getStats = async (req, res) => {
     const teacherCourses = await Course.find({ teacherId }).lean();
     const courseIds = teacherCourses.map(c => c._id);
 
-    // 1. Total enrolled students (unique users enrolled in teacher's courses)
-    const enrollments = await Enrollment.find({ courseId: { $in: courseIds } }).lean();
-    const uniqueStudents = [...new Set(enrollments.map(e => e.userId.toString()))];
+    // 1. Total enrolled students (unique users enrolled in teacher's courses, filtering out deleted accounts)
+    const enrollments = await Enrollment.find({ courseId: { $in: courseIds } })
+      .populate("userId", "fullName email image")
+      .lean();
+    
+    const validEnrollments = enrollments.filter(e => e.userId);
+    const uniqueStudents = [...new Set(validEnrollments.map(e => e.userId._id.toString()))];
     const totalStudents = uniqueStudents.length;
 
     // 2. Avg course progress
     let avgProgress = 0;
-    if (enrollments.length > 0) {
-      const totalProgress = enrollments.reduce((sum, e) => sum + (e.progress || 0), 0);
-      avgProgress = Math.round((totalProgress / enrollments.length) * 10) / 10;
+    if (validEnrollments.length > 0) {
+      const totalProgress = validEnrollments.reduce((sum, e) => sum + (e.progress || 0), 0);
+      avgProgress = Math.round((totalProgress / validEnrollments.length) * 10) / 10;
     }
 
     // 3. Avg rating from Reviews
@@ -71,7 +76,7 @@ const getStats = async (req, res) => {
 
     // 5. Course Stats (performance per course)
     const courseStatsList = await Promise.all(teacherCourses.map(async (course) => {
-      const cEnrollments = enrollments.filter(e => e.courseId.toString() === course._id.toString());
+      const cEnrollments = validEnrollments.filter(e => e.courseId.toString() === course._id.toString());
       const cReviews = reviews.filter(r => r.courseId.toString() === course._id.toString());
       
       const cStudents = cEnrollments.length;
@@ -107,45 +112,132 @@ const getStats = async (req, res) => {
       { name: "1 sao", value: reviews.filter(r => r.rating === 1).length },
     ];
 
-    // 7. Monthly Stats (for the last 6 months)
+    // 7. Dynamic Stats for Chart depending on range (week, month, year)
+    const { range = "month" } = req.query;
     const monthlyStats = [];
     const now = new Date();
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const monthLabel = `T${d.getMonth() + 1}`;
-      
-      // Filter orders and enrollments in this month
-      const start = new Date(d.getFullYear(), d.getMonth(), 1);
-      const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
 
-      const mOrders = completedOrders.filter(o => {
-        const date = new Date(o.updatedAt || o.createdAt);
-        return date >= start && date <= end;
-      });
+    if (range === "week") {
+      // Last 7 days
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const dayLabel = `${d.getDate()}/${d.getMonth() + 1}`;
+        
+        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+        const end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
 
-      const mEnrollments = enrollments.filter(e => {
-        const date = new Date(e.createdAt);
-        return date >= start && date <= end;
-      });
+        const mOrders = completedOrders.filter(o => {
+          const date = new Date(o.updatedAt || o.createdAt);
+          return date >= start && date <= end;
+        });
 
-      let mRevenue = 0;
-      for (const order of mOrders) {
-        const matchingCourseIds = order.courseIds.filter(cid =>
-          courseIds.some(tcid => tcid.toString() === cid.toString())
-        );
-        for (const cid of matchingCourseIds) {
-          const course = teacherCourses.find(c => c._id.toString() === cid.toString());
-          if (course) {
-            mRevenue += getCourseSalePrice(course);
+        const mEnrollments = validEnrollments.filter(e => {
+          const date = new Date(e.createdAt);
+          return date >= start && date <= end;
+        });
+
+        const periodUniqueStudents = [...new Set(mEnrollments.map(e => e.userId._id.toString()))].length;
+
+        let mRevenue = 0;
+        for (const order of mOrders) {
+          const matchingCourseIds = order.courseIds.filter(cid =>
+            courseIds.some(tcid => tcid.toString() === cid.toString())
+          );
+          for (const cid of matchingCourseIds) {
+            const course = teacherCourses.find(c => c._id.toString() === cid.toString());
+            if (course) {
+              mRevenue += getCourseSalePrice(course);
+            }
           }
         }
-      }
 
-      monthlyStats.push({
-        month: monthLabel,
-        revenue: mRevenue,
-        students: mEnrollments.length
-      });
+        monthlyStats.push({
+          month: dayLabel,
+          revenue: mRevenue,
+          students: periodUniqueStudents
+        });
+      }
+    } else if (range === "year") {
+      // Last 12 months
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const monthLabel = `T${d.getMonth() + 1}/${d.getFullYear().toString().slice(-2)}`;
+        
+        const start = new Date(d.getFullYear(), d.getMonth(), 1);
+        const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
+
+        const mOrders = completedOrders.filter(o => {
+          const date = new Date(o.updatedAt || o.createdAt);
+          return date >= start && date <= end;
+        });
+
+        const mEnrollments = validEnrollments.filter(e => {
+          const date = new Date(e.createdAt);
+          return date >= start && date <= end;
+        });
+
+        const periodUniqueStudents = [...new Set(mEnrollments.map(e => e.userId._id.toString()))].length;
+
+        let mRevenue = 0;
+        for (const order of mOrders) {
+          const matchingCourseIds = order.courseIds.filter(cid =>
+            courseIds.some(tcid => tcid.toString() === cid.toString())
+          );
+          for (const cid of matchingCourseIds) {
+            const course = teacherCourses.find(c => c._id.toString() === cid.toString());
+            if (course) {
+              mRevenue += getCourseSalePrice(course);
+            }
+          }
+        }
+
+        monthlyStats.push({
+          month: monthLabel,
+          revenue: mRevenue,
+          students: periodUniqueStudents
+        });
+      }
+    } else {
+      // Default: month (last 6 months)
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const monthLabel = `T${d.getMonth() + 1}`;
+        
+        const start = new Date(d.getFullYear(), d.getMonth(), 1);
+        const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
+
+        const mOrders = completedOrders.filter(o => {
+          const date = new Date(o.updatedAt || o.createdAt);
+          return date >= start && date <= end;
+        });
+
+        const mEnrollments = validEnrollments.filter(e => {
+          const date = new Date(e.createdAt);
+          return date >= start && date <= end;
+        });
+
+        const periodUniqueStudents = [...new Set(mEnrollments.map(e => e.userId._id.toString()))].length;
+
+        let mRevenue = 0;
+        for (const order of mOrders) {
+          const matchingCourseIds = order.courseIds.filter(cid =>
+            courseIds.some(tcid => tcid.toString() === cid.toString())
+          );
+          for (const cid of matchingCourseIds) {
+            const course = teacherCourses.find(c => c._id.toString() === cid.toString());
+            if (course) {
+              mRevenue += getCourseSalePrice(course);
+            }
+          }
+        }
+
+        monthlyStats.push({
+          month: monthLabel,
+          revenue: mRevenue,
+          students: periodUniqueStudents
+        });
+      }
     }
 
     return res.json({
@@ -206,7 +298,7 @@ const getCourses = async (req, res) => {
 const createCourse = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
-    const { title, description, originalPrice, discountPercent, categoryId, newCategoryName, thumbnail, status } = req.body;
+    const { title, description, originalPrice, discountPercent, categoryId, newCategoryName, thumbnail, video, status } = req.body;
     
     let resolvedCategoryId = categoryId;
     if (newCategoryName && newCategoryName.trim()) {
@@ -236,6 +328,7 @@ const createCourse = async (req, res) => {
       discountPercent: discountPercent || 0,
       categoryId: resolvedCategoryId,
       thumbnail: thumbnail || "",
+      video: video || "",
       slug,
       status: status || "published",
       approvalStatus: "pending",
@@ -252,7 +345,7 @@ const updateCourse = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
     const { id } = req.params;
-    const { title, description, originalPrice, discountPercent, status, categoryId, newCategoryName } = req.body;
+    const { title, description, originalPrice, discountPercent, status, categoryId, newCategoryName, thumbnail, video } = req.body;
 
     const course = await Course.findOne({ _id: id, teacherId });
     if (!course) {
@@ -284,6 +377,8 @@ const updateCourse = async (req, res) => {
     if (discountPercent !== undefined) course.discountPercent = discountPercent;
     if (status) course.status = status;
     if (resolvedCategoryId) course.categoryId = resolvedCategoryId;
+    if (thumbnail !== undefined) course.thumbnail = thumbnail;
+    if (video !== undefined) course.video = video;
     course.updatedAt = Date.now();
 
     await course.save();
@@ -421,6 +516,37 @@ const createLesson = async (req, res) => {
     });
 
     return res.status(201).json({ success: true, data: lesson });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const updateLesson = async (req, res) => {
+  try {
+    const teacherId = new mongoose.Types.ObjectId(req.user.id);
+    const { id } = req.params;
+    const { title, type, videoUrl, content, orderIndex } = req.body;
+
+    const lesson = await Lesson.findById(id);
+    if (!lesson) {
+      return res.status(404).json({ success: false, message: "Lesson not found" });
+    }
+
+    const section = await Section.findById(lesson.sectionId);
+    const course = await Course.findOne({ _id: section.courseId, teacherId });
+    if (!course) {
+      return res.status(403).json({ success: false, message: "Unauthorized" });
+    }
+
+    const updates = { updatedAt: Date.now() };
+    if (title !== undefined) updates.title = title;
+    if (type !== undefined) updates.lessonType = type;
+    if (videoUrl !== undefined) updates.videoUrl = videoUrl;
+    if (content !== undefined) updates.content = content;
+    if (orderIndex !== undefined) updates.orderIndex = orderIndex;
+
+    const updatedLesson = await Lesson.findByIdAndUpdate(id, updates, { new: true });
+    return res.json({ success: true, data: updatedLesson });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -689,6 +815,40 @@ const deleteAnnouncement = async (req, res) => {
   }
 };
 
+const uploadFile = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: "Không có file để tải lên" });
+    }
+
+    const { fileType } = req.body; // "video" or "thumbnail"
+    const mimeType = req.file.mimetype;
+    const fileName = `${fileType}-${Date.now()}-${req.file.originalname}`;
+
+    const result = await uploadToR2(req.file.buffer, fileName, mimeType);
+
+    if (result.success) {
+      return res.status(200).json({
+        success: true,
+        url: result.url,
+        fileName: result.fileName,
+        message: "Tải lên thành công",
+      });
+    } else {
+      return res.status(500).json({
+        success: false,
+        message: `Lỗi tải lên: ${result.error}`,
+      });
+    }
+  } catch (err) {
+    console.error("Upload error:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
+
 const getCategories = async (req, res) => {
   try {
     const categories = await Category.find().lean();
@@ -708,6 +868,7 @@ module.exports = {
   createSection,
   deleteSection,
   createLesson,
+  updateLesson,
   deleteLesson,
   getStudents,
   notifyStudent,
@@ -718,5 +879,6 @@ module.exports = {
   getAnnouncements,
   createAnnouncement,
   deleteAnnouncement,
-  getCategories
+  getCategories,
+  uploadFile,
 };
