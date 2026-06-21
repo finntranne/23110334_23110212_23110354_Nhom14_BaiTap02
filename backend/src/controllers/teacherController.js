@@ -12,6 +12,7 @@ const QA = db.QA;
 const Announcement = db.Announcement;
 const Submission = db.Submission;
 const Notification = db.Notification;
+const couponService = require("../services/couponService");
 
 // Helper to calculate course sale price
 function getCourseSalePrice(course) {
@@ -698,6 +699,63 @@ const getCategories = async (req, res) => {
   }
 };
 
+// =======================================
+// COUPONS MANAGEMENT (TEACHER)
+// =======================================
+function mapErrorToResponse(res, err) {
+  const msg = err.message || "Đã xảy ra lỗi hệ thống";
+  if (msg.includes("Không tìm thấy")) {
+    return res.status(404).json({ success: false, message: msg });
+  }
+  if (msg.includes("không có quyền")) {
+    return res.status(403).json({ success: false, message: msg });
+  }
+  if (msg.includes("đã tồn tại")) {
+    return res.status(409).json({ success: false, message: msg });
+  }
+  if (msg.includes("không được") || msg.includes("phải") || msg.includes("bắt buộc") || msg.includes("không hợp lệ")) {
+    return res.status(400).json({ success: false, message: msg });
+  }
+  return res.status(500).json({ success: false, message: msg });
+}
+
+const getTeacherCoupons = async (req, res) => {
+  try {
+    const coupons = await couponService.getCoupons(req.user.id);
+    return res.json({ success: true, data: coupons });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
+const createTeacherCoupon = async (req, res) => {
+  try {
+    const coupon = await couponService.createCoupon(req.body, req.user.id);
+    return res.status(201).json({ success: true, data: coupon });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
+const updateTeacherCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const coupon = await couponService.updateCoupon(id, req.body, req.user.id);
+    return res.json({ success: true, data: coupon });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
+const deleteTeacherCoupon = async (req, res) => {
+  try {
+    await couponService.deleteCoupon(req.params.id, req.user.id);
+    return res.json({ success: true, message: "Đã xóa mã giảm giá" });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
 module.exports = {
   getStats,
   getCourses,
@@ -718,5 +776,9 @@ module.exports = {
   getAnnouncements,
   createAnnouncement,
   deleteAnnouncement,
-  getCategories
+  getCategories,
+  getTeacherCoupons,
+  createTeacherCoupon,
+  updateTeacherCoupon,
+  deleteTeacherCoupon
 };

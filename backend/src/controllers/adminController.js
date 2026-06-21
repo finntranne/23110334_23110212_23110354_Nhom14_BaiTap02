@@ -6,6 +6,7 @@ const Review = db.Review;
 const Enrollment = db.Enrollment;
 const Coupon = db.Coupon;
 const Category = require("../models/category");
+const couponService = require("../services/couponService");
 
 // =======================================
 // HELPER
@@ -25,6 +26,22 @@ function startOfMonth(date) {
 }
 function endOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+}
+function mapErrorToResponse(res, err) {
+  const msg = err.message || "Đã xảy ra lỗi hệ thống";
+  if (msg.includes("Không tìm thấy")) {
+    return res.status(404).json({ success: false, message: msg });
+  }
+  if (msg.includes("không có quyền")) {
+    return res.status(403).json({ success: false, message: msg });
+  }
+  if (msg.includes("đã tồn tại")) {
+    return res.status(409).json({ success: false, message: msg });
+  }
+  if (msg.includes("không được") || msg.includes("phải") || msg.includes("bắt buộc") || msg.includes("không hợp lệ")) {
+    return res.status(400).json({ success: false, message: msg });
+  }
+  return res.status(500).json({ success: false, message: msg });
 }
 
 // =======================================
@@ -161,7 +178,7 @@ const getNewCustomersChart = async (req, res) => {
     let start, end, groupFormat;
 
     if (range === "week") {
-      start = new Date(now); start.setDate(now.getDate() - 6); start.setHours(0,0,0,0);
+      start = new Date(now); start.setDate(now.getDate() - 6); start.setHours(0, 0, 0, 0);
       end = endOfDay(now);
       groupFormat = { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } };
     } else if (range === "year") {
@@ -353,41 +370,38 @@ const deleteCourse = async (req, res) => {
 // =======================================
 const getCoupons = async (req, res) => {
   try {
-    const coupons = await Coupon.find().sort({ createdAt: -1 })
-      .populate("userIds", "fullName email")
-      .lean();
+    const coupons = await couponService.getCoupons();
     return res.json({ success: true, data: coupons });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    return mapErrorToResponse(res, err);
   }
 };
 
 const createCoupon = async (req, res) => {
   try {
-    const coupon = await Coupon.create({ ...req.body });
+    const coupon = await couponService.createCoupon(req.body, req.user.id);
     return res.status(201).json({ success: true, data: coupon });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    return mapErrorToResponse(res, err);
   }
 };
 
 const updateCoupon = async (req, res) => {
   try {
     const { id } = req.params;
-    const coupon = await Coupon.findByIdAndUpdate(id, { ...req.body, updatedAt: Date.now() }, { new: true });
-    if (!coupon) return res.status(404).json({ success: false, message: "Không tìm thấy mã giảm giá" });
+    const coupon = await couponService.updateCoupon(id, req.body, null); // admin can update any
     return res.json({ success: true, data: coupon });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    return mapErrorToResponse(res, err);
   }
 };
 
 const deleteCoupon = async (req, res) => {
   try {
-    await Coupon.findByIdAndDelete(req.params.id);
+    await couponService.deleteCoupon(req.params.id, null); // admin can delete any
     return res.json({ success: true, message: "Đã xóa mã giảm giá" });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    return mapErrorToResponse(res, err);
   }
 };
 

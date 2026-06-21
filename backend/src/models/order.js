@@ -35,6 +35,11 @@ const OrderSchema = new mongoose.Schema({
   paymentInfo: {
     type: mongoose.Schema.Types.Mixed
   },
+  coupon: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Coupon",
+    default: null
+  },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });

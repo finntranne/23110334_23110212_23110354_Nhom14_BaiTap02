@@ -5,8 +5,8 @@ import api from "./api";
  * @param {Array<string>} courseIds - List of course IDs to pay
  * @param {string} paymentMethod - 'vnpay', 'momo', or 'zalopay'
  */
-export const createPaymentUrl = async (courseIds, paymentMethod) => {
-  const response = await api.post("/payment/create-url", { courseIds, paymentMethod });
+export const createPaymentUrl = async (courseIds, paymentMethod, couponCode) => {
+  const response = await api.post("/payment/create-url", { courseIds, paymentMethod, couponCode });
   return response.data;
 };
 
