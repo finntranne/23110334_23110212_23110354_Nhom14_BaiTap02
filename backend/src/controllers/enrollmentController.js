@@ -28,7 +28,6 @@ const getMyEnrollments = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
-
 const updateProgress = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -52,4 +51,31 @@ const updateProgress = async (req, res) => {
   }
 };
 
-module.exports = { getMyEnrollments, updateProgress };
+const submitQuiz = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { courseId, lessonId } = req.params;
+    const { quizTitle, score, answers } = req.body;
+
+    if (!quizTitle) {
+      return res.status(400).json({ success: false, message: "Thiếu tiêu đề Quiz" });
+    }
+
+    const submission = await db.Submission.create({
+      userId,
+      courseId,
+      lessonId,
+      quizTitle,
+      score: score !== undefined ? Number(score) : null,
+      answers: answers || [],
+    });
+
+    return res.status(201).json({ success: true, data: submission });
+  } catch (error) {
+    console.error("Error in submitQuiz:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+module.exports = { getMyEnrollments, updateProgress, submitQuiz };
+

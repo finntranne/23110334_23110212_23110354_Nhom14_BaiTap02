@@ -90,6 +90,7 @@ router.use("/payment", require("./paymentRoutes"));
 
 router.get("/my-courses", authenticate, require("../controllers/enrollmentController").getMyEnrollments);
 router.put("/my-courses/:courseId/progress", authenticate, require("../controllers/enrollmentController").updateProgress);
+router.post("/my-courses/:courseId/lessons/:lessonId/submit-quiz", authenticate, require("../controllers/enrollmentController").submitQuiz);
 
 router.use("/notifications", require("./notificationRoutes"));
 

@@ -536,13 +536,17 @@ function CourseContentManager({ course, onBack }) {
   const [loading, setLoading] = useState(true);
   const [expandedChapter, setExpandedChapter] = useState(null);
   const [showAddLesson, setShowAddLesson] = useState(null);
-  const [newLesson, setNewLesson] = useState({ title: "", type: "video" });
+  const [newLesson, setNewLesson] = useState({ title: "", type: "video", questions: [] });
 
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
 
   const [editingLessonId, setEditingLessonId] = useState(null);
-  const [editLessonForm, setEditLessonForm] = useState({ title: "", type: "video" });
+  const [editLessonForm, setEditLessonForm] = useState({ title: "", type: "video", questions: [] });
+
+  const [showQuizModal, setShowQuizModal] = useState(false);
+  const [quizModalTarget, setQuizModalTarget] = useState(null); // 'new' | 'edit'
+  const [quizQuestions, setQuizQuestions] = useState([]);
 
   useEffect(() => {
     fetchSections();
@@ -575,7 +579,7 @@ function CourseContentManager({ course, onBack }) {
     setUploading(true);
     try {
       let fileUrl = "";
-      if (selectedFile) {
+      if (selectedFile && newLesson.type !== "quiz") {
         // Upload via teacher upload API
         const uploadRes = await teacherAPI.uploadFile(selectedFile, newLesson.type === "video" ? "video" : "document");
         if (uploadRes.success) {
@@ -595,6 +599,8 @@ function CourseContentManager({ course, onBack }) {
 
       if (newLesson.type === "video") {
         payload.videoUrl = fileUrl;
+      } else if (newLesson.type === "quiz") {
+        payload.content = JSON.stringify(newLesson.questions || []);
       } else {
         payload.content = fileUrl; // URL for pdf/word/document
       }
@@ -602,7 +608,7 @@ function CourseContentManager({ course, onBack }) {
       const res = await teacherAPI.createLesson(payload);
       if (res.success) {
         fetchSections();
-        setNewLesson({ title: "", type: "video" });
+        setNewLesson({ title: "", type: "video", questions: [] });
         setSelectedFile(null);
         setShowAddLesson(null);
       }
@@ -614,12 +620,21 @@ function CourseContentManager({ course, onBack }) {
   };
 
   const startEditLesson = (lesson) => {
+    let questions = [];
+    if ((lesson.type || lesson.lessonType) === "quiz" && lesson.content) {
+      try {
+        questions = JSON.parse(lesson.content);
+      } catch (err) {
+        console.error("Failed to parse quiz questions:", err);
+      }
+    }
     setEditingLessonId(lesson.id);
     setEditLessonForm({
       title: lesson.title,
       type: lesson.type || "video",
       videoUrl: lesson.videoUrl || "",
       content: lesson.content || "",
+      questions: questions,
     });
     setSelectedFile(null);
   };
@@ -629,8 +644,12 @@ function CourseContentManager({ course, onBack }) {
     setUploading(true);
     try {
       let payload = { ...editLessonForm };
-      
-      if (selectedFile) {
+      delete payload.questions;
+
+      if (editLessonForm.type === "quiz") {
+        payload.content = JSON.stringify(editLessonForm.questions || []);
+        payload.videoUrl = "";
+      } else if (selectedFile) {
         const uploadRes = await teacherAPI.uploadFile(selectedFile, editLessonForm.type === "video" ? "video" : "document");
         if (uploadRes.success) {
           if (editLessonForm.type === "video") {
@@ -660,7 +679,17 @@ function CourseContentManager({ course, onBack }) {
     }
   };
 
+  const handleSaveQuiz = (updatedQuestions) => {
+    if (quizModalTarget === "new") {
+      setNewLesson({ ...newLesson, questions: updatedQuestions });
+    } else if (quizModalTarget === "edit") {
+      setEditLessonForm({ ...editLessonForm, questions: updatedQuestions });
+    }
+    setShowQuizModal(false);
+  };
+
   const removeLesson = async (lessonId) => {
+
     if (!confirm("Bạn chắc chắn muốn xóa bài học này?")) return;
     try {
       const res = await teacherAPI.deleteLesson(lessonId);
@@ -787,7 +816,7 @@ function CourseContentManager({ course, onBack }) {
                           </select>
                         </div>
 
-                        {editLessonForm.type !== "quiz" && (
+                        {editLessonForm.type !== "quiz" ? (
                           <div className="flex flex-col gap-1.5 text-xs text-gray-600 bg-white p-3 rounded-lg border border-gray-100">
                             {(editLessonForm.videoUrl || editLessonForm.content) && (
                               <div className="mb-1 text-gray-500 truncate max-w-lg">
@@ -805,6 +834,22 @@ function CourseContentManager({ course, onBack }) {
                               {selectedFile && (
                                 <button type="button" onClick={() => setSelectedFile(null)} className="text-[10px] text-red-500 font-bold hover:underline">Hủy chọn</button>
                               )}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-1.5 text-xs text-gray-600 bg-white p-3 rounded-lg border border-gray-100">
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setQuizModalTarget("edit");
+                                  setQuizQuestions(editLessonForm.questions || []);
+                                  setShowQuizModal(true);
+                                }}
+                                className="px-4 py-2 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-semibold hover:bg-cyan-100 transition flex items-center gap-1.5"
+                              >
+                                ⚙️ Thiết lập câu hỏi Quiz ({editLessonForm.questions?.length || 0} câu)
+                              </button>
                             </div>
                           </div>
                         )}
@@ -895,7 +940,7 @@ function CourseContentManager({ course, onBack }) {
                     </div>
 
                     {/* File Upload Selector */}
-                    {newLesson.type !== "quiz" && (
+                    {newLesson.type !== "quiz" ? (
                       <div className="flex items-center gap-3">
                         <label className="text-xs font-semibold text-gray-600">
                           {newLesson.type === "video" ? "Tải lên Video (Cloudflare R2):" : "Đính kèm tệp (pdf, word,...) :"}
@@ -915,6 +960,20 @@ function CourseContentManager({ course, onBack }) {
                             Hủy chọn tệp
                           </button>
                         )}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuizModalTarget("new");
+                            setQuizQuestions(newLesson.questions || []);
+                            setShowQuizModal(true);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-semibold hover:bg-cyan-100 transition flex items-center gap-1.5"
+                        >
+                          ⚙️ Thiết lập câu hỏi Quiz ({newLesson.questions?.length || 0} câu)
+                        </button>
                       </div>
                     )}
 
@@ -960,6 +1019,194 @@ function CourseContentManager({ course, onBack }) {
           </div>
         ))}
       </div>
+      
+      <QuizBuilderModal
+        isOpen={showQuizModal}
+        onClose={() => setShowQuizModal(false)}
+        onSave={handleSaveQuiz}
+        initialQuestions={quizQuestions}
+      />
     </div>
   );
 }
+
+function QuizBuilderModal({ isOpen, onClose, onSave, initialQuestions }) {
+  const [questions, setQuestions] = useState([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    if (initialQuestions && Array.isArray(initialQuestions)) {
+      setQuestions(JSON.parse(JSON.stringify(initialQuestions))); // deep copy
+    } else {
+      setQuestions([]);
+    }
+    setActiveIndex(0);
+  }, [initialQuestions, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleAddQuestion = () => {
+    const newQ = {
+      question: "Câu hỏi mới",
+      options: ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"],
+      correctAnswer: 0,
+      explanation: "",
+    };
+    setQuestions([...questions, newQ]);
+    setActiveIndex(questions.length);
+  };
+
+  const handleDeleteQuestion = (index, e) => {
+    e.stopPropagation();
+    const updated = questions.filter((_, i) => i !== index);
+    setQuestions(updated);
+    if (activeIndex >= updated.length) {
+      setActiveIndex(Math.max(0, updated.length - 1));
+    }
+  };
+
+  const handleUpdateQuestionField = (field, value) => {
+    const updated = [...questions];
+    updated[activeIndex][field] = value;
+    setQuestions(updated);
+  };
+
+  const handleUpdateOption = (optIndex, value) => {
+    const updated = [...questions];
+    updated[activeIndex].options[optIndex] = value;
+    setQuestions(updated);
+  };
+
+  const activeQ = questions[activeIndex];
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 text-gray-800">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[85vh]">
+        {/* Header */}
+        <div className="px-6 py-4 bg-gradient-to-r from-cyan-600 to-blue-600 text-white flex items-center justify-between">
+          <h3 className="font-bold text-lg flex items-center gap-2">
+            📝 Thiết lập bộ câu hỏi Quiz ({questions.length} câu)
+          </h3>
+          <button onClick={onClose} className="text-white hover:text-cyan-100 transition text-2xl font-bold">&times;</button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 flex overflow-hidden min-h-[400px]">
+          {/* Left panel: List of questions */}
+          <div className="w-1/3 border-r border-gray-100 overflow-y-auto p-4 flex flex-col justify-between bg-gray-50/50">
+            <div className="space-y-2">
+              {questions.map((q, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`flex items-center justify-between p-3 rounded-xl cursor-pointer border transition text-sm ${
+                    activeIndex === idx
+                      ? "bg-cyan-50 border-cyan-300 text-cyan-750 font-semibold"
+                      : "bg-white border-gray-200 hover:bg-gray-50 text-gray-750"
+                  }`}
+                >
+                  <span className="truncate flex-1">
+                    Câu {idx + 1}: {q.question || "(Trống)"}
+                  </span>
+                  <button
+                    onClick={(e) => handleDeleteQuestion(idx, e)}
+                    className="text-xs text-red-400 hover:text-red-650 transition px-1 ml-2 font-bold"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              {questions.length === 0 && (
+                <div className="text-center py-10 text-gray-400 text-xs italic">
+                  Chưa có câu hỏi nào. Nhấn nút bên dưới để bắt đầu.
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={handleAddQuestion}
+              className="mt-4 w-full py-2.5 rounded-xl border-2 border-dashed border-cyan-300 text-cyan-600 text-sm font-semibold hover:bg-cyan-50/50 transition text-center"
+            >
+              + Thêm câu hỏi
+            </button>
+          </div>
+
+          {/* Right panel: Edit question details */}
+          <div className="w-2/3 p-6 overflow-y-auto bg-white">
+            {activeQ ? (
+              <div className="space-y-5">
+                <div>
+                  <label className="text-xs font-bold text-gray-750 mb-1.5 block">Nội dung câu hỏi *</label>
+                  <textarea
+                    value={activeQ.question}
+                    onChange={(e) => handleUpdateQuestionField("question", e.target.value)}
+                    rows={3}
+                    placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
+                    className="w-full border border-gray-205 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <label className="text-xs font-bold text-gray-750 block">Các đáp án lựa chọn & Đánh dấu đáp án đúng *</label>
+                  {activeQ.options.map((opt, oIdx) => (
+                    <div key={oIdx} className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        name={`correctAnswer_${activeIndex}`}
+                        checked={activeQ.correctAnswer === oIdx}
+                        onChange={() => handleUpdateQuestionField("correctAnswer", oIdx)}
+                        className="w-4 h-4 text-cyan-600 focus:ring-cyan-500 border-gray-300"
+                      />
+                      <span className="text-sm font-bold text-gray-450 w-4">
+                        {String.fromCharCode(65 + oIdx)}
+                      </span>
+                      <input
+                        value={opt}
+                        onChange={(e) => handleUpdateOption(oIdx, e.target.value)}
+                        placeholder={`Đáp án ${String.fromCharCode(65 + oIdx)}`}
+                        className="flex-1 border border-gray-250 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/20"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-gray-750 mb-1.5 block">Giải thích đáp án đúng (Không bắt buộc)</label>
+                  <textarea
+                    value={activeQ.explanation || ""}
+                    onChange={(e) => handleUpdateQuestionField("explanation", e.target.value)}
+                    rows={2}
+                    placeholder="Giải thích vì sao đáp án này đúng để giúp học sinh ôn tập..."
+                    className="w-full border border-gray-205 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center text-gray-450">
+                <span className="text-5xl mb-2">👈</span>
+                <p className="text-sm font-medium">Vui lòng chọn hoặc thêm câu hỏi mới từ thanh bên trái</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-gray-150 flex justify-end gap-3 bg-gray-50">
+          <button
+            onClick={onClose}
+            className="px-5 py-2 rounded-xl border border-gray-250 text-gray-655 text-sm font-semibold hover:bg-white transition"
+          >
+            Hủy
+          </button>
+          <button
+            onClick={() => onSave(questions)}
+            className="px-6 py-2 rounded-xl text-white text-sm font-semibold shadow-md hover:brightness-110 transition bg-gradient-to-r from-cyan-600 to-blue-600"
+          >
+            Lưu bộ câu hỏi
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+

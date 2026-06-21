@@ -109,6 +109,7 @@ const teacherAPI = {
       headers: {
         "Content-Type": "multipart/form-data",
       },
+      timeout: 1800000, // 30 minutes timeout for large files (videos)
     });
     return res.data;
   },

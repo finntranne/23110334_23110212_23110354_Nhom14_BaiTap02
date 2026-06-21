@@ -41,7 +41,8 @@ class SectionController {
           if (!isEnrolled && !lesson.isPreview) {
             return {
               ...lesson,
-              videoUrl: "" // Mask video URL
+              videoUrl: "", // Mask video URL
+              content: ""   // Mask document/quiz content
             };
           }
           return lesson;

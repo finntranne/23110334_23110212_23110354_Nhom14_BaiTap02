@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import api from "../services/api";
 import toast from "react-hot-toast";
+import { getFileUrl } from "../util/imageUrl";
 
 const getYoutubeEmbedUrl = (url) => {
   if (!url) return null;
@@ -33,6 +34,17 @@ const CourseLearningPage = () => {
   const [completedLessons, setCompletedLessons] = useState([]); // List of lesson IDs
   const [openSections, setOpenSections] = useState({});
   const [videoLoading, setVideoLoading] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [videoQualities, setVideoQualities] = useState([]); // [{ index: number, height: number }]
+  const [currentQualityIndex, setCurrentQualityIndex] = useState(-1); // -1 = Auto
+
+  // Quiz States
+  const [quizState, setQuizState] = useState("intro"); // 'intro' | 'playing' | 'result'
+  const [quizQuestions, setQuizQuestions] = useState([]);
+  const [studentAnswers, setStudentAnswers] = useState({});
+  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+  const [quizScore, setQuizScore] = useState(null);
+  const [submittingQuiz, setSubmittingQuiz] = useState(false);
 
   // Get all lessons in order
   const allLessons = sections.reduce((acc, s) => [...acc, ...(s.lessons || [])], []);
@@ -41,10 +53,298 @@ const CourseLearningPage = () => {
   const nextLesson = activeLessonIndex >= 0 && activeLessonIndex < allLessons.length - 1 ? allLessons[activeLessonIndex + 1] : null;
 
 
-  // Reset video loading state when lesson changes
+  // Reset video loading state and setup quiz when lesson changes
   useEffect(() => {
     setVideoLoading(false);
+    
+    if (activeLesson && (activeLesson.lessonType === "quiz" || activeLesson.type === "quiz")) {
+      setQuizState("intro");
+      setStudentAnswers({});
+      setCurrentQuestionIdx(0);
+      setQuizScore(null);
+      let parsed = [];
+      if (activeLesson.content) {
+        try {
+          parsed = JSON.parse(activeLesson.content);
+        } catch (e) {
+          console.error("Failed to parse quiz questions:", e);
+        }
+      }
+      setQuizQuestions(parsed);
+    }
   }, [activeLesson]);
+
+  const handleSubmitQuiz = async () => {
+    // Check if all questions are answered
+    const unansweredCount = quizQuestions.filter((_, idx) => studentAnswers[idx] === undefined).length;
+    if (unansweredCount > 0) {
+      const confirmSubmit = window.confirm(`Bạn còn ${unansweredCount} câu chưa trả lời. Bạn có chắc muốn nộp bài?`);
+      if (!confirmSubmit) return;
+    }
+
+    let correctCount = 0;
+    quizQuestions.forEach((q, idx) => {
+      if (studentAnswers[idx] === q.correctAnswer) {
+        correctCount++;
+      }
+    });
+
+    const scorePercent = Math.round((correctCount / quizQuestions.length) * 100);
+    setSubmittingQuiz(true);
+
+    try {
+      // call api to submit quiz
+      await api.post(`/my-courses/${courseId}/lessons/${activeLesson.id || activeLesson._id}/submit-quiz`, {
+        quizTitle: activeLesson.title,
+        score: scorePercent,
+        answers: quizQuestions.map((q, idx) => {
+          const ansIdx = studentAnswers[idx];
+          return ansIdx !== undefined ? q.options[ansIdx] : "Chưa chọn";
+        })
+      });
+
+      setQuizScore(scorePercent);
+      setQuizState("result");
+
+      // Auto mark completed if score is passing (>= 50%)
+      if (scorePercent >= 50 && !completedLessons.includes(activeLesson.id || activeLesson._id)) {
+        await handleToggleComplete(activeLesson.id || activeLesson._id);
+        toast.success(`Chúc mừng! Bạn đã hoàn thành bài quiz với điểm số ${scorePercent}%!`);
+      } else {
+        toast.success("Đã ghi nhận kết quả bài làm!");
+      }
+    } catch (err) {
+      console.error("Failed to submit quiz:", err);
+      toast.error("Không thể gửi kết quả bài làm lên hệ thống.");
+    } finally {
+      setSubmittingQuiz(false);
+    }
+  };
+
+  const renderQuizContent = () => {
+    if (!quizQuestions || quizQuestions.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center p-8 text-center min-h-[300px]">
+          <span className="text-4xl mb-3">📝</span>
+          <h3 className="text-lg font-bold text-white mb-1">Chưa thiết lập bộ câu hỏi</h3>
+          <p className="text-slate-400 text-sm max-w-md">Bài tập này chưa có bộ câu hỏi trắc nghiệm nào từ giảng viên.</p>
+        </div>
+      );
+    }
+
+    if (quizState === "intro") {
+      return (
+        <div className="flex flex-col items-center justify-center p-8 text-center min-h-[350px] space-y-6">
+          <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-3xl text-blue-400">
+            📝
+          </div>
+          <div>
+            <h3 className="text-2xl font-bold text-white">{activeLesson.title}</h3>
+            <p className="text-slate-455 text-sm mt-2 max-w-md">
+              Bài kiểm tra trắc nghiệm gồm có <strong className="text-blue-400">{quizQuestions.length} câu hỏi</strong> giúp bạn ôn tập và đánh giá mức độ tiếp thu kiến thức bài học.
+            </p>
+            <p className="text-slate-500 text-xs mt-1">Đạt tối thiểu 50% số điểm để hoàn thành bài tập này.</p>
+          </div>
+          <button
+            onClick={() => setQuizState("playing")}
+            className="px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition shadow-lg active:scale-95"
+          >
+            Bắt đầu làm bài
+          </button>
+        </div>
+      );
+    }
+
+    if (quizState === "playing") {
+      const currentQ = quizQuestions[currentQuestionIdx];
+      const isLastQuestion = currentQuestionIdx === quizQuestions.length - 1;
+      const selectedOptionIdx = studentAnswers[currentQuestionIdx];
+
+      return (
+        <div className="flex flex-col justify-between min-h-[400px] p-6 space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div>
+              <span className="text-xs text-slate-400 font-semibold tracking-wider uppercase block">Đang làm bài tập</span>
+              <h4 className="text-sm font-bold text-white mt-1">Câu hỏi {currentQuestionIdx + 1} / {quizQuestions.length}</h4>
+            </div>
+            {/* Progress bar */}
+            <div className="w-32 bg-slate-800 h-2 rounded-full overflow-hidden shrink-0">
+              <div
+                className="h-full bg-blue-500 transition-all duration-300"
+                style={{ width: `${((currentQuestionIdx + 1) / quizQuestions.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Question Body */}
+          <div className="flex-1 space-y-4">
+            <p className="text-slate-100 font-semibold text-base leading-relaxed">{currentQ.question}</p>
+            <div className="grid grid-cols-1 gap-3 pt-2">
+              {currentQ.options.map((opt, optIdx) => {
+                const isSelected = selectedOptionIdx === optIdx;
+                return (
+                  <button
+                    key={optIdx}
+                    onClick={() => setStudentAnswers({ ...studentAnswers, [currentQuestionIdx]: optIdx })}
+                    className={`w-full text-left p-4 rounded-xl border text-sm font-medium transition flex items-center gap-3 active:scale-98 ${
+                      isSelected
+                        ? "bg-blue-600/10 border-blue-500 text-blue-300"
+                        : "bg-slate-900 border-slate-800 hover:bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                      isSelected ? "bg-blue-500 text-white" : "bg-slate-800 text-slate-400"
+                    }`}>
+                      {String.fromCharCode(65 + optIdx)}
+                    </span>
+                    <span>{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="flex items-center justify-between border-t border-slate-800 pt-4">
+            <button
+              onClick={() => setCurrentQuestionIdx(currentQuestionIdx - 1)}
+              disabled={currentQuestionIdx === 0}
+              className="px-4 py-2.5 rounded-xl border border-slate-800 hover:bg-slate-805 text-slate-300 disabled:opacity-40 disabled:hover:bg-transparent text-sm font-bold transition flex items-center gap-1.5"
+            >
+              <ChevronLeft size={16} />
+              <span>Câu trước</span>
+            </button>
+
+            {isLastQuestion ? (
+              <button
+                onClick={handleSubmitQuiz}
+                disabled={submittingQuiz}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white font-bold text-sm transition shadow-md active:scale-95 flex items-center gap-2"
+              >
+                {submittingQuiz ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Đang nộp...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Nộp bài</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-bold transition flex items-center gap-1.5"
+              >
+                <span>Câu tiếp</span>
+                <ChevronRight size={16} />
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (quizState === "result") {
+      const correctCount = Math.round((quizScore / 100) * quizQuestions.length);
+      const isPassed = quizScore >= 50;
+
+      return (
+        <div className="flex flex-col p-6 space-y-6 max-h-[550px] overflow-y-auto">
+          {/* Header result */}
+          <div className="text-center py-4 space-y-2 bg-slate-900/50 rounded-2xl border border-slate-800 p-4">
+            <span className="text-4xl">{isPassed ? "🎉" : "📚"}</span>
+            <h3 className="text-xl font-bold text-white">Kết quả bài làm</h3>
+            <p className="text-3xl font-extrabold text-blue-400 font-mono">{quizScore}%</p>
+            <p className="text-sm text-slate-400">
+              Chính xác <strong className="text-slate-200">{correctCount} / {quizQuestions.length}</strong> câu hỏi.
+            </p>
+            <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+              isPassed ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-red-500/10 text-red-400 border border-red-500/20"
+            }`}>
+              {isPassed ? "Đạt yêu cầu (Passed)" : "Chưa đạt yêu cầu"}
+            </span>
+          </div>
+
+          {/* Analysis list */}
+          <div className="space-y-4">
+            <h4 className="font-bold text-slate-200 text-sm border-b border-slate-800 pb-2">Xem lại đáp án chi tiết</h4>
+            {quizQuestions.map((q, idx) => {
+              const selectedAns = studentAnswers[idx];
+              const isCorrect = selectedAns === q.correctAnswer;
+
+              return (
+                <div key={idx} className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                  <div className="flex items-start gap-2 justify-between">
+                    <h5 className="font-semibold text-slate-100 text-sm flex-1">
+                      Câu {idx + 1}: {q.question}
+                    </h5>
+                    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0 ${
+                      isCorrect ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+                    }`}>
+                      {isCorrect ? "Đúng" : "Sai"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
+                    {q.options.map((opt, optIdx) => {
+                      const isOptionSelected = selectedAns === optIdx;
+                      const isOptionCorrect = q.correctAnswer === optIdx;
+
+                      let optStyle = "bg-slate-950 border-slate-850 text-slate-400";
+                      if (isOptionSelected && isCorrect) {
+                        optStyle = "bg-emerald-500/10 border-emerald-500 text-emerald-300";
+                      } else if (isOptionSelected && !isCorrect) {
+                        optStyle = "bg-red-500/10 border-red-500 text-red-300";
+                      } else if (isOptionCorrect) {
+                        optStyle = "border-emerald-500/50 bg-emerald-500/5 text-emerald-350";
+                      }
+
+                      return (
+                        <div key={optIdx} className={`p-2.5 rounded-lg border flex items-center gap-2 ${optStyle}`}>
+                          <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                            isOptionSelected ? (isCorrect ? "bg-emerald-500 text-white" : "bg-red-500 text-white") : "bg-slate-800 text-slate-500"
+                          }`}>
+                            {String.fromCharCode(65 + optIdx)}
+                          </span>
+                          <span>{opt}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {q.explanation && (
+                    <div className="bg-slate-955 p-3 rounded-lg text-xs text-slate-400 border-l-2 border-blue-500">
+                      <strong className="text-slate-300 block mb-1">Giải thích:</strong>
+                      {q.explanation}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Action Footer */}
+          <div className="flex justify-center pt-2">
+            <button
+              onClick={() => {
+                setQuizState("playing");
+                setStudentAnswers({});
+                setCurrentQuestionIdx(0);
+                setQuizScore(null);
+              }}
+              className="px-6 py-2.5 rounded-xl border border-slate-800 hover:bg-slate-850 text-slate-200 text-sm font-bold transition active:scale-95"
+            >
+              Làm lại bài kiểm tra
+            </button>
+          </div>
+        </div>
+      );
+    }
+  };
+
 
   useEffect(() => {
     const fetchLearningData = async () => {
@@ -213,17 +513,18 @@ const CourseLearningPage = () => {
     if (!video) return;
 
     const isHlsUrl = activeLesson.videoUrl.includes(".m3u8");
+    const resolvedVideoUrl = getFileUrl(activeLesson.videoUrl);
 
     if (isHlsUrl) {
       const loadHls = () => {
         if (window.Hls) {
-          initHls(window.Hls, video, activeLesson.videoUrl);
+          initHls(window.Hls, video, resolvedVideoUrl);
         } else {
           const script = document.createElement("script");
           script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
           script.onload = () => {
             if (window.Hls) {
-              initHls(window.Hls, video, activeLesson.videoUrl);
+              initHls(window.Hls, video, resolvedVideoUrl);
             }
           };
           document.head.appendChild(script);
@@ -236,7 +537,10 @@ const CourseLearningPage = () => {
         video.hlsInstance.destroy();
         video.hlsInstance = null;
       }
-      video.src = activeLesson.videoUrl;
+      video.src = resolvedVideoUrl;
+      video.playbackRate = playbackSpeed;
+      setVideoQualities([]);
+      setCurrentQualityIndex(-1);
     }
 
     return () => {
@@ -264,6 +568,18 @@ const CourseLearningPage = () => {
       videoElement.hlsInstance = hls;
 
       hls.on(HlsClass.Events.MANIFEST_PARSED, () => {
+        // Retrieve available HLS qualities
+        if (hls.levels && hls.levels.length > 0) {
+          const levels = hls.levels.map((level, idx) => ({
+            index: idx,
+            height: level.height,
+            bitrate: level.bitrate
+          }));
+          setVideoQualities(levels);
+          setCurrentQualityIndex(hls.currentLevel);
+        }
+        // Apply current playback speed
+        videoElement.playbackRate = playbackSpeed;
         // Auto play when ready
         videoElement.play().catch(() => {});
       });
@@ -370,6 +686,7 @@ const CourseLearningPage = () => {
 
 
   const youtubeEmbedUrl = activeLesson ? getYoutubeEmbedUrl(activeLesson.videoUrl) : null;
+  const isCurrentLessonLocked = activeLesson && !activeLesson.isPreview && !course?.isEnrolled;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-[Be_Vietnam_Pro,sans-serif]">
@@ -416,71 +733,226 @@ const CourseLearningPage = () => {
         
         {/* LEFT COMPONENT: VIDEO PLAYER & LESSON DETAILS */}
         <div className="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto space-y-6">
-          {/* VIDEO CONTAINER */}
-          <div className="w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative">
-            {videoLoading && activeLesson && activeLesson.videoUrl && !youtubeEmbedUrl && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-[4px] z-25 transition-all duration-300">
-                <div className="flex flex-col items-center gap-3">
-                  <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-                  <p className="text-xs text-slate-400 font-medium tracking-wide">Đang tải luồng video...</p>
-                </div>
-              </div>
-            )}
-            {activeLesson ? (
-              activeLesson.videoUrl ? (
-                youtubeEmbedUrl ? (
-                  <iframe
-                    className="w-full h-full"
-                    src={youtubeEmbedUrl}
-                    title={activeLesson.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  ></iframe>
-                ) : (
-                  <video 
-                    id="main-video-player"
-                    src={activeLesson.videoUrl.includes(".m3u8") ? undefined : activeLesson.videoUrl} 
-                    controls 
-                    preload="auto"
-                    onLoadStart={handleVideoLoadStart}
-                    onWaiting={handleVideoWaiting}
-                    onPlaying={handleVideoPlaying}
-                    onCanPlay={handleVideoCanPlay}
-                    onSeeking={handleVideoSeeking}
-                    onSeeked={handleVideoSeeked}
-                    onError={handleVideoError}
-                    onEnded={() => handleAutoComplete(activeLesson.id)}
-                    onLoadedMetadata={handleVideoLoadedMetadata}
-                    onTimeUpdate={handleVideoTimeUpdate}
-                    className="w-full h-full"
-                    poster="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000"
-                  ></video>
-                )
-              ) : (
+          {/* CONTENT CONTAINER (VIDEO, QUIZ or DOCUMENT) */}
+          {activeLesson ? (
+            isCurrentLessonLocked ? (
+              <div className="w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative">
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center space-y-4">
                   <div className="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mb-2">
                     <Lock className="text-slate-500" size={32} />
                   </div>
                   <h3 className="text-xl font-bold text-white">Bài học này đã bị khóa</h3>
                   <p className="text-slate-400 text-sm max-w-sm">
-                    Bài học này yêu cầu bạn đăng ký tài khoản và mua khóa học để mở khóa video bài học.
+                    Bài học này yêu cầu bạn đăng ký tài khoản và mua khóa học để xem nội dung bài giảng.
                   </p>
                   {!course?.isEnrolled && (
                     <Link
                       to={`/course/${course?.slug}`}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl transition-all shadow-md"
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl transition-all shadow-md active:scale-95"
                     >
                       Đăng ký khóa học ngay
                     </Link>
                   )}
                 </div>
+              </div>
+            ) : (activeLesson.lessonType === "quiz" || activeLesson.type === "quiz") ? (
+              <div className="w-full min-h-[450px] bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative">
+                {renderQuizContent()}
+              </div>
+            ) : (activeLesson.lessonType === "article" || activeLesson.type === "article") ? (
+              activeLesson.content && activeLesson.content.toLowerCase().includes(".pdf") ? (
+                <div className="w-full min-h-[500px] bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl p-4 flex flex-col space-y-4 relative">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <FileText className="text-blue-500" size={20} />
+                      <span className="text-sm font-bold text-white">Tài liệu học tập: {activeLesson.title}</span>
+                    </div>
+                    <a
+                      href={getFileUrl(activeLesson.content)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-blue-600/10 text-blue-400 border border-blue-500/20 text-xs font-semibold hover:bg-blue-600 hover:text-white transition"
+                    >
+                      Mở tab mới / Tải xuống
+                    </a>
+                  </div>
+                  <iframe
+                    src={getFileUrl(activeLesson.content)}
+                    className="w-full flex-1 min-h-[450px] rounded-xl border border-slate-800 bg-white"
+                    title={activeLesson.title}
+                  ></iframe>
+                </div>
+              ) : activeLesson.content && (activeLesson.content.startsWith("/api") || activeLesson.content.startsWith("http")) ? (
+                <div className="w-full min-h-[350px] bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col items-center justify-center p-8 text-center space-y-4">
+                  <div className="w-20 h-20 rounded-2xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400">
+                    <FileText size={40} />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">{activeLesson.title}</h3>
+                  <p className="text-sm text-slate-400 max-w-md">
+                    Bài học này đi kèm tài liệu học tập. Bạn có thể tải xuống tài liệu ở liên kết bên dưới.
+                  </p>
+                  <a
+                    href={getFileUrl(activeLesson.content)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md active:scale-95 hover:scale-[1.02]"
+                  >
+                    <span>Tải xuống tài liệu học tập</span>
+                  </a>
+                </div>
+              ) : (
+                <div className="w-full min-h-[350px] bg-slate-900 rounded-2xl p-6 border border-slate-800 shadow-2xl overflow-y-auto max-h-[500px]">
+                  <h3 className="text-xl font-bold text-white mb-4 border-b border-slate-800 pb-3 flex items-center gap-2">
+                    <FileText className="text-blue-500" size={20} />
+                    {activeLesson.title}
+                  </h3>
+                  <div className="text-slate-300 whitespace-pre-wrap leading-relaxed">
+                    {activeLesson.content || "Nội dung bài học dạng tài liệu đang được cập nhật."}
+                  </div>
+                </div>
               )
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-slate-400">
-                Vui lòng chọn bài học từ danh sách bên phải.
+              <div className="w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative">
+                {videoLoading && activeLesson.videoUrl && !youtubeEmbedUrl && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-[4px] z-25 transition-all duration-300">
+                    <div className="flex flex-col items-center gap-3">
+                      <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
+                      <p className="text-xs text-slate-400 font-medium tracking-wide">Đang tải luồng video...</p>
+                    </div>
+                  </div>
+                )}
+                {activeLesson.videoUrl ? (
+                  youtubeEmbedUrl ? (
+                    <iframe
+                      className="w-full h-full"
+                      src={youtubeEmbedUrl}
+                      title={activeLesson.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    ></iframe>
+                  ) : (
+                    <div className="w-full h-full flex flex-col justify-between">
+                      <div className="flex-1 bg-black relative flex items-center justify-center min-h-0">
+                        <video 
+                          id="main-video-player"
+                          src={activeLesson.videoUrl.includes(".m3u8") ? undefined : getFileUrl(activeLesson.videoUrl)} 
+                          controls 
+                          preload="auto"
+                          onLoadStart={handleVideoLoadStart}
+                          onWaiting={handleVideoWaiting}
+                          onPlaying={handleVideoPlaying}
+                          onCanPlay={handleVideoCanPlay}
+                          onSeeking={handleVideoSeeking}
+                          onSeeked={handleVideoSeeked}
+                          onError={handleVideoError}
+                          onEnded={() => handleAutoComplete(activeLesson.id)}
+                          onLoadedMetadata={(e) => {
+                            handleVideoLoadedMetadata(e);
+                            e.target.playbackRate = playbackSpeed;
+                          }}
+                          onTimeUpdate={handleVideoTimeUpdate}
+                          className="w-full h-full object-contain"
+                          poster="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000"
+                        ></video>
+                      </div>
+
+                      {/* CUSTOM VIDEO CONTROLS BAR (SPEED & QUALITY) */}
+                      <div className="bg-slate-900/95 border-t border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0 z-10 select-none">
+                        {/* Speed Adjuster */}
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Tốc độ phát:</span>
+                          <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800/80">
+                            {[0.5, 1, 1.25, 1.5, 2].map((speed) => (
+                              <button
+                                key={speed}
+                                onClick={() => {
+                                  const video = document.getElementById("main-video-player");
+                                  if (video) {
+                                    video.playbackRate = speed;
+                                    setPlaybackSpeed(speed);
+                                  }
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 ${
+                                  playbackSpeed === speed
+                                    ? "bg-blue-600 text-white shadow-sm"
+                                    : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+                                }`}
+                              >
+                                {speed}x
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Quality Switcher */}
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Chất lượng:</span>
+                          {videoQualities.length > 0 ? (
+                            <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800/80">
+                              <button
+                                onClick={() => {
+                                  const video = document.getElementById("main-video-player");
+                                  if (video && video.hlsInstance) {
+                                    video.hlsInstance.currentLevel = -1;
+                                    setCurrentQualityIndex(-1);
+                                  }
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 ${
+                                  currentQualityIndex === -1
+                                    ? "bg-blue-600 text-white shadow-sm"
+                                    : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+                                }`}
+                              >
+                                Tự động
+                              </button>
+                              
+                              {videoQualities.map((quality) => (
+                                <button
+                                  key={quality.index}
+                                  onClick={() => {
+                                    const video = document.getElementById("main-video-player");
+                                    if (video && video.hlsInstance) {
+                                      video.hlsInstance.currentLevel = quality.index;
+                                      setCurrentQualityIndex(quality.index);
+                                    }
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 ${
+                                    currentQualityIndex === quality.index
+                                      ? "bg-blue-600 text-white shadow-sm"
+                                      : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+                                  }`}
+                                >
+                                  {quality.height}p
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-xs font-semibold text-slate-500 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800/60 flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              Tự động (Chất lượng gốc MP4)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                ) ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center space-y-4">
+                    <div className="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mb-2">
+                      <FileText className="text-slate-500" size={32} />
+                    </div>
+                    <h3 className="text-xl font-bold text-white">Chưa tải lên video bài giảng</h3>
+                    <p className="text-slate-400 text-sm max-w-sm">
+                      Giảng viên chưa tải video bài giảng cho bài học này. Vui lòng quay lại sau.
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            )
+          ) : (
+            <div className="w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative flex items-center justify-center text-slate-400">
+              Vui lòng chọn bài học từ danh sách bên phải.
+            </div>
+          )}
 
           {/* LESSON METADATA */}
           {activeLesson && (
@@ -555,7 +1027,17 @@ const CourseLearningPage = () => {
                   <h4 className="text-slate-100 font-semibold text-lg flex items-center gap-2 mb-3">
                     <FileText size={18} className="text-blue-500" /> Chi tiết bài học
                   </h4>
-                  <p>{activeLesson.content}</p>
+                  {activeLesson.lessonType === "quiz" || activeLesson.type === "quiz" ? (
+                    <p className="text-sm text-slate-400 italic">Bài tập trắc nghiệm tương tác giúp kiểm tra và củng cố kiến thức bài học.</p>
+                  ) : activeLesson.lessonType === "article" || activeLesson.type === "article" ? (
+                    activeLesson.content.startsWith("/api") || activeLesson.content.startsWith("http") ? (
+                      <p className="text-sm text-slate-400 italic">Bài học này đi kèm tài liệu học tập. Vui lòng xem hoặc tải về từ bảng phía trên.</p>
+                    ) : (
+                      <p>{activeLesson.content}</p>
+                    )
+                  ) : (
+                    <p>{activeLesson.content}</p>
+                  )}
                 </div>
               ) : (
                 <p className="text-sm text-slate-500 italic">Không có tài liệu hoặc mô tả chi tiết cho bài học này.</p>

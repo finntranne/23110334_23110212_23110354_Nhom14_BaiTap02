@@ -141,7 +141,8 @@ export default function ProductsTab() {
         fd.append("file", form.thumbnailFile);
         fd.append("fileType", "thumbnail");
         const uploadRes = await api.post("/teacher/upload", fd, {
-          headers: { "Content-Type": "multipart/form-data" }
+          headers: { "Content-Type": "multipart/form-data" },
+          timeout: 1800000, // 30 minutes timeout
         });
         if (uploadRes.data?.success) {
           payload.thumbnail = uploadRes.data.url;

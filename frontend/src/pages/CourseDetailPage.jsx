@@ -28,7 +28,7 @@ import toast from "react-hot-toast";
 
 import { fetchReviewsByCourseId, createReviewThunk, updateReviewThunk } from "../redux/slices/reviewSlice";
 import { fetchCourses } from "../services/courseAPI";
-import { getImageUrl } from "../util/imageUrl";
+import { getImageUrl, getFileUrl } from "../util/imageUrl";
 import { Navbar } from "../components/common";
 
 const parseCourseDetails = (course) => {
@@ -124,17 +124,18 @@ const CourseDetailPage = () => {
     if (!video) return;
 
     const isHlsUrl = previewLesson.videoUrl.includes(".m3u8");
+    const resolvedVideoUrl = getFileUrl(previewLesson.videoUrl);
 
     if (isHlsUrl) {
       const loadHls = () => {
         if (window.Hls) {
-          initHls(window.Hls, video, previewLesson.videoUrl);
+          initHls(window.Hls, video, resolvedVideoUrl);
         } else {
           const script = document.createElement("script");
           script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
           script.onload = () => {
             if (window.Hls) {
-              initHls(window.Hls, video, previewLesson.videoUrl);
+              initHls(window.Hls, video, resolvedVideoUrl);
             }
           };
           document.head.appendChild(script);
@@ -147,7 +148,7 @@ const CourseDetailPage = () => {
         video.hlsInstance.destroy();
         video.hlsInstance = null;
       }
-      video.src = previewLesson.videoUrl;
+      video.src = resolvedVideoUrl;
     }
 
     return () => {
@@ -1306,7 +1307,7 @@ const CourseDetailPage = () => {
                   return (
                     <video 
                       id="preview-video-player"
-                      src={previewLesson.videoUrl.includes(".m3u8") ? undefined : previewLesson.videoUrl} 
+                      src={previewLesson.videoUrl.includes(".m3u8") ? undefined : getFileUrl(previewLesson.videoUrl)} 
                       controls 
                       autoPlay 
                       preload="auto"

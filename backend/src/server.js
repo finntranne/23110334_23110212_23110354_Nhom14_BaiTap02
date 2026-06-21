@@ -56,16 +56,22 @@ app.use(
 const homeController = require("./controllers/homeController");
 app.get("/api/home-data", homeController.getHomePageData);
 
-// Proxy endpoint for R2 images (bypass CORS issues)
+// Proxy endpoint for R2 files (supports streaming and seeking via Range requests)
 app.get("/api/r2-file/:fileName", async (req, res) => {
   try {
     const { GetObjectCommand } = require("@aws-sdk/client-s3");
     const s3 = require("./config/r2");
     
+    const rangeHeader = req.headers.range;
+    
     const params = {
       Bucket: process.env.R2_BUCKET,
       Key: req.params.fileName,
     };
+
+    if (rangeHeader) {
+      params.Range = rangeHeader;
+    }
     
     const command = new GetObjectCommand(params);
     const data = await s3.send(command);
@@ -73,12 +79,34 @@ app.get("/api/r2-file/:fileName", async (req, res) => {
     // Set proper headers for browser caching and CORS
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Cache-Control", "public, max-age=31536000"); // 1 year cache
-    res.set("Content-Type", data.ContentType || "application/octet-stream");
+    
+    let contentType = data.ContentType || "application/octet-stream";
+    if (req.params.fileName.toLowerCase().endsWith(".pdf")) {
+      contentType = "application/pdf";
+      res.set("Content-Disposition", "inline");
+    }
+    
+    res.set("Content-Type", contentType);
+    res.set("Accept-Ranges", "bytes");
+
+    if (rangeHeader && data.ContentRange) {
+      res.status(206);
+      res.set("Content-Range", data.ContentRange);
+      if (data.ContentLength !== undefined) {
+        res.set("Content-Length", data.ContentLength.toString());
+      }
+    } else if (data.ContentLength !== undefined) {
+      res.set("Content-Length", data.ContentLength.toString());
+    }
     
     // Pipe the data to response
     data.Body.pipe(res);
   } catch (error) {
-    console.error("R2 Proxy Error:", error);
+    if (error.name === "NoSuchKey") {
+      console.warn(`File not found in R2: ${req.params.fileName}`);
+    } else {
+      console.error("R2 Proxy Error:", error);
+    }
     res.status(404).json({ error: "File not found" });
   }
 });
@@ -209,6 +237,10 @@ app.use((req, res) => {
 
 // ========== START SERVER ==========
 const PORT = process.env.PORT || 3000;
+
+// Cấu hình timeout cho server để tránh đóng kết nối khi upload các file dung lượng lớn (video)
+httpServer.timeout = 1800000; // 30 phút
+httpServer.keepAliveTimeout = 65000; // 65 giây
 
 httpServer.listen(PORT, () => {
   console.log(`
