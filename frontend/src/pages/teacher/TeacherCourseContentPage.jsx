@@ -17,13 +17,13 @@ export default function TeacherCourseContentPage() {
   const [loading, setLoading] = useState(true);
   const [expandedChapter, setExpandedChapter] = useState(null);
   const [showAddLesson, setShowAddLesson] = useState(null);
-  const [newLesson, setNewLesson] = useState({ title: "", type: "video", questions: [], videoQuestions: [] });
+  const [newLesson, setNewLesson] = useState({ title: "", type: "video", questions: [], videoQuestions: [], duration: "" });
 
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
 
   const [editingLessonId, setEditingLessonId] = useState(null);
-  const [editLessonForm, setEditLessonForm] = useState({ title: "", type: "video", questions: [], videoQuestions: [] });
+  const [editLessonForm, setEditLessonForm] = useState({ title: "", type: "video", questions: [], videoQuestions: [], duration: "" });
 
   const [showQuizModal, setShowQuizModal] = useState(false);
   const [quizModalTarget, setQuizModalTarget] = useState(null); // 'new' | 'edit'
@@ -103,6 +103,7 @@ export default function TeacherCourseContentPage() {
       if (newLesson.type === "video") {
         payload.videoUrl = fileUrl;
         payload.videoQuestions = newLesson.videoQuestions || [];
+        payload.duration = newLesson.duration || "";
       } else if (newLesson.type === "quiz") {
         payload.content = JSON.stringify(newLesson.questions || []);
       } else {
@@ -112,7 +113,7 @@ export default function TeacherCourseContentPage() {
       const res = await teacherAPI.createLesson(payload);
       if (res.success) {
         fetchSections();
-        setNewLesson({ title: "", type: "video", questions: [] });
+        setNewLesson({ title: "", type: "video", questions: [], videoQuestions: [], duration: "" });
         setSelectedFile(null);
         setShowAddLesson(null);
       }
@@ -140,6 +141,7 @@ export default function TeacherCourseContentPage() {
       content: lesson.content || "",
       questions: questions,
       videoQuestions: lesson.videoQuestions || [],
+      duration: lesson.duration || "",
     });
     setSelectedFile(null);
   };
@@ -350,6 +352,15 @@ export default function TeacherCourseContentPage() {
                                     placeholder="Tên bài học..."
                                     className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
                                   />
+                                  {editLessonForm.type === "video" && (
+                                    <input
+                                      type="text"
+                                      placeholder="Thời lượng (phút)..."
+                                      value={editLessonForm.duration || ""}
+                                      onChange={(e) => setEditLessonForm({ ...editLessonForm, duration: e.target.value })}
+                                      className="w-32 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                                    />
+                                  )}
                                   <select
                                     value={editLessonForm.type}
                                     onChange={(e) => {
@@ -488,6 +499,15 @@ export default function TeacherCourseContentPage() {
                                 placeholder="Tên bài học..."
                                 className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
                               />
+                              {newLesson.type === "video" && (
+                                <input
+                                  type="text"
+                                  placeholder="Thời lượng (phút)..."
+                                  value={newLesson.duration || ""}
+                                  onChange={(e) => setNewLesson({ ...newLesson, duration: e.target.value })}
+                                  className="w-32 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                                />
+                              )}
                               <select
                                 value={newLesson.type}
                                 onChange={(e) => {
@@ -586,7 +606,7 @@ export default function TeacherCourseContentPage() {
                           <button
                             onClick={() => {
                               setShowAddLesson(ch.id);
-                              setNewLesson({ title: "", type: "video" });
+                              setNewLesson({ title: "", type: "video", questions: [], videoQuestions: [], duration: "" });
                               setSelectedFile(null);
                             }}
                             className="w-full px-5 py-3 text-xs text-cyan-600 font-semibold hover:bg-cyan-50 transition text-left border-t border-gray-50"

@@ -1410,7 +1410,15 @@ const CourseLearningPage = () => {
                                   {lesson.isPreview && (
                                     <span className="text-[9px] font-bold text-emerald-450 bg-emerald-500/10 px-1.5 py-0 rounded border border-emerald-500/10">Học thử</span>
                                   )}
-                                  <span className="text-xs text-slate-500">{lesson.duration || 10} phút</span>
+                                  <span className="text-xs text-slate-500">
+                                    {(lesson.type === "video" || lesson.lessonType === "video") ? (
+                                      lesson.duration ? `${lesson.duration} phút` : "Video bài giảng"
+                                    ) : (lesson.type === "quiz" || lesson.lessonType === "quiz") ? (
+                                      "Bài tập trắc nghiệm"
+                                    ) : (
+                                      "Tài liệu học tập"
+                                    )}
+                                  </span>
                                 </div>
                                 {(() => {
                                   const progressDetail = lessonProgressDetails.find(d => d.lessonId === lesson.id || d.lessonId === lesson._id);

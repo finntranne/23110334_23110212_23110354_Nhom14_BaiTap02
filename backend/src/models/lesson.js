@@ -8,6 +8,7 @@ const LessonSchema = new mongoose.Schema({
   },
   title: { type: String, required: true },
   lessonType: { type: String, enum: ["video", "article", "quiz"], default: "video" },
+  duration: { type: String, default: "" },
   videoUrl: { type: String, default: "" },
   videoQuestions: [
     {

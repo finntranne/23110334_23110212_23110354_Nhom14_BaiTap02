@@ -675,7 +675,13 @@ const CourseDetailPage = () => {
                                   </button>
                                 )}
                                 <span className="text-sm text-slate-500">
-                                  {lesson.duration || 10} phút
+                                  {(lesson.type === "video" || lesson.lessonType === "video") ? (
+                                    lesson.duration ? `${lesson.duration} phút` : "Video bài giảng"
+                                  ) : (lesson.type === "quiz" || lesson.lessonType === "quiz") ? (
+                                    "Bài tập trắc nghiệm"
+                                  ) : (
+                                    "Tài liệu học tập"
+                                  )}
                                 </span>
                               </div>
                             </div>
