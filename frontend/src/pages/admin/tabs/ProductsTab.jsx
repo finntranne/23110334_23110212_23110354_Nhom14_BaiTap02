@@ -53,8 +53,9 @@ export default function ProductsTab() {
   const loadCourses = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchAdminCourses({ search });
-      setCourses(res.data.data || []);
+      const res = await fetchAdminCourses({ search, limit: 999 });
+      // res.data.data contains { courses: [...], total: number }
+      setCourses(res.data.data?.courses || []);
     } catch (e) {
       console.error(e);
     }
@@ -234,9 +235,17 @@ export default function ProductsTab() {
                         </div>
                       </div>
                     ) : c.approvalStatus === "rejected" ? (
-                      <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold">Bị từ chối</span>
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold">Bị từ chối</span>
+                        <button type="button" onClick={(e) => handleApproveStatus(c._id || c.id, "pending", e)}
+                          className="px-1.5 py-0.5 bg-amber-500 text-white rounded text-[10px] hover:bg-amber-600 mt-1">Hủy từ chối</button>
+                      </div>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Đã duyệt</span>
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Đã duyệt</span>
+                        <button type="button" onClick={(e) => handleApproveStatus(c._id || c.id, "pending", e)}
+                          className="px-1.5 py-0.5 bg-amber-500 text-white rounded text-[10px] hover:bg-amber-600 mt-1">Hủy duyệt</button>
+                      </div>
                     )}
                   </td>
                   {/* Sale/Hidden Status */}

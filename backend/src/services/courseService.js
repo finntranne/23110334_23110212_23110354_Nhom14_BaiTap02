@@ -11,8 +11,15 @@ const courseReasonRepository = require("../repositories/CourseReasonRepository")
 /**
  * Xây dựng điều kiện query MongoDB từ query params (các cột có sẵn trong Course)
  */
-const buildWhereClause = async ({ search, type, category }) => {
-  const where = { approvalStatus: { $nin: ["pending", "rejected"] }, status: { $ne: "hidden" } };
+const buildWhereClause = async ({ search, type, category, isAdmin = false }) => {
+  const where = {};
+
+  // Admin xem TẤT CẢ khóa học (kể cả pending, rejected, hidden), public chỉ xem approved & published
+  if (!isAdmin) {
+    where.approvalStatus = { $nin: ["pending", "rejected"] };
+    where.status = { $ne: "hidden" };
+  }
+  // Admin: xem tất cả (không filter approvalStatus hay status)
 
   // Tìm theo tên khoá học
   if (search && search.trim()) {
@@ -66,7 +73,7 @@ class CourseService {
    */
   async getCategories() {
     const categories = await CategoryModel.find().lean();
-    return ['Tất cả', ...categories.map(c => c.name)];
+    return categories;
   }
 
   /**
@@ -113,14 +120,15 @@ class CourseService {
       minPrice,
       maxPrice,
       minRating,
+      isAdmin  = false,
     } = query;
 
     const pageNum  = Math.max(1, parseInt(page));
-    const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
+    const limitNum = Math.min(1000, Math.max(1, parseInt(limit)));
     const offset   = (pageNum - 1) * limitNum;
 
-    // Xây dựng where clause async
-    const where = await buildWhereClause({ search, type, category });
+    // Xây dựng where clause async - truyền isAdmin flag
+    const where = await buildWhereClause({ search, type, category, isAdmin });
     const order = buildOrderClause(sort);
 
     // Xây dựng Pipeline Aggregation để tính toán động

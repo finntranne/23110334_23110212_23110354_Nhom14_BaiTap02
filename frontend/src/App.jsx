@@ -6,6 +6,7 @@ import { fetchNotifications } from "./redux/slices/notificationSlice";
 import { validateAuthState } from "./redux/slices/authSlice";
 import { fetchProfile } from "./redux/slices/profileSlice";
 import { Toaster } from "react-hot-toast";
+import { useSocketNotifications } from "./hooks/useSocketNotifications";
 
 import Login from "./pages/Login";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -32,6 +33,9 @@ function App() {
   const dispatch = useDispatch();
   const { isAuthenticated } = useSelector((state) => state.auth);
   const hasValidated = useRef(false);
+  
+  // Setup socket.io notifications
+  useSocketNotifications();
 
   // Validate auth state on app load
   useEffect(() => {

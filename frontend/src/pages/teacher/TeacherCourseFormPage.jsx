@@ -261,8 +261,8 @@ export default function TeacherCourseFormPage() {
                             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/30"
                           >
                             <option value="">— Chọn danh mục —</option>
-                            {categories.map((cat) => (
-                              <option key={cat._id} value={cat._id}>{cat.name}</option>
+                            {categories.map((cat, idx) => (
+                              <option key={cat._id || `cat-${idx}`} value={cat._id}>{cat.name}</option>
                             ))}
                             <option value="new">+ Nhập danh mục mới...</option>
                           </select>
@@ -368,7 +368,15 @@ export default function TeacherCourseFormPage() {
                             src={form.thumbnailFile ? URL.createObjectURL(form.thumbnailFile) : getImageUrl(form.thumbnail)}
                             alt="Thumbnail preview"
                             className="w-full h-full object-cover"
-                            onError={(e) => { e.target.style.display = "none"; }}
+                            onError={(e) => { 
+                              if (e.target) {
+                                e.target.style.display = "none";
+                                // Show fallback text
+                                if (e.target.nextElementSibling) {
+                                  e.target.nextElementSibling.style.display = "flex";
+                                }
+                              }
+                            }}
                           />
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                             <span className="text-white text-xs font-semibold">Thay đổi ảnh</span>

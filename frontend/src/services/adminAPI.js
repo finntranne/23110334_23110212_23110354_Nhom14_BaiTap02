@@ -3,20 +3,20 @@ import api from "./api";
 // =======================================
 // STATS
 // =======================================
-export const fetchAdminStats = () => api.get("/admin/stats");
-export const fetchRevenueChart = (params) => api.get("/admin/stats/revenue", { params });
-export const fetchCashflow = () => api.get("/admin/stats/cashflow");
-export const fetchNewCustomersChart = (params) => api.get("/admin/stats/new-customers", { params });
-export const fetchTopProducts = () => api.get("/admin/stats/top-products");
-export const fetchNotificationsSummary = () => api.get("/admin/notifications-summary");
+export const fetchAdminStats = () => api.get("/stats/admin/dashboard");
+export const fetchRevenueChart = (params) => api.get("/stats/admin/revenue", { params });
+export const fetchCashflow = () => api.get("/stats/admin/cashflow");
+export const fetchNewCustomersChart = (params) => api.get("/stats/admin/new-customers", { params });
+export const fetchTopProducts = () => api.get("/stats/admin/top-products");
+export const fetchNotificationsSummary = () => api.get("/stats/admin/notifications-summary");
 
 // =======================================
 // COURSES
 // =======================================
-export const fetchAdminCourses = (params) => api.get("/admin/courses", { params });
-export const createAdminCourse = (data) => api.post("/admin/courses", data);
-export const updateAdminCourse = (id, data) => api.put(`/admin/courses/${id}`, data);
-export const deleteAdminCourse = (id) => api.delete(`/admin/courses/${id}`);
+export const fetchAdminCourses = (params) => api.get("/course/admin/all", { params });
+export const createAdminCourse = (data) => api.post("/course", data);
+export const updateAdminCourse = (id, data) => api.put(`/course/admin/${id}`, data);
+export const deleteAdminCourse = (id) => api.delete(`/course/${id}`);
 
 // =======================================
 // COUPONS
@@ -42,10 +42,10 @@ export const fetchAdminUsers = (params) => api.get("/admin/users", { params });
 // =======================================
 // CATEGORIES
 // =======================================
-export const fetchAdminCategories = () => api.get("/admin/categories");
-export const createAdminCategory = (data) => api.post("/admin/categories", data);
-export const updateAdminCategory = (id, data) => api.put(`/admin/categories/${id}`, data);
-export const deleteAdminCategory = (id) => api.delete(`/admin/categories/${id}`);
+export const fetchAdminCategories = () => api.get("/categories");
+export const createAdminCategory = (data) => api.post("/categories", data);
+export const updateAdminCategory = (id, data) => api.put(`/categories/${id}`, data);
+export const deleteAdminCategory = (id) => api.delete(`/categories/${id}`);
 
 export default {
   fetchAdminStats, fetchRevenueChart, fetchCashflow, fetchNewCustomersChart,

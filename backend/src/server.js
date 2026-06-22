@@ -8,12 +8,23 @@ require("dotenv").config({ path: path.join(__dirname, "../.env") });
 const authRoutes = require("./routes/authRoutes");
 const api = require("./routes/api");
 const profileRoutes = require("./routes/profileRoutes");
-const adminRoutes = require("./routes/adminRoutes");
 
 const db = require("./models");
 
 const courseRoutes = require("./routes/courseRoutes");
 const sectionRoutes = require("./routes/sectionRoutes");
+const statsRoutes = require("./routes/statsRoutes");
+const couponRoutes = require("./routes/couponRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const chatRoutes = require("./routes/chatRoutes");
+const categoriesRoutes = require("./routes/categoriesRoutes");
+const lessonRoutes = require("./routes/lessonRoutes");
+const submissionRoutes = require("./routes/submissionRoutes");
+const qaRoutes = require("./routes/qaRoutes");
+const announcementRoutes = require("./routes/announcementRoutes");
+const usersRoutes = require("./routes/usersRoutes");
+const studentRoutes = require("./routes/studentRoutes");
+const uploadRoutes = require("./routes/uploadRoutes");
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -120,8 +131,18 @@ app.use("/api", api);
 app.use("/api/profile", profileRoutes);
 app.use("/api/course", courseRoutes);
 app.use("/api/section", sectionRoutes);
-app.use("/api/admin", adminRoutes);
-app.use("/api/teacher", require("./routes/teacherRoutes"));
+app.use("/api/stats", statsRoutes);
+app.use("/api/admin/coupons", couponRoutes);
+app.use("/api/admin/orders", orderRoutes);
+app.use("/api/admin/chat", chatRoutes);
+app.use("/api/admin/users", usersRoutes);
+app.use("/api/categories", categoriesRoutes);
+app.use("/api/lessons", lessonRoutes);
+app.use("/api/submissions", submissionRoutes);
+app.use("/api/qa", qaRoutes);
+app.use("/api/announcements", announcementRoutes);
+app.use("/api/students", studentRoutes);
+app.use("/api/upload", uploadRoutes);
 
 // Route kiểm tra server
 app.get("/", (req, res) => {
@@ -260,4 +281,4 @@ httpServer.listen(PORT, () => {
   console.log(`✓ Chế độ: ${process.env.NODE_ENV || "development"}`);
 });
 
-module.exports = app;
+module.exports = { app, io };

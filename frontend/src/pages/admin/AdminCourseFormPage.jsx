@@ -66,9 +66,8 @@ export default function AdminCourseFormPage() {
     if (!isEdit) return;
     setLoading(true);
     try {
-      const res = await fetchAdminCourses({});
-      const all = res.data.data || [];
-      const found = all.find(c => (c._id || c.id) === courseId);
+      const res = await api.get(`/course/${courseId}`);
+      const found = res.data?.data || res.data;
       if (found) {
         setForm({
           title: found.title || "",
@@ -260,8 +259,8 @@ export default function AdminCourseFormPage() {
                             onChange={e => setForm(f => ({ ...f, categoryId: e.target.value }))}
                             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50/30">
                             <option value="">— Chọn danh mục —</option>
-                            {categories.map(cat => (
-                              <option key={cat._id} value={cat._id}>{cat.name}</option>
+                            {categories.map((cat, idx) => (
+                              <option key={cat._id || `cat-${idx}`} value={cat._id}>{cat.name}</option>
                             ))}
                           </select>
                         </div>
@@ -356,6 +355,11 @@ export default function AdminCourseFormPage() {
                             src={form.thumbnailFile ? URL.createObjectURL(form.thumbnailFile) : getImageUrl(form.thumbnail)}
                             alt="Thumbnail preview"
                             className="w-full h-full object-cover"
+                            onError={(e) => { 
+                              if (e.target) {
+                                e.target.style.display = "none";
+                              }
+                            }}
                           />
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                             <span className="text-white text-xs font-semibold">Thay đổi ảnh</span>
