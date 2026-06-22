@@ -676,7 +676,7 @@ const CourseDetailPage = () => {
                                 )}
                                 <span className="text-sm text-slate-500">
                                   {(lesson.type === "video" || lesson.lessonType === "video") ? (
-                                    lesson.duration ? `${lesson.duration} phút` : "Video bài giảng"
+                                    "Video bài giảng"
                                   ) : (lesson.type === "quiz" || lesson.lessonType === "quiz") ? (
                                     "Bài tập trắc nghiệm"
                                   ) : (
