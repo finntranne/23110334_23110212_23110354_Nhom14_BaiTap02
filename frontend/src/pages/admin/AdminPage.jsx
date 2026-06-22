@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { useSelector } from "react-redux";
-import { Navigate } from "react-router-dom";
+import { Navigate, useParams, useNavigate } from "react-router-dom";
 import AdminSidebar from "./components/AdminSidebar";
 import AdminHeader from "./components/AdminHeader";
 import StatsTab from "./tabs/StatsTab";
@@ -19,7 +19,8 @@ const TAB_COMPONENTS = {
 
 export default function AdminPage() {
   const { user, isAuthenticated } = useSelector(state => state.auth);
-  const [activeTab, setActiveTab] = useState("stats");
+  const { tab } = useParams();
+  const navigate = useNavigate();
 
   // Guard: must be authenticated and admin
   if (!isAuthenticated) {
@@ -29,16 +30,23 @@ export default function AdminPage() {
     return <Navigate to="/" replace />;
   }
 
+  // Redirect unknown tabs to stats
+  const validTabs = Object.keys(TAB_COMPONENTS);
+  if (tab && !validTabs.includes(tab)) {
+    return <Navigate to="/admin/stats" replace />;
+  }
+
+  const activeTab = tab || "stats";
   const ActiveComponent = TAB_COMPONENTS[activeTab] || StatsTab;
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       {/* Sidebar */}
-      <AdminSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <AdminSidebar activeTab={activeTab} />
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <AdminHeader activeTab={activeTab} />
+        <AdminHeader />
 
         {/* Content */}
         <main className="flex-1 p-6 overflow-y-auto">

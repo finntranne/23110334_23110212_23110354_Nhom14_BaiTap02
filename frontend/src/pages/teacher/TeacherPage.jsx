@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { useSelector } from "react-redux";
-import { Navigate } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import TeacherSidebar from "./components/TeacherSidebar";
 import TeacherHeader from "./components/TeacherHeader";
 import TeacherStatsTab from "./tabs/TeacherStatsTab";
@@ -17,7 +17,7 @@ const TAB_COMPONENTS = {
 
 export default function TeacherPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
-  const [activeTab, setActiveTab] = useState("stats");
+  const { tab } = useParams();
 
   // Guard: must be authenticated
   if (!isAuthenticated) {
@@ -30,16 +30,23 @@ export default function TeacherPage() {
     return <Navigate to="/" replace />;
   }
 
+  // Redirect unknown tabs to stats
+  const validTabs = Object.keys(TAB_COMPONENTS);
+  if (tab && !validTabs.includes(tab)) {
+    return <Navigate to="/teacher/stats" replace />;
+  }
+
+  const activeTab = tab || "stats";
   const ActiveComponent = TAB_COMPONENTS[activeTab] || TeacherStatsTab;
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       {/* Sidebar */}
-      <TeacherSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <TeacherSidebar activeTab={activeTab} />
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <TeacherHeader activeTab={activeTab} />
+        <TeacherHeader />
 
         {/* Content */}
         <main className="flex-1 p-6 overflow-y-auto">

@@ -1,14 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, PlayCircle, Clock3, Award, ArrowLeft } from 'lucide-react';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchProfile } from '../redux/slices/profileSlice';
 import { getMyCourses } from '../services/enrollmentAPI';
 import { getImageUrl } from '../util/imageUrl';
 
 const MyCoursesPage = () => {
   const { user } = useSelector(state => state.auth);
+  const { user: profileUser } = useSelector(state => state.profile);
+  const dispatch = useDispatch();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Fetch profile if not loaded
+  useEffect(() => {
+    if (!profileUser) {
+      dispatch(fetchProfile());
+    }
+  }, [profileUser, dispatch]);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -52,16 +62,16 @@ const MyCoursesPage = () => {
             Quay lại trang chủ
           </Link>
           <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#ff4f5a] to-[#ff7e86] flex items-center justify-center text-white text-2xl font-bold border-2 border-[rgba(255,255,255,0.2)] shadow-[0_4px_15px_rgba(0,0,0,0.3)]">
-              {user?.image ? (
-                <img src={user.image} alt="avatar" className="w-full h-full rounded-full object-cover" />
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#ff4f5a] to-[#ff7e86] flex items-center justify-center text-white text-2xl font-bold border-2 border-[rgba(255,255,255,0.2)] shadow-[0_4px_15px_rgba(0,0,0,0.3)]">
+              {(user?.image || profileUser?.image) ? (
+                <img src={getImageUrl(user?.image || profileUser?.image)} alt="avatar" className="w-full h-full rounded-full object-cover" />
               ) : (
-                (user?.fullName || user?.email || "U").substring(0, 1).toUpperCase()
+                (profileUser?.full_name || user?.fullName || user?.email || "U").substring(0, 1).toUpperCase()
               )}
             </div>
             <div>
               <h1 className="text-3xl font-bold mb-1 tracking-tight">Khóa học của tôi</h1>
-              <p className="text-slate-300 text-sm">Tiếp tục hành trình học tập của bạn, {user?.fullName || 'bạn'}!</p>
+              <p className="text-slate-300 text-sm">Tiếp tục hành trình học tập của bạn, {profileUser?.full_name || user?.fullName || 'bạn'}!</p>
             </div>
           </div>
         </div>

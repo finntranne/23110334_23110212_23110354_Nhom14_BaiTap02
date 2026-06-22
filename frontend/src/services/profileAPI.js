@@ -51,7 +51,7 @@ export const profileAPI = {
     return response.data;
   },
 
-  // Update avatar
+  // Update avatar URL (base64 or string URL)
   updateProfileImage: async (
     profileImage
   ) => {
@@ -61,6 +61,21 @@ export const profileAPI = {
         profile_image: profileImage,
       }
     );
+
+    return response.data;
+  },
+
+  // Upload avatar file directly to R2 (under avatars folder)
+  uploadAvatar: async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("fileType", "thumbnail"); // image validation filter
+
+    const response = await api.post("/profile/upload-avatar", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
 
     return response.data;
   },

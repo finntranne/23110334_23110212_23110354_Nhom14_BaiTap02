@@ -210,6 +210,7 @@ const handleUserLogin = async (email, password) => {
         email: user.email,
         role: roleName,
         fullName: user.fullName,
+        image: user.image || null,
       },
     };
   } catch (error) {

@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchCart } from "./redux/slices/cartSlice";
 import { fetchNotifications } from "./redux/slices/notificationSlice";
 import { validateAuthState } from "./redux/slices/authSlice";
+import { fetchProfile } from "./redux/slices/profileSlice";
 import { Toaster } from "react-hot-toast";
 
 import Login from "./pages/Login";
@@ -21,7 +22,11 @@ import CourseLearningPage from "./pages/CourseLearningPage";
 import CartPage from "./pages/CartPage";
 import PaymentResultPage from "./pages/PaymentResultPage";
 import AdminPage from "./pages/admin/AdminPage";
+import AdminCourseFormPage from "./pages/admin/AdminCourseFormPage";
 import TeacherPage from "./pages/teacher/TeacherPage";
+import TeacherCourseFormPage from "./pages/teacher/TeacherCourseFormPage";
+
+import TeacherCourseContentPage from "./pages/teacher/TeacherCourseContentPage";
 
 function App() {
   const dispatch = useDispatch();
@@ -36,11 +41,12 @@ function App() {
     }
   }, [dispatch]);
 
-  // Fetch cart and notifications when authenticated
+  // Fetch cart, notifications, and profile when authenticated
   useEffect(() => {
     if (isAuthenticated) {
       dispatch(fetchCart());
       dispatch(fetchNotifications());
+      dispatch(fetchProfile());
     }
   }, [isAuthenticated, dispatch]);
 
@@ -83,10 +89,17 @@ function App() {
         <Route path="/courses" element={<CoursesPage />} />
 
         {/* Admin */}
-        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin" element={<Navigate to="/admin/stats" replace />} />
+        <Route path="/admin/products/new" element={<AdminCourseFormPage />} />
+        <Route path="/admin/products/edit/:courseId" element={<AdminCourseFormPage />} />
+        <Route path="/admin/:tab" element={<AdminPage />} />
 
         {/* Teacher */}
-        <Route path="/teacher" element={<TeacherPage />} />
+        <Route path="/teacher" element={<Navigate to="/teacher/stats" replace />} />
+        <Route path="/teacher/courses/new" element={<TeacherCourseFormPage />} />
+        <Route path="/teacher/courses/edit/:courseId" element={<TeacherCourseFormPage />} />
+        <Route path="/teacher/courses/:courseId/content" element={<TeacherCourseContentPage />} />
+        <Route path="/teacher/:tab" element={<TeacherPage />} />
 
         {/* Default Route */}
         <Route path="*" element={<Navigate to="/" replace />} />

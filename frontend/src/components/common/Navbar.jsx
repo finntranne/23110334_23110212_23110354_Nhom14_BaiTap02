@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { logout } from "../../redux/slices/authSlice";
 import { fetchProfile } from "../../redux/slices/profileSlice";
 import NotificationDropdown from "./NotificationDropdown";
+import { getImageUrl } from "../../util/imageUrl";
 
 const Navbar = () => {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
@@ -104,8 +105,8 @@ const Navbar = () => {
                   aria-expanded={isDropdownOpen}
                 >
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center text-white text-[13px] font-semibold border border-[rgba(255,255,255,0.2)] overflow-hidden">
-                    {profileUser?.image || user?.image ? (
-                      <img src={profileUser?.image || user?.image} alt="avatar" className="w-full h-full rounded-full object-cover" />
+                    {user?.image || profileUser?.image ? (
+                      <img src={getImageUrl(user?.image || profileUser?.image)} alt="avatar" className="w-full h-full rounded-full object-cover" />
                     ) : (
                       (profileUser?.full_name || user?.fullName || user?.email || "User").substring(0, 1).toUpperCase()
                     )}

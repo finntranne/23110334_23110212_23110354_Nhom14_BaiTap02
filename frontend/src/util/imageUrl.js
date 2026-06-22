@@ -23,6 +23,9 @@ export const getImageUrl = (url) => {
     return `${backendUrl}/api/r2-file/${fileName}`;
   }
 
+  // If base64 data URL, return as-is
+  if (url.startsWith("data:")) return url;
+
   // If already HTTP/HTTPS URL but not R2, return as-is
   if (url.startsWith("http")) return url;
 

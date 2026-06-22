@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { logout } from "../../../redux/slices/authSlice";
 
@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { key: "chat", icon: "💬", label: "Hỗ trợ học viên" },
 ];
 
-export default function AdminSidebar({ activeTab, onTabChange }) {
+export default function AdminSidebar({ activeTab }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -42,7 +42,7 @@ export default function AdminSidebar({ activeTab, onTabChange }) {
           return (
             <button
               key={item.key}
-              onClick={() => onTabChange(item.key)}
+              onClick={() => navigate(`/admin/${item.key}`)}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group ${
                 isActive
                   ? "text-white shadow-lg"

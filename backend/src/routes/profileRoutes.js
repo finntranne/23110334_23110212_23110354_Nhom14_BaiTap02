@@ -4,6 +4,8 @@ const { authenticate } = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
+const upload = require('../middlewares/uploadMiddleware');
+
 // Tất cả routes yêu cầu xác thực
 router.use(authenticate);
 
@@ -45,6 +47,29 @@ router.patch('/phone', ProfileController.updatePhone);
  * @return  { message, data: user }
  */
 router.patch('/address', ProfileController.updateAddress);
+
+/**
+ * @route   PATCH /api/profile/image
+ * @desc    Cập nhật URL ảnh đại diện đã có sẵn
+ * @body    { profile_image }
+ * @return  { message, data: user }
+ */
+router.patch('/image', ProfileController.updateImage);
+
+/**
+ * @route   POST /api/profile/upload-avatar
+ * @desc    Upload trực tiếp file ảnh avatar lên Cloudflare R2
+ * @body    FormData { file }
+ * @return  { success, url, message }
+ */
+router.post('/upload-avatar', (req, res, next) => {
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    next();
+  });
+}, ProfileController.uploadAvatar);
 
 /**
  * @route   POST /api/profile/change-password

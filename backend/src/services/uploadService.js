@@ -6,15 +6,22 @@ const s3 = require("../config/r2");
  * @param {Buffer} fileBuffer - File buffer content
  * @param {String} fileName - File name with extension
  * @param {String} mimeType - MIME type of file (e.g., 'video/mp4', 'image/jpeg')
+ * @param {String} folder - Optional folder name (e.g., 'avatars')
  * @returns {Promise<{success: boolean, url?: string, error?: string}>}
  */
-const uploadToR2 = async (fileBuffer, fileName, mimeType) => {
+const uploadToR2 = async (fileBuffer, fileName, mimeType, folder = "") => {
   try {
-    const uniqueFileName = `${Date.now()}-${fileName}`;
+    let cleanFileName = fileName.replace(/\\/g, '/');
+    if (cleanFileName.includes('/')) {
+      const parts = cleanFileName.split('/');
+      cleanFileName = parts[parts.length - 1];
+    }
+    const uniqueFileName = `${Date.now()}-${cleanFileName}`;
+    const key = folder ? `${folder}/${uniqueFileName}` : uniqueFileName;
     
     const params = {
       Bucket: process.env.R2_BUCKET,
-      Key: uniqueFileName,
+      Key: key,
       Body: fileBuffer,
       ContentType: mimeType,
     };
@@ -23,12 +30,12 @@ const uploadToR2 = async (fileBuffer, fileName, mimeType) => {
     await s3.send(command);
 
     // Return proxy URL instead of direct R2 URL (handles CORS)
-    const proxyUrl = `/api/r2-file/${uniqueFileName}`;
+    const proxyUrl = `/api/r2-file/${key}`;
     
     return {
       success: true,
       url: proxyUrl,
-      fileName: uniqueFileName,
+      fileName: key,
     };
   } catch (error) {
     console.error("R2 Upload Error:", error);
@@ -41,11 +48,12 @@ const uploadToR2 = async (fileBuffer, fileName, mimeType) => {
 
 /**
  * Delete file from Cloudflare R2
- * @param {String} fileName - File name in R2
+ * @param {String} fileName - File name or key in R2
  * @returns {Promise<{success: boolean, error?: string}>}
  */
 const deleteFromR2 = async (fileName) => {
   try {
+    if (!fileName) return { success: true };
     const params = {
       Bucket: process.env.R2_BUCKET,
       Key: fileName,
@@ -65,12 +73,17 @@ const deleteFromR2 = async (fileName) => {
 };
 
 /**
- * Extract file name from R2 URL
+ * Extract file name/key from R2 URL
  * @param {String} fileUrl - Full R2 file URL
- * @returns {String} File name
+ * @returns {String} File name or key (e.g. "avatars/171822...-avatar.png")
  */
 const extractFileNameFromUrl = (fileUrl) => {
   if (!fileUrl) return null;
+  const marker = "/api/r2-file/";
+  const index = fileUrl.indexOf(marker);
+  if (index !== -1) {
+    return fileUrl.substring(index + marker.length);
+  }
   const parts = fileUrl.split("/");
   return parts[parts.length - 1];
 };

@@ -12,6 +12,7 @@ import {
 import Input from '../common/Input';
 import Button from '../common/Button';
 import Alert from '../common/Alert';
+import { getImageUrl } from '../../util/imageUrl';
 
 /**
  * Component form chỉnh sửa profile
@@ -35,7 +36,7 @@ const ProfileForm = () => {
         phone: user.phone || '',
         address: user.address || ''
       });
-      setImagePreview(user.image || null);
+      setImagePreview(user.image ? getImageUrl(user.image) : null);
       setAvatarError('');
     }
   }, [user]);

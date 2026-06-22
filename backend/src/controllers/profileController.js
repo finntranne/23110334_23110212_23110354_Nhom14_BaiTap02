@@ -104,6 +104,89 @@ class ProfileController {
   }
 
   /**
+   * Cập nhật URL ảnh đại diện đã có sẵn
+   * PATCH /api/profile/image
+   */
+  async updateImage(req, res, next) {
+    try {
+      const userId = req.user.id;
+      const { profile_image } = req.body;
+
+      if (!profile_image) {
+        return res.status(400).json({
+          success: false,
+          message: 'URL hình ảnh không được để trống'
+        });
+      }
+
+      // Lấy thông tin user hiện tại để xóa ảnh cũ
+      const { uploadToR2, deleteFromR2, extractFileNameFromUrl } = require('../services/uploadService');
+      const db = require('../models');
+      const user = await db.User.findById(userId);
+
+      if (user && user.image && user.image.startsWith('/api/r2-file/')) {
+        const oldFileName = extractFileNameFromUrl(user.image);
+        if (oldFileName) {
+          await deleteFromR2(oldFileName);
+        }
+      }
+
+      const result = await ProfileService.updateProfile(userId, { profile_image });
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Upload file ảnh đại diện trực tiếp lên R2 và xóa ảnh cũ
+   * POST /api/profile/upload-avatar
+   */
+  async uploadAvatar(req, res, next) {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: 'Không có file được chọn' });
+      }
+
+      const userId = req.user.id;
+      const { uploadToR2, deleteFromR2, extractFileNameFromUrl } = require('../services/uploadService');
+      const db = require('../models');
+      
+      const user = await db.User.findById(userId);
+      if (user && user.image && user.image.startsWith('/api/r2-file/')) {
+        const oldFileName = extractFileNameFromUrl(user.image);
+        if (oldFileName) {
+          await deleteFromR2(oldFileName);
+        }
+      }
+
+      const mimeType = req.file.mimetype;
+      const fileName = `avatar-${userId}-${Date.now()}-${req.file.originalname}`;
+
+      const uploadResult = await uploadToR2(req.file.buffer, fileName, mimeType, "avatars");
+
+      if (uploadResult.success) {
+        // Đồng thời cập nhật URL ảnh này vào profile của User luôn để tránh gọi 2 lần
+        await ProfileService.updateProfile(userId, { profile_image: uploadResult.url });
+
+        return res.status(200).json({
+          success: true,
+          url: uploadResult.url,
+          fileName: uploadResult.fileName,
+          message: 'Cập nhật ảnh đại diện thành công'
+        });
+      } else {
+        return res.status(500).json({
+          success: false,
+          message: `Lỗi tải lên: ${uploadResult.error}`
+        });
+      }
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * Lấy mã giảm giá khả dụng của người dùng từ MongoDB
    */
   async getUserCoupons(req, res, next) {

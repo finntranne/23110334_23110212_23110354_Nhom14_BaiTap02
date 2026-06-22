@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useParams } from "react-router-dom";
 import { fetchNotificationsSummary } from "../../../services/adminAPI";
 
 const TAB_TITLES = {
@@ -21,7 +22,10 @@ function timeAgo(date) {
 
 const TYPE_ICON = { order: "🛍️", cancel: "⚠️", review: "⭐", pending_course: "📝" };
 
-export default function AdminHeader({ activeTab }) {
+export default function AdminHeader() {
+  const { tab } = useParams();
+  const activeTab = tab || "stats";
+
   const [showDropdown, setShowDropdown] = useState(false);
   const [summary, setSummary] = useState(null);
   const dropdownRef = useRef(null);
@@ -69,7 +73,7 @@ export default function AdminHeader({ activeTab }) {
       style={{ boxShadow: "0 2px 20px rgba(0,0,0,0.06)" }}>
       {/* Title */}
       <div>
-        <h1 className="text-xl font-bold text-gray-900">{TAB_TITLES[activeTab]}</h1>
+        <h1 className="text-xl font-bold text-gray-900">{TAB_TITLES[activeTab] || "Admin"}</h1>
         <p className="text-xs text-gray-400 mt-0.5">Quản trị hệ thống · {new Date().toLocaleDateString("vi-VN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
       </div>
 
@@ -140,8 +144,6 @@ export default function AdminHeader({ activeTab }) {
                   ))
                 )}
               </div>
-
-              {/* Removed auto-update text */}
             </div>
           )}
         </div>

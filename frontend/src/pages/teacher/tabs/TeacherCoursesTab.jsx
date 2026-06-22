@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import teacherAPI from "../../../services/teacherAPI";
 import { getImageUrl } from "../../../util/imageUrl";
 
@@ -33,15 +34,11 @@ function formatVND(n) {
 }
 
 export default function TeacherCoursesTab() {
+  const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [editCourse, setEditCourse] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [activeSubTab, setActiveSubTab] = useState("list"); // list | content
-  const [selectedCourse, setSelectedCourse] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   useEffect(() => {
@@ -69,69 +66,8 @@ export default function TeacherCoursesTab() {
       c.title.toLowerCase().includes(search.toLowerCase())
   );
 
-  const openAdd = () => {
-    setEditCourse(null);
-    setForm(EMPTY_FORM);
-    setShowModal(true);
-  };
-
-  const openEdit = (c) => {
-    setEditCourse(c);
-    setForm({
-      title: c.title || "",
-      description: c.description || "",
-      originalPrice: c.originalPrice !== undefined ? c.originalPrice : "",
-      discountPercent: c.discountPercent !== undefined ? c.discountPercent : "",
-      status: c.status || "published",
-      categoryId: c.categoryId?._id || c.categoryId || "",
-      newCategoryName: "",
-      thumbnail: c.thumbnail || "",
-      thumbnailFile: null,
-      type: c.type || "video",
-    });
-    setShowModal(true);
-  };
-
-  const handleSave = async () => {
-    try {
-      let formData = { ...form };
-
-      // Upload thumbnail if a new file is selected
-      if (form.thumbnailFile) {
-        const uploadRes = await teacherAPI.uploadFile(form.thumbnailFile, "thumbnail");
-        if (uploadRes.success) {
-          formData.thumbnail = uploadRes.url;
-        } else {
-          alert("Lỗi tải lên hình ảnh: " + uploadRes.message);
-          return;
-        }
-      } else if (editCourse && !form.thumbnail) {
-        // Keep existing thumbnail if editing and no new file selected
-        formData.thumbnail = editCourse.thumbnail || "";
-      }
-
-      // Remove file objects from form before sending to backend
-      delete formData.thumbnailFile;
-      
-      // Only include thumbnail if it has values
-      if (!formData.thumbnail) delete formData.thumbnail;
-
-      if (editCourse) {
-        const res = await teacherAPI.updateCourse(editCourse._id, formData);
-        if (res.success) {
-          fetchCoursesAndCategories();
-        }
-      } else {
-        const res = await teacherAPI.createCourse(formData);
-        if (res.success) {
-          fetchCoursesAndCategories();
-        }
-      }
-      setShowModal(false);
-    } catch (err) {
-      alert("Lỗi lưu khóa học: " + (err.response?.data?.message || err.message));
-    }
-  };
+  const openAdd = () => navigate("/teacher/courses/new");
+  const openEdit = (c) => navigate(`/teacher/courses/edit/${c._id}`);
 
   const handleDelete = async (id) => {
     try {
@@ -146,13 +82,8 @@ export default function TeacherCoursesTab() {
   };
 
   const openContent = (c) => {
-    setSelectedCourse(c);
-    setActiveSubTab("content");
+    navigate(`/teacher/courses/${c._id}/content`);
   };
-
-  if (activeSubTab === "content" && selectedCourse) {
-    return <CourseContentManager course={selectedCourse} onBack={() => setActiveSubTab("list")} />;
-  }
 
   return (
     <div className="space-y-5">
@@ -169,6 +100,7 @@ export default function TeacherCoursesTab() {
         >
           + Tạo khóa học mới
         </button>
+
       </div>
 
       {/* Search */}
@@ -245,7 +177,7 @@ export default function TeacherCoursesTab() {
                       Nội dung
                     </button>
                     <button
-                      onClick={() => openEdit(course)}
+                      onClick={() => navigate(`/teacher/courses/edit/${course._id}`)}
                       className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-xs font-semibold hover:bg-blue-100 transition"
                     >
                       Sửa
@@ -270,205 +202,6 @@ export default function TeacherCoursesTab() {
           </div>
         )}
       </div>
-
-      {/* Modal - Create/Edit Course */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div
-              className="px-6 py-4 text-white flex items-center justify-between"
-              style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
-            >
-              <h3 className="font-bold text-lg flex items-center gap-2">
-                {editCourse ? "✏️ Chỉnh sửa khóa học" : "➕ Tạo khóa học mới"}
-              </h3>
-              <button 
-                onClick={() => setShowModal(false)}
-                className="text-white hover:text-cyan-100 transition text-2xl font-semibold leading-none"
-              >
-                &times;
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto flex-1">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                {/* Cột trái: Thông tin cơ bản */}
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">Tên khóa học *</label>
-                    <input
-                      value={form.title}
-                      onChange={(e) => setForm({ ...form, title: e.target.value })}
-                      placeholder="VD: Lập trình Python cơ bản"
-                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">Mô tả khóa học</label>
-                    <textarea
-                      value={form.description}
-                      onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      rows={5}
-                      placeholder="Mô tả chi tiết về khóa học của bạn..."
-                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition resize-none bg-gray-50/30"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 mb-1.5 block">Danh mục *</label>
-                    <select
-                      value={form.categoryId === "new" ? "new" : form.categoryId}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === "new") {
-                          setForm({ ...form, categoryId: "new", newCategoryName: "" });
-                        } else {
-                          setForm({ ...form, categoryId: val, newCategoryName: undefined });
-                        }
-                      }}
-                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
-                    >
-                      <option value="">-- Chọn danh mục --</option>
-                      {categories.map((cat) => (
-                        <option key={cat._id} value={cat._id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                      <option value="new">+ Nhập danh mục mới...</option>
-                    </select>
-                  </div>
-                  
-                  {form.categoryId === "new" && (
-                    <div className="animate-fadeIn">
-                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Tên danh mục mới *</label>
-                      <input
-                        value={form.newCategoryName || ""}
-                        onChange={(e) => setForm({ ...form, newCategoryName: e.target.value })}
-                        placeholder="Nhập tên danh mục mới..."
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Cột phải: Giá cả, hình ảnh, trạng thái */}
-                <div className="space-y-4 flex flex-col justify-between">
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-bold text-gray-700 mb-1.5 block">Giá gốc (đ)</label>
-                        <input
-                          type="number"
-                          value={form.originalPrice === 0 ? "" : form.originalPrice}
-                          onChange={(e) => setForm({ ...form, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })}
-                          placeholder="0"
-                          className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold text-gray-700 mb-1.5 block">Giảm giá (%)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={form.discountPercent === 0 ? "" : form.discountPercent}
-                          onChange={(e) => setForm({ ...form, discountPercent: e.target.value === "" ? "" : Number(e.target.value) })}
-                          placeholder="0"
-                          className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Hình ảnh đại diện (Thumbnail)</label>
-                      <div className="border-2 border-dashed border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center gap-3 bg-gray-50/50 hover:bg-gray-50 transition">
-                        {(form.thumbnailFile || (form.thumbnail && form.thumbnail.trim())) ? (
-                          <div className="relative group w-full h-36 rounded-lg overflow-hidden border border-gray-200 bg-white">
-                            <img
-                              src={form.thumbnailFile ? URL.createObjectURL(form.thumbnailFile) : getImageUrl(form.thumbnail)}
-                              alt="Thumbnail preview"
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                              <span className="text-white text-xs font-semibold">Thay đổi ảnh</span>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="text-center py-4">
-                            <span className="text-4xl block mb-2">🖼️</span>
-                            <span className="text-xs text-gray-400">Chưa có ảnh đại diện nào được chọn</span>
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          id="thumbnail-upload"
-                          accept="image/*"
-                          onChange={(e) => setForm({ ...form, thumbnailFile: e.target.files?.[0] || null })}
-                          className="hidden"
-                        />
-                        <label
-                          htmlFor="thumbnail-upload"
-                          className="cursor-pointer px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 shadow-sm transition inline-block text-center w-full"
-                        >
-                          {(form.thumbnailFile || (form.thumbnail && form.thumbnail.trim())) ? "Chọn ảnh khác" : "Tải ảnh lên"}
-                        </label>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Loại khóa học</label>
-                      <select
-                        value={form.type}
-                        onChange={(e) => setForm({ ...form, type: e.target.value })}
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
-                      >
-                        <option value="video">📹 Video có sẵn</option>
-                        <option value="zoom">🎥 Zoom Live</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-gray-700 mb-1.5 block">Trạng thái</label>
-                      <select
-                        value={form.status}
-                        onChange={(e) => setForm({ ...form, status: e.target.value })}
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition bg-gray-50/30"
-                      >
-                        <option value="published">Xuất bản</option>
-                        <option value="hidden">Ẩn</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {!editCourse && (
-                    <div className="bg-yellow-50 border border-yellow-100 rounded-xl p-3 text-xs text-yellow-800 flex gap-2 items-start mt-4">
-                      <span>⚠️</span>
-                      <p>Khóa học mới sẽ được gửi lên Admin để xem xét và phê duyệt trước khi xuất bản.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-gray-100 flex gap-3 justify-end bg-gray-50/50">
-              <button
-                onClick={() => setShowModal(false)}
-                className="px-6 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-100 transition"
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={!form.title || !form.categoryId || (form.categoryId === "new" && !form.newCategoryName?.trim())}
-                className="px-6 py-2.5 rounded-xl text-white text-sm font-semibold disabled:opacity-50 transition hover:brightness-110 shadow-md"
-                style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
-              >
-                {editCourse ? "Lưu thay đổi" : "Tạo khóa học"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Delete Confirm */}
       {deleteConfirm && (

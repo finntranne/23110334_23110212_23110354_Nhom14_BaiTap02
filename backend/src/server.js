@@ -56,17 +56,21 @@ app.use(
 const homeController = require("./controllers/homeController");
 app.get("/api/home-data", homeController.getHomePageData);
 
-// Proxy endpoint for R2 files (supports streaming and seeking via Range requests)
-app.get("/api/r2-file/:fileName", async (req, res) => {
+// Proxy endpoint for R2 files (supports streaming, seeking via Range requests, and sub-folder keys)
+// Use regex route to support keys with slashes (e.g. avatars/file.png)
+app.get(/^\/api\/r2-file\/(.+)$/, async (req, res) => {
   try {
     const { GetObjectCommand } = require("@aws-sdk/client-s3");
     const s3 = require("./config/r2");
+    
+    // Lấy toàn bộ path sau /api/r2-file/ (bao gồm cả sub-folder, vd: avatars/file.png)
+    const fileKey = req.params[0];
     
     const rangeHeader = req.headers.range;
     
     const params = {
       Bucket: process.env.R2_BUCKET,
-      Key: req.params.fileName,
+      Key: fileKey,
     };
 
     if (rangeHeader) {
@@ -81,7 +85,7 @@ app.get("/api/r2-file/:fileName", async (req, res) => {
     res.set("Cache-Control", "public, max-age=31536000"); // 1 year cache
     
     let contentType = data.ContentType || "application/octet-stream";
-    if (req.params.fileName.toLowerCase().endsWith(".pdf")) {
+    if (fileKey.toLowerCase().endsWith(".pdf")) {
       contentType = "application/pdf";
       res.set("Content-Disposition", "inline");
     }
@@ -102,8 +106,9 @@ app.get("/api/r2-file/:fileName", async (req, res) => {
     // Pipe the data to response
     data.Body.pipe(res);
   } catch (error) {
+    const fileKey = req.params[0];
     if (error.name === "NoSuchKey") {
-      console.warn(`File not found in R2: ${req.params.fileName}`);
+      console.warn(`File not found in R2: ${fileKey}`);
     } else {
       console.error("R2 Proxy Error:", error);
     }

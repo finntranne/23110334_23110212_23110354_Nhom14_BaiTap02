@@ -18,6 +18,7 @@ import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { ChangePasswordForm } from '../components/profile';
+import { getImageUrl } from '../util/imageUrl';
 
 const ProfilePage = () => {
   const dispatch = useDispatch();
@@ -40,6 +41,7 @@ const ProfilePage = () => {
   // Form
   const [formData, setFormData] = useState({ fullName: '', phone: '', address: '' });
   const [imagePreview, setImagePreview] = useState(null);
+  const [avatarFile, setAvatarFile] = useState(null);
   const [avatarError, setAvatarError] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
 
@@ -87,7 +89,8 @@ const ProfilePage = () => {
         phone: user.phone || '',
         address: user.address || ''
       });
-      setImagePreview(user.image || null);
+      setImagePreview(user.image ? getImageUrl(user.image) : null);
+      setAvatarFile(null);
       setAvatarError('');
       setValidationErrors({});
     }
@@ -113,6 +116,7 @@ const ProfilePage = () => {
       setAvatarError('Kích thước ảnh không được vượt quá 2MB');
       return;
     }
+    setAvatarFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setImagePreview(reader.result);
     reader.readAsDataURL(file);
@@ -136,14 +140,35 @@ const ProfilePage = () => {
       setValidationErrors(errors);
       return;
     }
-    const resultAction = await dispatch(updateProfile({
-      full_name: formData.fullName,
-      phone: formData.phone,
-      address: formData.address,
-      profile_image: imagePreview
-    }));
-    if (updateProfile.fulfilled.match(resultAction)) {
-      setIsEditing(false);
+
+    try {
+      let finalAvatarUrl = imagePreview;
+
+      // Upload directly to Cloudflare R2 if a new file was selected
+      if (avatarFile) {
+        const uploadRes = await profileAPI.uploadAvatar(avatarFile);
+        if (uploadRes.success) {
+          finalAvatarUrl = uploadRes.url;
+        } else {
+          setAvatarError('Lỗi khi tải ảnh lên R2: ' + uploadRes.message);
+          return;
+        }
+      }
+
+      const resultAction = await dispatch(updateProfile({
+        full_name: formData.fullName,
+        phone: formData.phone,
+        address: formData.address,
+        profile_image: finalAvatarUrl
+      }));
+      
+      if (updateProfile.fulfilled.match(resultAction)) {
+        setIsEditing(false);
+        // Refresh profile data to sync images everywhere
+        dispatch(fetchProfile());
+      }
+    } catch (err) {
+      console.error("Save profile error:", err);
     }
   };
 
@@ -151,7 +176,8 @@ const ProfilePage = () => {
     setIsEditing(false);
     if (user) {
       setFormData({ fullName: user.full_name || '', phone: user.phone || '', address: user.address || '' });
-      setImagePreview(user.image || null);
+      setImagePreview(user.image ? getImageUrl(user.image) : null);
+      setAvatarFile(null);
       setAvatarError('');
       setValidationErrors({});
     }
@@ -194,7 +220,7 @@ const ProfilePage = () => {
               <div className="flex items-center gap-6 relative z-10">
                 <div className="w-24 h-24 rounded-full border-4 border-white bg-white/20 flex items-center justify-center text-white text-4xl font-bold overflow-hidden shadow-lg shrink-0">
                   {imagePreview ? (
-                    <img src={imagePreview} alt="avatar" className="w-full h-full object-cover" />
+                    <img src={getImageUrl(imagePreview)} alt="avatar" className="w-full h-full object-cover" />
                   ) : (
                     (user.full_name || user.email || 'U').charAt(0).toUpperCase()
                   )}
@@ -284,9 +310,9 @@ const ProfilePage = () => {
                   {/* Avatar section (only in edit mode) */}
                   {isEditing && (
                     <div className="flex flex-col items-center p-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 mb-4">
-                      <div className="w-20 h-20 rounded-full border border-slate-200 overflow-hidden mb-3 bg-slate-100 flex items-center justify-center">
+                       <div className="w-20 h-20 rounded-full border border-slate-200 overflow-hidden mb-3 bg-slate-100 flex items-center justify-center">
                         {imagePreview
-                          ? <img src={imagePreview} alt="preview" className="w-full h-full object-cover" />
+                          ? <img src={getImageUrl(imagePreview)} alt="preview" className="w-full h-full object-cover" />
                           : <User size={30} className="text-slate-400" />}
                       </div>
                       <label className="cursor-pointer bg-white border border-slate-200 text-[#7c3aed] hover:bg-slate-50 font-semibold px-4 py-2 rounded-xl text-xs shadow-sm transition-colors">

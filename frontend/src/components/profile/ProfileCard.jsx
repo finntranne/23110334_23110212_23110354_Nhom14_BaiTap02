@@ -4,6 +4,7 @@ import { setIsEditing } from '../../redux/slices/profileSlice';
 import Button from '../common/Button';
 import Loading from '../common/Loading';
 import { User, Mail, Phone, MapPin, Calendar, ShieldCheck, Edit3 } from 'lucide-react';
+import { getImageUrl } from '../../util/imageUrl';
 
 /**
  * Component hiển thị thông tin profile
@@ -40,7 +41,7 @@ const ProfileCard = () => {
         <div className="flex justify-between items-end -mt-16 mb-8 relative z-10">
           <div className="w-32 h-32 rounded-full border-4 border-white bg-gradient-to-br from-[#378ADD] to-[#185FA5] flex items-center justify-center text-white text-5xl font-bold shadow-md">
             {user.image ? (
-              <img src={user.image} alt="avatar" className="w-full h-full rounded-full object-cover" />
+              <img src={getImageUrl(user.image)} alt="avatar" className="w-full h-full rounded-full object-cover" />
             ) : (
               (user.full_name || user.email || 'U').charAt(0).toUpperCase()
             )}

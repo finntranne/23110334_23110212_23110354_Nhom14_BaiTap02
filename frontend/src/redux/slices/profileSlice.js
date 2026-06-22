@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import profileAPI from '../../services/profileAPI';
+import { logout } from './authSlice';
 
 // Async thunks
 export const fetchProfile = createAsyncThunk(
@@ -93,9 +94,26 @@ const profileSlice = createSlice({
     },
     clearSuccessMessage: (state) => {
       state.successMessage = null;
+    },
+    clearProfile: (state) => {
+      state.user = null;
+      state.loading = false;
+      state.error = null;
+      state.successMessage = null;
+      state.isEditing = false;
     }
   },
   extraReducers: (builder) => {
+    // Listen to logout action from authSlice
+    builder
+      .addCase(logout, (state) => {
+        state.user = null;
+        state.loading = false;
+        state.error = null;
+        state.successMessage = null;
+        state.isEditing = false;
+      });
+
     // Fetch Profile
     builder
       .addCase(fetchProfile.pending, (state) => {
@@ -178,5 +196,5 @@ const profileSlice = createSlice({
   }
 });
 
-export const { setIsEditing, clearError, clearSuccessMessage } = profileSlice.actions;
+export const { setIsEditing, clearError, clearSuccessMessage, clearProfile } = profileSlice.actions;
 export default profileSlice.reducer;
