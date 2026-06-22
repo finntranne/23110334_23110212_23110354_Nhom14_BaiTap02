@@ -42,7 +42,8 @@ class SectionController {
             return {
               ...lesson,
               videoUrl: "", // Mask video URL
-              content: ""   // Mask document/quiz content
+              content: "",   // Mask document/quiz content
+              videoQuestions: [] // Mask video questions
             };
           }
           return lesson;

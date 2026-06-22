@@ -29,12 +29,14 @@ const uploadToR2 = async (fileBuffer, fileName, mimeType, folder = "") => {
     const command = new PutObjectCommand(params);
     await s3.send(command);
 
-    // Return proxy URL instead of direct R2 URL (handles CORS)
-    const proxyUrl = `/api/r2-file/${key}`;
+    // Return direct CDN URL if R2_PUBLIC_URL is configured, otherwise fall back to proxy URL
+    const fileUrl = process.env.R2_PUBLIC_URL
+      ? `${process.env.R2_PUBLIC_URL.replace(/\/$/, "")}/${key}`
+      : `/api/r2-file/${key}`;
     
     return {
       success: true,
-      url: proxyUrl,
+      url: fileUrl,
       fileName: key,
     };
   } catch (error) {
@@ -79,13 +81,30 @@ const deleteFromR2 = async (fileName) => {
  */
 const extractFileNameFromUrl = (fileUrl) => {
   if (!fileUrl) return null;
+  
+  // Handle proxy URL first
   const marker = "/api/r2-file/";
   const index = fileUrl.indexOf(marker);
   if (index !== -1) {
     return fileUrl.substring(index + marker.length);
   }
-  const parts = fileUrl.split("/");
-  return parts[parts.length - 1];
+  
+  // Handle direct public URL if configured
+  if (process.env.R2_PUBLIC_URL) {
+    const publicUrl = process.env.R2_PUBLIC_URL.replace(/\/$/, "");
+    if (fileUrl.startsWith(publicUrl)) {
+      return fileUrl.substring(publicUrl.length).replace(/^\//, "");
+    }
+  }
+
+  // Fallback to extract from absolute URL
+  try {
+    const urlObj = new URL(fileUrl);
+    return decodeURIComponent(urlObj.pathname.substring(1));
+  } catch (e) {
+    const parts = fileUrl.split("/");
+    return parts[parts.length - 1];
+  }
 };
 
 module.exports = {

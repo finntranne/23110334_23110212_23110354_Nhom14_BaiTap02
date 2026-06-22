@@ -19,6 +19,7 @@ const getMyEnrollments = async (req, res) => {
         courseId: e.courseId ? (e.courseId._id ? e.courseId._id.toString() : e.courseId.toString()) : null,
         progress: e.progress,
         completedLessons: e.completedLessons,
+        completedLessonDetails: e.completedLessonDetails || [],
         course: courseData,
       };
     });
@@ -32,11 +33,11 @@ const updateProgress = async (req, res) => {
   try {
     const userId = req.user.id;
     const { courseId } = req.params;
-    const { progress, completedLessons } = req.body;
+    const { progress, completedLessons, completedLessonDetails } = req.body;
 
     const enrollment = await Enrollment.findOneAndUpdate(
       { userId, courseId },
-      { $set: { progress, completedLessons, updatedAt: Date.now() } },
+      { $set: { progress, completedLessons, completedLessonDetails, updatedAt: Date.now() } },
       { new: true }
     );
 

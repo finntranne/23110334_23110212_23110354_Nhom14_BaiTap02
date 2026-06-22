@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useSelector } from "react-redux";
 import { 
   PlayCircle, CheckCircle2, ChevronDown, ChevronRight, ChevronLeft, Lock, 
-  ArrowLeft, FileText, CheckSquare, Square, Award, Loader2, Sparkles
+  ArrowLeft, FileText, CheckSquare, Square, Award, Loader2, Sparkles, Star
 } from "lucide-react";
 import api from "../services/api";
 import toast from "react-hot-toast";
@@ -17,6 +17,13 @@ const getYoutubeEmbedUrl = (url) => {
     return `https://www.youtube.com/embed/${match[2]}?enablejsapi=1`;
   }
   return null;
+};
+
+const formatTime = (seconds) => {
+  if (isNaN(seconds) || seconds < 0) return "00:00";
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 };
 
 const CourseLearningPage = () => {
@@ -46,6 +53,13 @@ const CourseLearningPage = () => {
   const [quizScore, setQuizScore] = useState(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
 
+  // Video Interactive Quiz States
+  const [promptedQuestions, setPromptedQuestions] = useState({}); // { questionIndex: true }
+  const [currentVideoQuiz, setCurrentVideoQuiz] = useState(null); // { index, question, options, correctAnswer, explanation, selectedOption, isSubmitted }
+  const [videoQuizAnswers, setVideoQuizAnswers] = useState({}); // { questionIndex: { answerIndex, isCorrect } }
+  const [videoQuizEnded, setVideoQuizEnded] = useState(false);
+  const [lessonProgressDetails, setLessonProgressDetails] = useState([]);
+
   // Get all lessons in order
   const allLessons = sections.reduce((acc, s) => [...acc, ...(s.lessons || [])], []);
   const activeLessonIndex = allLessons.findIndex(l => l.id === activeLesson?.id);
@@ -56,6 +70,10 @@ const CourseLearningPage = () => {
   // Reset video loading state and setup quiz when lesson changes
   useEffect(() => {
     setVideoLoading(false);
+    setCurrentVideoQuiz(null);
+    setPromptedQuestions({});
+    setVideoQuizAnswers({});
+    setVideoQuizEnded(false);
     
     if (activeLesson && (activeLesson.lessonType === "quiz" || activeLesson.type === "quiz")) {
       setQuizState("intro");
@@ -396,19 +414,22 @@ const CourseLearningPage = () => {
         );
 
         if (matchingEnrollment) {
-          // If the backend has a completedLessons list or progress data, we can initialize it
-          // For simplicity, we also store completed lesson IDs in localStorage for offline durability
+          const dbCompletedLessonIds = (matchingEnrollment.completedLessonDetails || []).map(d => d.lessonId);
+          setLessonProgressDetails(matchingEnrollment.completedLessonDetails || []);
+          
           const localKey = `completed_${userId}_${courseId}`;
           const savedLocal = localStorage.getItem(localKey);
-          if (savedLocal) {
+          if (dbCompletedLessonIds.length > 0) {
+            setCompletedLessons(dbCompletedLessonIds);
+          } else if (savedLocal) {
             setCompletedLessons(JSON.parse(savedLocal));
           } else {
-            // Estimate based on database progress or start empty
             setCompletedLessons([]);
           }
         } else {
           // Non-enrolled user trying to preview: only allow previewing
           setCompletedLessons([]);
+          setLessonProgressDetails([]);
         }
 
       } catch (err) {
@@ -423,9 +444,14 @@ const CourseLearningPage = () => {
   }, [courseId]);
 
   const handleAutoComplete = (lessonId) => {
-    if (lessonId && !completedLessons.includes(lessonId)) {
-      toast.success("Tự động hoàn thành bài học khi xem hết video!", { icon: "🎉" });
-      handleToggleComplete(lessonId);
+    if (lessonId) {
+      const videoQuestions = activeLesson?.videoQuestions || [];
+      if (videoQuestions.length > 0) {
+        setVideoQuizEnded(true);
+      } else if (!completedLessons.includes(lessonId)) {
+        toast.success("Tự động hoàn thành bài học khi xem hết video!", { icon: "🎉" });
+        handleToggleCompleteWithScore(lessonId, 3, 0, 0); // 3 stars for no questions
+      }
     }
   };
 
@@ -484,8 +510,51 @@ const CourseLearningPage = () => {
 
   const handleVideoTimeUpdate = (e) => {
     if (activeLesson) {
+      const currentTime = e.target.currentTime;
       const localKey = `video_time_${userId}_${courseId}_${activeLesson.id}`;
-      localStorage.setItem(localKey, e.target.currentTime.toString());
+      localStorage.setItem(localKey, currentTime.toString());
+
+      // Interactive video questions check
+      const questions = activeLesson.videoQuestions || [];
+      if (questions.length > 0) {
+        for (let i = 0; i < questions.length; i++) {
+          const q = questions[i];
+          if (currentTime >= q.timestamp && !promptedQuestions[i]) {
+            e.target.pause();
+            setCurrentVideoQuiz({
+              index: i,
+              ...q,
+              selectedOption: null,
+              isSubmitted: false
+            });
+            setPromptedQuestions(prev => ({ ...prev, [i]: true }));
+            break;
+          }
+        }
+      }
+    }
+  };
+
+  const handleAnswerVideoQuiz = (optionIdx) => {
+    if (!currentVideoQuiz || currentVideoQuiz.isSubmitted) return;
+    setCurrentVideoQuiz(prev => ({
+      ...prev,
+      selectedOption: optionIdx,
+      isSubmitted: true
+    }));
+
+    const isCorrect = optionIdx === currentVideoQuiz.correctAnswer;
+    setVideoQuizAnswers(prev => ({
+      ...prev,
+      [currentVideoQuiz.index]: { answerIndex: optionIdx, isCorrect }
+    }));
+  };
+
+  const handleContinueVideo = () => {
+    setCurrentVideoQuiz(null);
+    const video = document.getElementById("main-video-player");
+    if (video) {
+      video.play().catch(() => {});
     }
   };
 
@@ -635,7 +704,7 @@ const CourseLearningPage = () => {
 
 
 
-  const handleToggleComplete = async (lessonId) => {
+  const handleToggleCompleteWithScore = async (lessonId, stars, correctAnswers = 0, totalQuestions = 0) => {
     if (!course?.isEnrolled) {
       toast.error("Chỉ học viên đã đăng ký mới có thể lưu tiến độ học tập.");
       return;
@@ -643,15 +712,30 @@ const CourseLearningPage = () => {
 
     let updatedList;
     if (completedLessons.includes(lessonId)) {
-      updatedList = completedLessons.filter(id => id !== lessonId);
+      updatedList = completedLessons;
     } else {
       updatedList = [...completedLessons, lessonId];
     }
     setCompletedLessons(updatedList);
 
+    // Update details list
+    const existingIndex = lessonProgressDetails.findIndex(d => d.lessonId === lessonId);
+    let updatedDetails = [...lessonProgressDetails];
+    const newDetail = { lessonId, stars, correctAnswers, totalQuestions };
+    if (existingIndex > -1) {
+      // update if score is better
+      if (stars > updatedDetails[existingIndex].stars) {
+        updatedDetails[existingIndex] = newDetail;
+      }
+    } else {
+      updatedDetails.push(newDetail);
+    }
+    setLessonProgressDetails(updatedDetails);
+
     // Save to localStorage
     const localKey = `completed_${userId}_${courseId}`;
     localStorage.setItem(localKey, JSON.stringify(updatedList));
+    localStorage.setItem(`details_${userId}_${courseId}`, JSON.stringify(updatedDetails));
 
     // Calculate total lessons
     const totalCount = sections.reduce((sum, s) => sum + (s.lessons?.length || 0), 0);
@@ -661,10 +745,55 @@ const CourseLearningPage = () => {
     try {
       await api.put(`/my-courses/${courseId}/progress`, {
         progress: progressPercent,
-        completedLessons: updatedList.length
+        completedLessons: updatedList.length,
+        completedLessonDetails: updatedDetails.map(d => ({
+          lessonId: d.lessonId,
+          stars: d.stars,
+          correctAnswers: d.correctAnswers,
+          totalQuestions: d.totalQuestions
+        }))
       });
     } catch (err) {
       console.error("Failed to sync progress to database:", err);
+    }
+  };
+
+  const handleToggleComplete = async (lessonId) => {
+    if (!course?.isEnrolled) {
+      toast.error("Chỉ học viên đã đăng ký mới có thể lưu tiến độ học tập.");
+      return;
+    }
+
+    if (completedLessons.includes(lessonId)) {
+      const updatedList = completedLessons.filter(id => id !== lessonId);
+      setCompletedLessons(updatedList);
+      
+      const updatedDetails = lessonProgressDetails.filter(d => d.lessonId !== lessonId);
+      setLessonProgressDetails(updatedDetails);
+      
+      const localKey = `completed_${userId}_${courseId}`;
+      localStorage.setItem(localKey, JSON.stringify(updatedList));
+      localStorage.setItem(`details_${userId}_${courseId}`, JSON.stringify(updatedDetails));
+      
+      const totalCount = sections.reduce((sum, s) => sum + (s.lessons?.length || 0), 0);
+      const progressPercent = totalCount > 0 ? Math.round((updatedList.length / totalCount) * 100) : 0;
+      
+      try {
+        await api.put(`/my-courses/${courseId}/progress`, {
+          progress: progressPercent,
+          completedLessons: updatedList.length,
+          completedLessonDetails: updatedDetails.map(d => ({
+            lessonId: d.lessonId,
+            stars: d.stars,
+            correctAnswers: d.correctAnswers,
+            totalQuestions: d.totalQuestions
+          }))
+        });
+      } catch (err) {
+        console.error("Failed to sync progress to database:", err);
+      }
+    } else {
+      await handleToggleCompleteWithScore(lessonId, 3, 0, 0); // 3 stars by default when manually completed
     }
   };
 
@@ -854,6 +983,169 @@ const CourseLearningPage = () => {
                           className="w-full h-full object-contain"
                           poster="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000"
                         ></video>
+
+                        {/* Interactive Quiz Overlay */}
+                        {currentVideoQuiz && (
+                          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-30 animate-in fade-in zoom-in-95 duration-200">
+                            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 max-w-lg w-full shadow-2xl flex flex-col space-y-4 text-left">
+                              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                                <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">
+                                  Câu hỏi tương tác ({formatTime(currentVideoQuiz.timestamp || 0)})
+                                </span>
+                                <span className="text-xs text-slate-500 font-medium truncate max-w-[200px]">Bài học: {activeLesson.title}</span>
+                              </div>
+                              
+                              <p className="text-slate-100 font-semibold text-sm leading-relaxed">
+                                {currentVideoQuiz.question}
+                              </p>
+                              
+                              <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
+                                {currentVideoQuiz.options.map((opt, oIdx) => {
+                                  const isSelected = currentVideoQuiz.selectedOption === oIdx;
+                                  const isCorrect = oIdx === currentVideoQuiz.correctAnswer;
+                                  const isSubmitted = currentVideoQuiz.isSubmitted;
+                                  
+                                  let optStyle = "bg-slate-950 border-slate-850 hover:bg-slate-800 text-slate-350";
+                                  if (isSubmitted) {
+                                    if (isSelected) {
+                                      optStyle = isCorrect
+                                        ? "bg-emerald-500/10 border-emerald-500 text-emerald-300"
+                                        : "bg-red-500/10 border-red-500 text-red-300";
+                                    } else if (isCorrect) {
+                                      optStyle = "bg-emerald-500/10 border-emerald-500/50 text-emerald-450";
+                                    } else {
+                                      optStyle = "bg-slate-950/40 border-slate-900 text-slate-600 opacity-60";
+                                    }
+                                  }
+                                  
+                                  return (
+                                    <button
+                                      key={oIdx}
+                                      disabled={isSubmitted}
+                                      onClick={() => handleAnswerVideoQuiz(oIdx)}
+                                      className={`w-full text-left p-3 rounded-xl border font-medium transition flex items-center gap-2.5 active:scale-99 ${optStyle}`}
+                                    >
+                                      <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                        isSelected 
+                                          ? (isSubmitted 
+                                              ? (isCorrect ? "bg-emerald-500 text-white" : "bg-red-500 text-white") 
+                                              : "bg-blue-500 text-white")
+                                          : "bg-slate-800 text-slate-450"
+                                      }`}>
+                                        {String.fromCharCode(65 + oIdx)}
+                                      </span>
+                                      <span>{opt}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              
+                              {currentVideoQuiz.isSubmitted && (
+                                <div className="space-y-3 pt-2">
+                                  {currentVideoQuiz.explanation && (
+                                    <div className="bg-slate-950/60 p-3 rounded-lg text-xs text-slate-400 border-l-2 border-blue-500">
+                                      <strong className="text-slate-300 block mb-1">Giải thích:</strong>
+                                      {currentVideoQuiz.explanation}
+                                    </div>
+                                  )}
+                                  <div className="flex justify-end">
+                                    <button
+                                      onClick={handleContinueVideo}
+                                      className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-md active:scale-95 flex items-center gap-1.5"
+                                    >
+                                      <span>Tiếp tục học</span>
+                                      <ChevronRight size={14} />
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Video Quiz Ended Summary Overlay */}
+                        {videoQuizEnded && (
+                          <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 z-30 animate-in fade-in zoom-in-95 duration-200">
+                            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl flex flex-col items-center text-center space-y-4">
+                              <span className="text-4xl animate-bounce">🎉</span>
+                              <h3 className="text-lg font-bold text-white">Hoàn thành bài giảng!</h3>
+                              
+                              {(() => {
+                                const totalQuestions = activeLesson.videoQuestions?.length || 0;
+                                const answers = Object.values(videoQuizAnswers);
+                                const correctCount = answers.filter(a => a.isCorrect).length;
+                                
+                                let stars = 1; // 1 star minimum for completion
+                                if (correctCount === totalQuestions && totalQuestions > 0) {
+                                  stars = 3;
+                                } else if (correctCount >= Math.ceil(totalQuestions / 2)) {
+                                  stars = 2;
+                                }
+                                
+                                return (
+                                  <div className="space-y-3">
+                                    <div className="flex items-center justify-center gap-1.5">
+                                      {[...Array(3)].map((_, i) => (
+                                        <Star
+                                          key={i}
+                                          size={24}
+                                          className={i < stars ? "text-amber-400 fill-amber-400" : "text-slate-700"}
+                                        />
+                                      ))}
+                                    </div>
+                                    <p className="text-sm text-slate-400">
+                                      Bạn đã trả lời đúng <strong className="text-slate-200">{correctCount} / {totalQuestions}</strong> câu hỏi tương tác.
+                                    </p>
+                                    <span className="inline-block px-3 py-1 bg-amber-500/10 text-amber-450 border border-amber-500/20 rounded-full text-xs font-bold uppercase tracking-wider">
+                                      Đạt {stars} Sao
+                                    </span>
+                                  </div>
+                                );
+                              })()}
+                              
+                              <div className="flex gap-3 pt-2 w-full">
+                                <button
+                                  onClick={() => {
+                                    setVideoQuizEnded(false);
+                                    setPromptedQuestions({});
+                                    setVideoQuizAnswers({});
+                                    const video = document.getElementById("main-video-player");
+                                    if (video) {
+                                      video.currentTime = 0;
+                                      video.play().catch(() => {});
+                                    }
+                                  }}
+                                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-800 hover:bg-slate-850 text-slate-200 text-xs font-bold transition active:scale-95"
+                                >
+                                  Xem lại / Làm lại
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    setVideoQuizEnded(false);
+                                    const totalQuestions = activeLesson.videoQuestions?.length || 0;
+                                    const correctCount = Object.values(videoQuizAnswers).filter(a => a.isCorrect).length;
+                                    let stars = 1;
+                                    if (correctCount === totalQuestions && totalQuestions > 0) {
+                                      stars = 3;
+                                    } else if (correctCount >= Math.ceil(totalQuestions / 2)) {
+                                      stars = 2;
+                                    }
+                                    
+                                    await handleToggleCompleteWithScore(activeLesson.id, stars, correctCount, totalQuestions);
+                                    toast.success(`Đã lưu tiến độ học tập với ${stars} sao!`);
+                                    
+                                    if (nextLesson) {
+                                      handleSelectLesson(nextLesson);
+                                    }
+                                  }}
+                                  className="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-md active:scale-95"
+                                >
+                                  Hoàn thành
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* CUSTOM VIDEO CONTROLS BAR (SPEED & QUALITY) */}
@@ -1120,6 +1412,24 @@ const CourseLearningPage = () => {
                                   )}
                                   <span className="text-xs text-slate-500">{lesson.duration || 10} phút</span>
                                 </div>
+                                {(() => {
+                                  const progressDetail = lessonProgressDetails.find(d => d.lessonId === lesson.id || d.lessonId === lesson._id);
+                                  const stars = progressDetail ? progressDetail.stars : 0;
+                                  if (stars > 0) {
+                                    return (
+                                      <div className="flex items-center gap-0.5 mt-1 bg-slate-900/50 px-1.5 py-0.5 rounded border border-slate-800/85 w-fit">
+                                        {[...Array(3)].map((_, starIdx) => (
+                                          <Star
+                                            key={starIdx}
+                                            size={10}
+                                            className={starIdx < stars ? "text-amber-400 fill-amber-400 animate-pulse" : "text-slate-700"}
+                                          />
+                                        ))}
+                                      </div>
+                                    );
+                                  }
+                                  return null;
+                                })()}
                               </div>
                             </div>
 

@@ -9,6 +9,15 @@ const LessonSchema = new mongoose.Schema({
   title: { type: String, required: true },
   lessonType: { type: String, enum: ["video", "article", "quiz"], default: "video" },
   videoUrl: { type: String, default: "" },
+  videoQuestions: [
+    {
+      timestamp: { type: Number, required: true }, // in seconds
+      question: { type: String, required: true },
+      options: [{ type: String, required: true }],
+      correctAnswer: { type: Number, required: true }, // 0-based index of options
+      explanation: { type: String, default: "" }
+    }
+  ],
   content: { type: String, default: "" },
   isPreview: { type: Boolean, default: false },
   orderIndex: { type: Number, default: 0 },
