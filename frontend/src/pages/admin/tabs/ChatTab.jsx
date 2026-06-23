@@ -24,6 +24,12 @@ export default function ChatTab() {
   const [input, setInput] = useState("");
   const messagesEndRef = useRef(null);
   const socketRef = useRef(null);
+  const selectedUserRef = useRef(null);
+
+  // Sync ref with selectedUser state to avoid closure issues in socket callbacks
+  useEffect(() => {
+    selectedUserRef.current = selectedUser;
+  }, [selectedUser]);
 
   // Connect socket
   useEffect(() => {
@@ -47,25 +53,27 @@ export default function ChatTab() {
     });
 
     s.on("receive_user_message", ({ userId, msg }) => {
+      const isCurrent = selectedUserRef.current?.userId === userId;
+
       setChatUsers(prev => {
         const existing = prev.find(u => u.userId === userId);
         if (existing) {
           return prev.map(u => u.userId === userId
-            ? { ...u, lastMessage: msg, messageCount: u.messageCount + 1 }
+            ? { ...u, lastMessage: msg, messageCount: isCurrent ? 0 : u.messageCount + 1 }
             : u
           );
         }
-        return [{ userId, lastMessage: msg, messageCount: 1 }, ...prev];
+        return [{ userId, lastMessage: msg, messageCount: isCurrent ? 0 : 1 }, ...prev];
       });
       setMessages(prev => {
-        if (selectedUser?.userId === userId) return [...prev, msg];
+        if (selectedUserRef.current?.userId === userId) return [...prev, msg];
         return prev;
       });
     });
 
     s.on("message_sent", ({ toUserId, msg }) => {
       setMessages(prev => {
-        if (selectedUser?.userId === toUserId) return [...prev, msg];
+        if (selectedUserRef.current?.userId === toUserId) return [...prev, msg];
         return prev;
       });
     });
@@ -89,6 +97,13 @@ export default function ChatTab() {
       setMessages([]);
     }
   }, [selectedUser]);
+
+  const handleSelectUser = (u) => {
+    setSelectedUser(u);
+    setChatUsers(prev => prev.map(user => 
+      user.userId === u.userId ? { ...user, messageCount: 0 } : user
+    ));
+  };
 
   const sendMessage = () => {
     if (!input.trim() || !selectedUser || !socketRef.current) return;
@@ -126,7 +141,7 @@ export default function ChatTab() {
             </div>
           ) : chatUsers.map(u => (
             <button key={u.userId}
-              onClick={() => setSelectedUser(u)}
+              onClick={() => handleSelectUser(u)}
               className={`w-full text-left px-4 py-3.5 border-b border-gray-50 transition-all ${selectedUser?.userId === u.userId ? "bg-indigo-50 border-l-4 border-l-indigo-500" : "hover:bg-gray-50"}`}>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
