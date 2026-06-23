@@ -15,21 +15,9 @@ class CourseReasonRepository {
     }));
   }
 
-  /**
-   * Tạo lý do mới cho khóa học
-   * @param {string} courseId - ID của khóa học
-   * @param {string} content - Nội dung lý do
-   * @param {number} orderIndex - Thứ tự hiển thị
-   * @return {Promise<string>} - ID của lý do mới được tạo (ObjectId string)
-   */
-  async createReason(courseId, content, orderIndex) {
-    const newReason = new CourseReason({
-      courseId: courseId,
-      content,
-      orderIndex: Number(orderIndex) || 0
-    });
-    const saved = await newReason.save();
-    return saved._id.toString();
+  async create(data) {
+    const saved = await CourseReason.create(data);
+    return saved;
   }
 
   /**
@@ -39,7 +27,7 @@ class CourseReasonRepository {
    * @param {number} orderIndex - Thứ tự hiển thị mới
    * @return {Promise<void>}
    */
-  async updateReason(id, content, orderIndex) {
+  async update(id, content, orderIndex) {
     await CourseReason.updateOne(
       { _id: id },
       {
@@ -56,7 +44,7 @@ class CourseReasonRepository {
    * @param {string} id - ID của lý do cần xóa
    * @return {Promise<void>}
    */
-  async deleteReason(id) {
+  async delete(id) {
     await CourseReason.deleteOne({ _id: id });
   }
 }

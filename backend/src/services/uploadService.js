@@ -9,14 +9,14 @@ const s3 = require("../config/r2");
  * @param {String} folder - Optional folder name (e.g., 'avatars')
  * @returns {Promise<{success: boolean, url?: string, error?: string}>}
  */
-const uploadToR2 = async (fileBuffer, fileName, mimeType, folder = "") => {
+const uploadToR2 = async (fileBuffer, fileName, mimeType, folder = "", isUniqueName = false) => {
   try {
     let cleanFileName = fileName.replace(/\\/g, '/');
     if (cleanFileName.includes('/')) {
       const parts = cleanFileName.split('/');
       cleanFileName = parts[parts.length - 1];
     }
-    const uniqueFileName = `${Date.now()}-${cleanFileName}`;
+    const uniqueFileName = isUniqueName ? cleanFileName : `${Date.now()}-${cleanFileName}`;
     const key = folder ? `${folder}/${uniqueFileName}` : uniqueFileName;
     
     const params = {

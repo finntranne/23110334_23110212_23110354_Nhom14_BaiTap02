@@ -270,7 +270,7 @@ export default function ProductsTab() {
                         className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-600 text-xs font-semibold hover:bg-emerald-100 transition-colors">
                         Xem
                       </button>
-                      <button type="button" onClick={() => navigate(`/admin/products/edit/${c._id || c.id}`)}
+                      <button type="button" onClick={() => navigate(`/admin/products/edit/${c.slug || c._id || c.id}`)}
                         className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-semibold hover:bg-indigo-100 transition-colors">
                         Sửa
                       </button>

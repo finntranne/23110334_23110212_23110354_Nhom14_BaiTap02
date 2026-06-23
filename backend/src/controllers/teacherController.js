@@ -1,5 +1,7 @@
 const db = require("../models");
+const slugify = require("slugify");
 const mongoose = require("mongoose");
+const courseService = require("../services/courseService");
 const Category = require("../models/category");
 const Course = db.Course;
 const Section = db.Section;
@@ -34,7 +36,7 @@ const getStats = async (req, res) => {
     const enrollments = await Enrollment.find({ courseId: { $in: courseIds } })
       .populate("userId", "fullName email image")
       .lean();
-    
+
     const validEnrollments = enrollments.filter(e => e.userId);
     const uniqueStudents = [...new Set(validEnrollments.map(e => e.userId._id.toString()))];
     const totalStudents = uniqueStudents.length;
@@ -78,7 +80,7 @@ const getStats = async (req, res) => {
     const courseStatsList = await Promise.all(teacherCourses.map(async (course) => {
       const cEnrollments = validEnrollments.filter(e => e.courseId.toString() === course._id.toString());
       const cReviews = reviews.filter(r => r.courseId.toString() === course._id.toString());
-      
+
       const cStudents = cEnrollments.length;
       const cRating = cReviews.length > 0
         ? Math.round((cReviews.reduce((sum, r) => sum + r.rating, 0) / cReviews.length) * 10) / 10
@@ -123,7 +125,7 @@ const getStats = async (req, res) => {
         const d = new Date(now);
         d.setDate(now.getDate() - i);
         const dayLabel = `${d.getDate()}/${d.getMonth() + 1}`;
-        
+
         const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
         const end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
 
@@ -163,7 +165,7 @@ const getStats = async (req, res) => {
       for (let i = 11; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const monthLabel = `T${d.getMonth() + 1}/${d.getFullYear().toString().slice(-2)}`;
-        
+
         const start = new Date(d.getFullYear(), d.getMonth(), 1);
         const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
 
@@ -203,7 +205,7 @@ const getStats = async (req, res) => {
       for (let i = 5; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const monthLabel = `T${d.getMonth() + 1}`;
-        
+
         const start = new Date(d.getFullYear(), d.getMonth(), 1);
         const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
 
@@ -297,47 +299,20 @@ const getCourses = async (req, res) => {
 
 const createCourse = async (req, res) => {
   try {
-    const teacherId = new mongoose.Types.ObjectId(req.user.id);
-    const { title, description, originalPrice, discountPercent, categoryId, newCategoryName, thumbnail, video, status } = req.body;
-    
-    let resolvedCategoryId = categoryId;
-    if (newCategoryName && newCategoryName.trim()) {
-      const normalizedNewCatName = newCategoryName.trim();
-      let existingCat = await Category.findOne({
-        name: { $regex: new RegExp("^" + normalizedNewCatName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "$", "i") }
-      });
-      
-      if (existingCat) {
-        resolvedCategoryId = existingCat._id;
-      } else {
-        const catSlug = normalizedNewCatName.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
-        const newCat = await Category.create({
-          name: normalizedNewCatName,
-          slug: catSlug
-        });
-        resolvedCategoryId = newCat._id;
-      }
-    }
+    const course = await courseService.createCourse(
+      req.body,
+      req.user.id
+    );
 
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now();
-
-    const course = await Course.create({
-      title,
-      description,
-      originalPrice: originalPrice || 0,
-      discountPercent: discountPercent || 0,
-      categoryId: resolvedCategoryId,
-      thumbnail: thumbnail || "",
-      video: video || "",
-      slug,
-      status: status || "published",
-      approvalStatus: "pending",
-      teacherId
+    return res.status(201).json({
+      success: true,
+      data: course
     });
-
-    return res.status(201).json({ success: true, data: course });
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
   }
 };
 
@@ -345,9 +320,29 @@ const updateCourse = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
     const { id } = req.params;
-    const { title, description, originalPrice, discountPercent, status, categoryId, newCategoryName, thumbnail, video } = req.body;
+    const {
+      title,
+      description,
+      overview,
+      originalPrice,
+      discountPercent,
+      status,
+      categoryId,
+      newCategoryName,
+      thumbnail,
+      type,
+      startDate,
+      endDate,
+      schedule,
+      courseObjectives,
+      courseOutcomes,
+      courseTargets,
+      courseReasons,
+      slug
+    } = req.body;
 
-    const course = await Course.findOne({ _id: id, teacherId });
+    const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id, teacherId } : { slug: id, teacherId };
+    const course = await Course.findOne(query);
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found or unauthorized" });
     }
@@ -358,7 +353,7 @@ const updateCourse = async (req, res) => {
       let existingCat = await Category.findOne({
         name: { $regex: new RegExp("^" + normalizedNewCatName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "$", "i") }
       });
-      
+
       if (existingCat) {
         resolvedCategoryId = existingCat._id;
       } else {
@@ -373,15 +368,87 @@ const updateCourse = async (req, res) => {
 
     if (title) course.title = title;
     if (description !== undefined) course.description = description;
+    if (overview !== undefined) course.overview = overview;
     if (originalPrice !== undefined) course.originalPrice = originalPrice;
     if (discountPercent !== undefined) course.discountPercent = discountPercent;
     if (status) course.status = status;
     if (resolvedCategoryId) course.categoryId = resolvedCategoryId;
-    if (thumbnail !== undefined) course.thumbnail = thumbnail;
-    if (video !== undefined) course.video = video;
+    if (thumbnail !== undefined && thumbnail !== course.thumbnail) {
+      const oldThumbnail = course.thumbnail;
+      course.thumbnail = thumbnail;
+      if (oldThumbnail) {
+        const uploadService = require("../services/uploadService");
+        await uploadService.deleteFromR2(oldThumbnail);
+      }
+    }
+    if (type) course.type = type;
+    if (startDate !== undefined) course.startDate = startDate;
+    if (endDate !== undefined) course.endDate = endDate;
+    if (schedule !== undefined) course.schedule = schedule;
+    
+    if (slug !== undefined) {
+      course.slug = slugify(slug.replace(/\+\+/g, "pp").replace(/#/g, "sharp"), {
+        lower: true,
+        strict: true,
+        locale: "vi"
+      });
+    }
+    
     course.updatedAt = Date.now();
 
     await course.save();
+
+    const courseObjectId = course._id;
+
+    // Update outcomes, objectives, targets, reasons
+    if (courseObjectives !== undefined) {
+      await db.CourseObjective.deleteMany({ courseId: courseObjectId });
+      await Promise.all(
+        (courseObjectives || []).map((content, index) =>
+          db.CourseObjective.create({
+            courseId: courseObjectId,
+            content,
+            orderIndex: index + 1
+          })
+        )
+      );
+    }
+    if (courseOutcomes !== undefined) {
+      await db.CourseOutcome.deleteMany({ courseId: courseObjectId });
+      await Promise.all(
+        (courseOutcomes || []).map((content, index) =>
+          db.CourseOutcome.create({
+            courseId: courseObjectId,
+            content,
+            orderIndex: index + 1
+          })
+        )
+      );
+    }
+    if (courseTargets !== undefined) {
+      await db.CourseTarget.deleteMany({ courseId: courseObjectId });
+      await Promise.all(
+        (courseTargets || []).map((content, index) =>
+          db.CourseTarget.create({
+            courseId: courseObjectId,
+            content,
+            orderIndex: index + 1
+          })
+        )
+      );
+    }
+    if (courseReasons !== undefined) {
+      await db.CourseReason.deleteMany({ courseId: courseObjectId });
+      await Promise.all(
+        (courseReasons || []).map((content, index) =>
+          db.CourseReason.create({
+            courseId: courseObjectId,
+            content,
+            orderIndex: index + 1
+          })
+        )
+      );
+    }
 
     return res.json({ success: true, data: course });
   } catch (err) {
@@ -391,12 +458,22 @@ const updateCourse = async (req, res) => {
 
 const deleteCourse = async (req, res) => {
   try {
+    const isAdmin = req.user.role?.toLowerCase() === "admin";
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
     const { id } = req.params;
 
-    const course = await Course.findOneAndDelete({ _id: id, teacherId });
+    const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { slug: id };
+    if (!isAdmin) {
+      query.teacherId = teacherId;
+    }
+    const course = await Course.findOneAndDelete(query);
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found or unauthorized" });
+    }
+
+    if (course.thumbnail) {
+      const uploadService = require("../services/uploadService");
+      await uploadService.deleteFromR2(course.thumbnail);
     }
 
     return res.json({ success: true, message: "Deleted successfully" });
@@ -408,16 +485,21 @@ const deleteCourse = async (req, res) => {
 // 3. SECTIONS & LESSONS (Course Content)
 const getCourseSections = async (req, res) => {
   try {
+    const isAdmin = req.user.role?.toLowerCase() === "admin";
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
     const { courseId } = req.params;
 
     // Verify course ownership
-    const course = await Course.findOne({ _id: courseId, teacherId });
+    const query = mongoose.Types.ObjectId.isValid(courseId) ? { _id: courseId } : { slug: courseId };
+    if (!isAdmin) {
+      query.teacherId = teacherId;
+    }
+    const course = await Course.findOne(query);
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found or unauthorized" });
     }
 
-    const sections = await Section.find({ courseId }).sort({ orderIndex: 1 }).lean();
+    const sections = await Section.find({ courseId: course._id }).sort({ orderIndex: 1 }).lean();
     const result = await Promise.all(sections.map(async (sec) => {
       const lessons = await Lesson.find({ sectionId: sec._id }).sort({ orderIndex: 1 }).lean();
       return {
@@ -827,11 +909,31 @@ const uploadFile = async (req, res) => {
       return res.status(400).json({ success: false, message: "Không có file để tải lên" });
     }
 
-    const { fileType } = req.body; // "video" or "thumbnail"
+    const { fileType, slug, createdAt } = req.body; // "video" or "thumbnail", and optional slug / createdAt
     const mimeType = req.file.mimetype;
-    const fileName = `${fileType}-${Date.now()}-${req.file.originalname}`;
+    
+    let fileName;
+    let isUnique = false;
+    
+    if (fileType === "thumbnail" && slug) {
+      const parts = req.file.originalname.split('.');
+      const extension = parts.length > 1 ? parts.pop().toLowerCase() : 'jpg';
+      
+      const dateObj = createdAt ? new Date(createdAt) : new Date();
+      const finalDate = isNaN(dateObj.getTime()) ? new Date() : dateObj;
+      const yyyy = finalDate.getFullYear();
+      const mm = String(finalDate.getMonth() + 1).padStart(2, '0');
+      const dd = String(finalDate.getDate()).padStart(2, '0');
+      const formattedDate = `${yyyy}${mm}${dd}`;
+      
+      fileName = `${slug}-${formattedDate}.${extension}`;
+      isUnique = true;
+    } else {
+      fileName = `${fileType}-${Date.now()}-${req.file.originalname}`;
+    }
 
-    const result = await uploadToR2(req.file.buffer, fileName, mimeType);
+    const folder = fileType === "thumbnail" ? "courses" : "";
+    const result = await uploadToR2(req.file.buffer, fileName, mimeType, folder, isUnique);
 
     if (result.success) {
       return res.status(200).json({

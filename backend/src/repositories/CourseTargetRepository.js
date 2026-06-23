@@ -15,21 +15,9 @@ class CourseTargetRepository {
     }));
   }
 
-  /**
-   * Tạo đối tượng học viên mới cho khóa học
-   * @param {string} courseId - ID của khóa học
-   * @param {string} content - Nội dung đối tượng
-   * @param {number} orderIndex - Thứ tự hiển thị
-   * @return {Promise<string>} - ID của đối tượng mới được tạo (ObjectId string)
-   */
-  async createTarget(courseId, content, orderIndex) {
-    const newTarget = new CourseTarget({
-      courseId: courseId,
-      content,
-      orderIndex: Number(orderIndex) || 0
-    });
-    const saved = await newTarget.save();
-    return saved._id.toString();
+  async create(data) {
+    const saved = await CourseTarget.create(data);
+    return saved;
   }
 
   /**

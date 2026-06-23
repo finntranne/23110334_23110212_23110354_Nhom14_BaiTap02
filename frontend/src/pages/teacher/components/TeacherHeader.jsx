@@ -8,6 +8,7 @@ import { getImageUrl } from "../../../util/imageUrl";
 const TAB_TITLES = {
   stats: "📊 Thống kê cá nhân",
   courses: "📚 Quản lý khóa học",
+  coupons: "🏷️ Quản lý coupon",
   students: "👨‍🎓 Quản lý học viên",
   interaction: "💬 Tương tác & Hỗ trợ",
 };

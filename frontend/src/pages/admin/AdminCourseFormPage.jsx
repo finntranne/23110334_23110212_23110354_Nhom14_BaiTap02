@@ -15,8 +15,28 @@ const EMPTY_FORM = {
   categoryId: "", thumbnail: "", thumbnailFile: null,
   status: "published", approvalStatus: "approved",
   isNew: false, isBestSeller: false, type: "video",
-  teacherId: ""
+  teacherId: "",
+  slug: "",
+  createdAt: ""
 };
+
+function toSlug(str) {
+  if (!str) return "";
+  let slug = str.toLowerCase();
+  slug = slug.replace(/[áàảãạăắằẳẵặâấầẩẫậ]/g, "a");
+  slug = slug.replace(/[éèẻẽẹêếềểễệ]/g, "e");
+  slug = slug.replace(/[íìỉĩị]/g, "i");
+  slug = slug.replace(/[óòỏõọôốồổỗộơớờởỡợ]/g, "o");
+  slug = slug.replace(/[úùủũụưứừửữự]/g, "u");
+  slug = slug.replace(/[ýỳỷỹỵ]/g, "y");
+  slug = slug.replace(/đ/g, "d");
+  slug = slug.replace(/\+\+/g, "pp");
+  slug = slug.replace(/#/g, "sharp");
+  slug = slug.replace(/[^a-z0-9]/g, "-");
+  slug = slug.replace(/-+/g, "-");
+  slug = slug.replace(/^-+|-+$/g, "");
+  return slug;
+}
 
 function Switch({ checked, onChange }) {
   return (
@@ -32,7 +52,8 @@ function Switch({ checked, onChange }) {
 export default function AdminCourseFormPage() {
   const { user, isAuthenticated } = useSelector(state => state.auth);
   const navigate = useNavigate();
-  const { courseId } = useParams();
+  const { slug: routeSlug } = useParams();
+  const courseId = routeSlug;
   const isEdit = Boolean(courseId);
 
   const [form, setForm] = useState({ ...EMPTY_FORM, originalPrice: "", discountPercent: "" });
@@ -40,6 +61,7 @@ export default function AdminCourseFormPage() {
   const [teachers, setTeachers] = useState([]);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEdit);
+  const [isSlugTouched, setIsSlugTouched] = useState(isEdit);
 
   // Guard
   if (!isAuthenticated) return <Navigate to="/login" replace />;
@@ -82,8 +104,11 @@ export default function AdminCourseFormPage() {
           isNew: !!found.isNew,
           isBestSeller: !!found.isBestSeller,
           type: found.type || "video",
-          teacherId: found.teacherId?._id || found.teacherId || ""
+          teacherId: found.teacherId?._id || found.teacherId || "",
+          slug: found.slug || "",
+          createdAt: found.createdAt || ""
         });
+        setIsSlugTouched(true);
       }
     } catch (e) {
       console.error("Load course error:", e);
@@ -101,6 +126,10 @@ export default function AdminCourseFormPage() {
       alert("Vui lòng điền tên khóa học và chọn danh mục!");
       return;
     }
+    if (!form.slug?.trim()) {
+      alert("Vui lòng nhập đường dẫn khóa học (slug)!");
+      return;
+    }
     setSaving(true);
     try {
       let payload = {
@@ -109,18 +138,23 @@ export default function AdminCourseFormPage() {
         discountPercent: form.discountPercent === "" ? 0 : Number(form.discountPercent)
       };
       delete payload.thumbnailFile;
+      delete payload.createdAt;
 
       // Upload thumbnail if selected
       if (form.thumbnailFile) {
+        const courseSlug = form.slug || toSlug(form.title);
         const fd = new FormData();
         fd.append("file", form.thumbnailFile);
         fd.append("fileType", "thumbnail");
+        if (courseSlug) fd.append("slug", courseSlug);
+        if (form.createdAt) fd.append("createdAt", form.createdAt);
+
         const uploadRes = await api.post("/teacher/upload", fd, {
           headers: { "Content-Type": "multipart/form-data" },
           timeout: 1800000,
         });
         if (uploadRes.data?.success) {
-          payload.thumbnail = uploadRes.data.url;
+          payload.thumbnail = uploadRes.data.fileName;
         } else {
           alert("Lỗi tải ảnh: " + (uploadRes.data?.message || "Unknown"));
           setSaving(false);
@@ -232,10 +266,35 @@ export default function AdminCourseFormPage() {
                         </label>
                         <input
                           value={form.title}
-                          onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                          onChange={e => {
+                            const newTitle = e.target.value;
+                            const nextForm = { ...form, title: newTitle };
+                            if (!isSlugTouched) {
+                              nextForm.slug = toSlug(newTitle);
+                            }
+                            setForm(nextForm);
+                          }}
                           placeholder="VD: Lập trình Python cơ bản cho người mới bắt đầu"
                           className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50/30 transition"
                         />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                          Đường dẫn khóa học (Slug) <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          value={form.slug}
+                          onChange={e => {
+                            setIsSlugTouched(true);
+                            setForm(f => ({ ...f, slug: toSlug(e.target.value) }));
+                          }}
+                          placeholder="VD: lap-trinh-python-co-ban"
+                          className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50/30 transition font-mono text-xs"
+                        />
+                        <p className="text-[10px] text-gray-400 mt-1">
+                          Đường dẫn URL sẽ hiển thị dạng: <code>/course/{form.slug || "ten-khoa-hoc"}</code>
+                        </p>
                       </div>
 
                       <div>
@@ -355,7 +414,7 @@ export default function AdminCourseFormPage() {
                             src={form.thumbnailFile ? URL.createObjectURL(form.thumbnailFile) : getImageUrl(form.thumbnail)}
                             alt="Thumbnail preview"
                             className="w-full h-full object-cover"
-                            onError={(e) => { 
+                            onError={(e) => {
                               if (e.target) {
                                 e.target.style.display = "none";
                               }

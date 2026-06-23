@@ -4,7 +4,7 @@ import { Navigate, useParams } from "react-router-dom";
 import TeacherSidebar from "./components/TeacherSidebar";
 import TeacherHeader from "./components/TeacherHeader";
 import TeacherStatsTab from "./tabs/TeacherStatsTab";
-import TeacherCoursesTab from "./tabs/TeacherCoursesTab";
+import TeacherCoursesTab from "./tabs/course/TeacherCoursesTab";
 import StudentsTab from "./tabs/StudentsTab";
 import InteractionTab from "./tabs/InteractionTab";
 

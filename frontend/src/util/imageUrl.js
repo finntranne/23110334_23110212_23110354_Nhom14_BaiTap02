@@ -29,6 +29,11 @@ export const getImageUrl = (url) => {
   // If already HTTP/HTTPS URL but not R2, return as-is
   if (url.startsWith("http")) return url;
 
+  // If it's a plain R2 key (e.g. courses/unique-file.png), convert to proxy URL
+  if (url && typeof url === "string" && !url.startsWith("http") && !url.startsWith("/") && !url.startsWith("data:")) {
+    return `${backendUrl}/api/r2-file/${url}`;
+  }
+
   // Default fallback
   return "https://picsum.photos/400/250";
 };
@@ -52,6 +57,11 @@ export const getFileUrl = (url) => {
   if (url.includes("r2.cloudflarestorage.com")) {
     const fileName = url.split("/").pop();
     return `${backendUrl}/api/r2-file/${fileName}`;
+  }
+
+  // If it's a plain R2 key, convert to proxy URL
+  if (url && typeof url === "string" && !url.startsWith("http") && !url.startsWith("/") && !url.startsWith("data:")) {
+    return `${backendUrl}/api/r2-file/${url}`;
   }
 
   // Otherwise return as-is

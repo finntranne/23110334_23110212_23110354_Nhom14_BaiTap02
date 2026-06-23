@@ -395,7 +395,11 @@ const updateCourse = async (req, res) => {
 const deleteCourse = async (req, res) => {
   try {
     const { id } = req.params;
-    await Course.findByIdAndDelete(id);
+    const course = await Course.findByIdAndDelete(id);
+    if (course && course.thumbnail) {
+      const uploadService = require("../services/uploadService");
+      await uploadService.deleteFromR2(course.thumbnail);
+    }
     return res.json({ success: true, message: "Đã xóa khóa học" });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

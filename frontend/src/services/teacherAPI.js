@@ -12,6 +12,10 @@ const teacherAPI = {
     const res = await api.get("/course/teacher/my-courses");
     return res.data;
   },
+  getCourseDetail: async (id) => {
+    const res = await api.get(`/course/${id}`);
+    return res.data;
+  },
   createCourse: async (courseData) => {
     const res = await api.post("/course", courseData);
     return res.data;
@@ -101,10 +105,12 @@ const teacherAPI = {
   },
 
   // File Upload
-  uploadFile: async (file, fileType) => {
+  uploadFile: async (file, fileType, slug, createdAt) => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("fileType", fileType);
+    if (slug) formData.append("slug", slug);
+    if (createdAt) formData.append("createdAt", createdAt);
     const res = await api.post("/upload", formData, {
       headers: {
         "Content-Type": "multipart/form-data",

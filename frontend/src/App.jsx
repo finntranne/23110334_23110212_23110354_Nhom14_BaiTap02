@@ -25,15 +25,14 @@ import PaymentResultPage from "./pages/PaymentResultPage";
 import AdminPage from "./pages/admin/AdminPage";
 import AdminCourseFormPage from "./pages/admin/AdminCourseFormPage";
 import TeacherPage from "./pages/teacher/TeacherPage";
-import TeacherCourseFormPage from "./pages/teacher/TeacherCourseFormPage";
-
-import TeacherCourseContentPage from "./pages/teacher/TeacherCourseContentPage";
+import TeacherCourseInfoPage from "./pages/teacher/courses/TeacherCourseInfoPage";
+import TeacherCourseContentPage from "./pages/teacher/courses/TeacherCourseContentPage";
 
 function App() {
   const dispatch = useDispatch();
   const { isAuthenticated } = useSelector((state) => state.auth);
   const hasValidated = useRef(false);
-  
+
   // Setup socket.io notifications
   useSocketNotifications();
 
@@ -59,7 +58,7 @@ function App() {
       <Routes>
         {/* Home */}
         <Route path="/" element={<HomePage />} />
-        
+
         {/* Register */}
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/register/verify-otp" element={<VerifyOTPPage flow="signup" />} />
@@ -95,14 +94,14 @@ function App() {
         {/* Admin */}
         <Route path="/admin" element={<Navigate to="/admin/stats" replace />} />
         <Route path="/admin/products/new" element={<AdminCourseFormPage />} />
-        <Route path="/admin/products/edit/:courseId" element={<AdminCourseFormPage />} />
+        <Route path="/admin/products/edit/:slug" element={<AdminCourseFormPage />} />
         <Route path="/admin/:tab" element={<AdminPage />} />
 
         {/* Teacher */}
         <Route path="/teacher" element={<Navigate to="/teacher/stats" replace />} />
-        <Route path="/teacher/courses/new" element={<TeacherCourseFormPage />} />
-        <Route path="/teacher/courses/edit/:courseId" element={<TeacherCourseFormPage />} />
-        <Route path="/teacher/courses/:courseId/content" element={<TeacherCourseContentPage />} />
+        <Route path="/teacher/courses/new" element={<TeacherCourseInfoPage />} />
+        <Route path="/teacher/courses/edit/:slug" element={<TeacherCourseInfoPage />} />
+        <Route path="/teacher/courses/:slug/content" element={<TeacherCourseContentPage />} />
         <Route path="/teacher/:tab" element={<TeacherPage />} />
 
         {/* Default Route */}

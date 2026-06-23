@@ -15,21 +15,9 @@ class CourseOutcomeRepository {
     }));
   }
 
-  /**
-   * Tạo kết quả mới cho khóa học
-   * @param {string} courseId - ID của khóa học
-   * @param {string} content - Nội dung kết quả
-   * @param {number} orderIndex - Thứ tự hiển thị
-   * @return {Promise<string>} - ID của kết quả mới được tạo (ObjectId string)
-   */
-  async createOutcome(courseId, content, orderIndex) {
-    const newOutcome = new CourseOutcome({
-      courseId: courseId,
-      content,
-      orderIndex: Number(orderIndex) || 0
-    });
-    const saved = await newOutcome.save();
-    return saved._id.toString();
+  async create(data) {
+    const saved = await CourseOutcome.create(data);
+    return saved;
   }
 
   /**

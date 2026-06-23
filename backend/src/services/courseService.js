@@ -1,8 +1,11 @@
 const mongoose = require("mongoose");
 const db = require("../models");
-const CategoryModel = require("../models/category");
+const slugify = require("slugify");
 
 const courseRepository = require("../repositories/CourseRepository");
+const categoryRepository = require("../repositories/CategoryRepository");
+const CategoryModel = require("../models/category");
+
 const courseObjectiveRepository = require("../repositories/CourseObjectiveRepository");
 const courseOutcomeRepository = require("../repositories/CourseOutcomeRepository");
 const courseTargetRepository = require("../repositories/CourseTargetRepository");
@@ -56,12 +59,12 @@ const buildWhereClause = async ({ search, type, category, isAdmin = false }) => 
  */
 const buildOrderClause = (sort) => {
   const orderMap = {
-    newest:       { createdAt: -1 },
-    oldest:       { createdAt: 1 },
-    price_asc:    { price: 1 },
-    price_desc:   { price: -1 },
-    rating_desc:  { rating: -1 },
-    popular:      { reviewCount: -1 },
+    newest: { createdAt: -1 },
+    oldest: { createdAt: 1 },
+    price_asc: { price: 1 },
+    price_desc: { price: -1 },
+    rating_desc: { rating: -1 },
+    popular: { reviewCount: -1 },
   };
   return orderMap[sort] || { _id: 1 };
 };
@@ -111,21 +114,21 @@ class CourseService {
    */
   async searchCourses(query) {
     const {
-      search   = "",
-      type     = "Tất cả",
+      search = "",
+      type = "Tất cả",
       category = "Tất cả",
-      sort     = "newest",
-      page     = 1,
-      limit    = 8,
+      sort = "newest",
+      page = 1,
+      limit = 8,
       minPrice,
       maxPrice,
       minRating,
-      isAdmin  = false,
+      isAdmin = false,
     } = query;
 
-    const pageNum  = Math.max(1, parseInt(page));
+    const pageNum = Math.max(1, parseInt(page));
     const limitNum = Math.min(1000, Math.max(1, parseInt(limit)));
-    const offset   = (pageNum - 1) * limitNum;
+    const offset = (pageNum - 1) * limitNum;
 
     // Xây dựng where clause async - truyền isAdmin flag
     const where = await buildWhereClause({ search, type, category, isAdmin });
@@ -180,14 +183,14 @@ class CourseService {
     pipeline.push({
       $addFields: {
         reviewCount: { $size: "$reviewsData" },
-        rating: { 
+        rating: {
           $round: [
-            { $ifNull: [ { $avg: "$reviewsData.rating" }, 0 ] },
+            { $ifNull: [{ $avg: "$reviewsData.rating" }, 0] },
             1
           ]
         },
         lessonCount: { $size: "$lessonsData" },
-        category: { $ifNull: [ { $arrayElemAt: ["$categoryData.name", 0] }, null ] },
+        category: { $ifNull: [{ $arrayElemAt: ["$categoryData.name", 0] }, null] },
         price: {
           $round: [
             {
@@ -196,7 +199,7 @@ class CourseService {
                 {
                   $subtract: [
                     1,
-                    { $divide: [ { $ifNull: ["$discountPercent", 0] }, 100 ] }
+                    { $divide: [{ $ifNull: ["$discountPercent", 0] }, 100] }
                   ]
                 }
               ]
@@ -238,13 +241,13 @@ class CourseService {
     // 10. Sử dụng $facet để tính toán tổng số dòng thỏa mãn (phục vụ phân trang) và lấy dữ liệu phân trang trong 1 query duy nhất
     pipeline.push({
       $facet: {
-        metadata: [ { $count: "total" } ],
-        data: [ { $skip: offset }, { $limit: limitNum } ]
+        metadata: [{ $count: "total" }],
+        data: [{ $skip: offset }, { $limit: limitNum }]
       }
     });
 
     const aggregateResult = await db.Course.aggregate(pipeline);
-    
+
     const total = (aggregateResult[0] && aggregateResult[0].metadata[0]) ? aggregateResult[0].metadata[0].total : 0;
     const rows = (aggregateResult[0] && aggregateResult[0].data) ? aggregateResult[0].data : [];
 
@@ -254,14 +257,158 @@ class CourseService {
     }));
 
     return {
-      courses:    mappedRows,
-      total:      total,
-      page:       pageNum,
-      limit:      limitNum,
+      courses: mappedRows,
+      total: total,
+      page: pageNum,
+      limit: limitNum,
       totalPages: Math.ceil(total / limitNum),
-      hasNext:    pageNum < Math.ceil(total / limitNum),
-      hasPrev:    pageNum > 1,
+      hasNext: pageNum < Math.ceil(total / limitNum),
+      hasPrev: pageNum > 1,
     };
+  }
+  async createCourse(courseData, teacherId) {
+    const {
+      title,
+      description,
+      overview,
+      originalPrice,
+      discountPercent,
+      categoryId,
+      newCategoryName,
+      thumbnail,
+      slug,
+      status,
+      type,
+      startDate,
+      endDate,
+      schedule,
+      courseObjectives,
+      courseOutcomes,
+      courseTargets,
+      courseReasons
+    } = courseData;
+
+    let resolvedCategoryId = categoryId;
+
+    if (newCategoryName?.trim()) {
+      const normalizedName = newCategoryName.trim();
+
+      let category = await categoryRepository.findByName(
+        normalizedName
+      );
+
+      if (!category) {
+        const categorySlug = slugify(
+          normalizedName
+            .replace(/\+\+/g, "pp")
+            .replace(/#/g, "sharp"),
+          {
+            lower: true,
+            strict: true,
+            locale: "vi"
+          }
+        );
+
+        category = await categoryRepository.createCategory({
+          name: normalizedName,
+          slug: categorySlug
+        });
+      }
+
+      resolvedCategoryId = category._id;
+    }
+
+    if (!resolvedCategoryId) {
+      throw new Error("Vui lòng chọn danh mục");
+    }
+
+    if (type === "zoom") {
+      if (!startDate || !endDate || !schedule) {
+        throw new Error(
+          "Khóa học Zoom phải có ngày bắt đầu, ngày kết thúc và lịch học"
+        );
+      }
+    }
+
+    if (originalPrice < 0) {
+      throw new Error("Giá khóa học không hợp lệ");
+    }
+
+    if (discountPercent < 0 || discountPercent > 100) {
+      throw new Error("Phần trăm giảm giá không hợp lệ");
+    }
+
+    const courseSlug =
+      slug ||
+      slugify(
+        title
+          .replace(/\+\+/g, "pp")
+          .replace(/#/g, "sharp"),
+        {
+          lower: true,
+          strict: true,
+          locale: "vi"
+        }
+      );
+
+    const course = await courseRepository.createCourse({
+      title,
+      description,
+      overview,
+      originalPrice: originalPrice || 0,
+      discountPercent: discountPercent || 0,
+      categoryId: resolvedCategoryId,
+      thumbnail: thumbnail || null,
+      slug: courseSlug,
+      status: status || "published",
+      type: type || "video",
+      startDate: startDate || null,
+      endDate: endDate || null,
+      schedule: schedule || null,
+      approvalStatus: "pending",
+      teacherId: new mongoose.Types.ObjectId(teacherId)
+    });
+
+    const courseId = course._id;
+
+    await Promise.all([
+      ...(courseOutcomes || []).map((content, index) =>
+        courseOutcomeRepository.create({
+          courseId,
+          content,
+          orderIndex: index + 1
+        })
+      ),
+
+
+      ...(courseObjectives || []).map((content, index) =>
+        courseObjectiveRepository.create({
+          courseId,
+          content,
+          orderIndex: index + 1
+        })
+      ),
+
+
+
+      ...(courseTargets || []).map((content, index) =>
+        courseTargetRepository.create({
+          courseId,
+          content,
+          orderIndex: index + 1
+        })
+      ),
+
+      ...(courseReasons || []).map((content, index) =>
+        courseReasonRepository.create({
+          courseId,
+          content,
+          orderIndex: index + 1
+        })
+      )
+    ]);
+
+    return course;
   }
 }
 

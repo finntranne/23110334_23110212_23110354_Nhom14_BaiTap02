@@ -118,3 +118,28 @@ code {
 .slide-in-up {
   animation: slideInUp 0.3s ease-in;
 }
+
+/* Contenteditable editor placeholder styling */
+[contenteditable]:empty:before {
+  content: attr(placeholder);
+  color: #9ca3af;
+  cursor: text;
+  pointer-events: none;
+}
+
+/* Override inline colors/backgrounds from copy-pasting to prevent contrast problems in themes */
+.prose [style*="color"] {
+  color: inherit !important;
+}
+
+.prose [style*="background"] {
+  background-color: transparent !important;
+  background: transparent !important;
+}
+
+.prose font[color] {
+  color: inherit !important;
+}
+
+
+

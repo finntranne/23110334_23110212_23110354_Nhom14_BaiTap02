@@ -2,13 +2,15 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Navigate } from "react-router-dom";
-import TeacherSidebar from "./components/TeacherSidebar";
-import teacherAPI from "../../services/teacherAPI";
-import { getImageUrl } from "../../util/imageUrl";
+import TeacherSidebar from "../components/TeacherSidebar";
+import teacherAPI from "../../../services/teacherAPI";
+import { getImageUrl } from "../../../util/imageUrl";
+import WYSIWYGEditor from "../../../components/WYSIWYGEditor";
 
 const EMPTY_FORM = {
   title: "",
   description: "",
+  overview: "",
   originalPrice: "",
   discountPercent: "",
   status: "published",
@@ -17,18 +19,105 @@ const EMPTY_FORM = {
   thumbnail: "",
   thumbnailFile: null,
   type: "video",
+  startDate: "",
+  endDate: "",
+  schedule: "",
+  courseObjectives: [],
+  courseOutcomes: [],
+  courseTargets: [],
+  courseReasons: [],
+  slug: "",
+  createdAt: "",
 };
 
-export default function TeacherCourseFormPage() {
+function toSlug(str) {
+  if (!str) return "";
+  let slug = str.toLowerCase();
+  slug = slug.replace(/[áàảãạăắằẳẵặâấầẩẫậ]/g, "a");
+  slug = slug.replace(/[éèẻẽẹêếềểễệ]/g, "e");
+  slug = slug.replace(/[íìỉĩị]/g, "i");
+  slug = slug.replace(/[óòỏõọôốồổỗộơớờởỡợ]/g, "o");
+  slug = slug.replace(/[úùủũụưứừửữự]/g, "u");
+  slug = slug.replace(/[ýỳỷỹỵ]/g, "y");
+  slug = slug.replace(/đ/g, "d");
+  slug = slug.replace(/\+\+/g, "pp");
+  slug = slug.replace(/#/g, "sharp");
+  slug = slug.replace(/[^a-z0-9]/g, "-");
+  slug = slug.replace(/-+/g, "-");
+  slug = slug.replace(/^-+|-+$/g, "");
+  return slug;
+}
+
+function DynamicListInput({ label, items, onChange, placeholder }) {
+  const [tempInput, setTempInput] = useState("");
+
+  const handleAdd = () => {
+    if (tempInput.trim()) {
+      onChange([...items, tempInput.trim()]);
+      setTempInput("");
+    }
+  };
+
+  const handleRemove = (index) => {
+    onChange(items.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs font-bold text-gray-700">{label}</label>
+      <div className="flex gap-2">
+        <input
+          value={tempInput}
+          onChange={(e) => setTempInput(e.target.value)}
+          placeholder={placeholder}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              handleAdd();
+            }
+          }}
+          className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/30 transition"
+        />
+        <button
+          type="button"
+          onClick={handleAdd}
+          className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl text-xs font-semibold hover:brightness-110 shadow-sm transition"
+        >
+          Thêm
+        </button>
+      </div>
+      {items.length > 0 && (
+        <ul className="space-y-1.5 mt-2 bg-gray-50/50 p-3 rounded-xl border border-gray-100 max-h-48 overflow-y-auto">
+          {items.map((item, idx) => (
+            <li key={idx} className="flex items-center justify-between text-sm text-gray-750 bg-white px-3 py-1.5 rounded-lg border border-gray-150 shadow-sm">
+              <span className="flex-1 mr-2">{item}</span>
+              <button
+                type="button"
+                onClick={() => handleRemove(idx)}
+                className="text-red-500 hover:text-red-700 text-xs font-bold transition px-1"
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function TeacherCourseInfoPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const navigate = useNavigate();
-  const { courseId } = useParams();
+  const { slug: routeSlug } = useParams();
+  const courseId = routeSlug;
   const isEdit = Boolean(courseId);
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [categories, setCategories] = useState([]);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEdit);
+  const [isSlugTouched, setIsSlugTouched] = useState(isEdit);
 
   // Guard
   if (!isAuthenticated) return <Navigate to="/login" replace />;
@@ -50,23 +139,32 @@ export default function TeacherCourseFormPage() {
     if (!isEdit) return;
     setLoading(true);
     try {
-      const res = await teacherAPI.getCourses();
-      if (res.success) {
-        const found = res.data.find((c) => c._id === courseId);
-        if (found) {
-          setForm({
-            title: found.title || "",
-            description: found.description || "",
-            originalPrice: found.originalPrice !== undefined ? found.originalPrice : "",
-            discountPercent: found.discountPercent !== undefined ? found.discountPercent : "",
-            status: found.status || "published",
-            categoryId: found.categoryId?._id || found.categoryId || "",
-            newCategoryName: "",
-            thumbnail: found.thumbnail || "",
-            thumbnailFile: null,
-            type: found.type || "video",
-          });
-        }
+      const res = await teacherAPI.getCourseDetail(courseId);
+      if (res.success && res.data) {
+        const found = res.data;
+        setForm({
+          title: found.title || "",
+          description: found.description || "",
+          overview: found.overview || "",
+          originalPrice: found.originalPrice !== undefined ? found.originalPrice : "",
+          discountPercent: found.discountPercent !== undefined ? found.discountPercent : "",
+          status: found.status || "published",
+          categoryId: found.categoryId?._id || found.categoryId || "",
+          newCategoryName: "",
+          thumbnail: found.thumbnail || "",
+          thumbnailFile: null,
+          type: found.type || "video",
+          startDate: found.startDate ? new Date(found.startDate).toISOString().split('T')[0] : "",
+          endDate: found.endDate ? new Date(found.endDate).toISOString().split('T')[0] : "",
+          schedule: found.schedule || "",
+          courseObjectives: found.objectives ? found.objectives.map(o => o.content) : [],
+          courseOutcomes: found.outcomes ? found.outcomes.map(o => o.content) : [],
+          courseTargets: found.targets ? found.targets.map(t => t.content) : [],
+          courseReasons: found.reasons ? found.reasons.map(r => r.content) : [],
+          slug: found.slug || "",
+          createdAt: found.createdAt || "",
+        });
+        setIsSlugTouched(true);
       }
     } catch (e) {
       console.error("Load course error:", e);
@@ -83,9 +181,19 @@ export default function TeacherCourseFormPage() {
       alert("Vui lòng điền tên khóa học và chọn danh mục!");
       return;
     }
+    if (!form.slug?.trim()) {
+      alert("Vui lòng nhập đường dẫn khóa học (slug)!");
+      return;
+    }
     if (form.categoryId === "new" && !form.newCategoryName?.trim()) {
       alert("Vui lòng nhập tên danh mục mới!");
       return;
+    }
+    if (form.type === "zoom") {
+      if (!form.startDate || !form.endDate || !form.schedule?.trim()) {
+        alert("Khóa học Zoom phải có ngày bắt đầu, ngày kết thúc và lịch học!");
+        return;
+      }
     }
     setSaving(true);
     try {
@@ -93,9 +201,15 @@ export default function TeacherCourseFormPage() {
 
       // Upload thumbnail if a new file is selected
       if (form.thumbnailFile) {
-        const uploadRes = await teacherAPI.uploadFile(form.thumbnailFile, "thumbnail");
+        const courseSlug = form.slug || toSlug(form.title);
+        const uploadRes = await teacherAPI.uploadFile(
+          form.thumbnailFile,
+          "thumbnail",
+          courseSlug,
+          form.createdAt
+        );
         if (uploadRes.success) {
-          formData.thumbnail = uploadRes.url;
+          formData.thumbnail = uploadRes.fileName;
         } else {
           alert("Lỗi tải lên hình ảnh: " + uploadRes.message);
           setSaving(false);
@@ -103,8 +217,9 @@ export default function TeacherCourseFormPage() {
         }
       }
 
-      // Remove file objects before sending
+      // Remove file objects and custom UI-only keys before sending
       delete formData.thumbnailFile;
+      delete formData.createdAt;
       if (!formData.thumbnail) delete formData.thumbnail;
 
       if (isEdit) {
@@ -226,20 +341,43 @@ export default function TeacherCourseFormPage() {
                         </label>
                         <input
                           value={form.title}
-                          onChange={(e) => setForm({ ...form, title: e.target.value })}
+                          onChange={(e) => {
+                            const newTitle = e.target.value;
+                            const nextForm = { ...form, title: newTitle };
+                            if (!isSlugTouched) {
+                              nextForm.slug = toSlug(newTitle);
+                            }
+                            setForm(nextForm);
+                          }}
                           placeholder="VD: Lập trình Python cơ bản cho người mới bắt đầu"
                           className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/30 transition"
                         />
                       </div>
 
                       <div>
+                        <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                          Đường dẫn khóa học (Slug) <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          value={form.slug}
+                          onChange={(e) => {
+                            setIsSlugTouched(true);
+                            setForm({ ...form, slug: toSlug(e.target.value) });
+                          }}
+                          placeholder="VD: lap-trinh-python-co-ban"
+                          className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/30 transition font-mono text-xs"
+                        />
+                        <p className="text-[10px] text-gray-400 mt-1">
+                          Đường dẫn URL sẽ hiển thị dạng: <code>/course/{form.slug || "ten-khoa-hoc"}</code>
+                        </p>
+                      </div>
+
+                      <div>
                         <label className="block text-xs font-bold text-gray-700 mb-1.5">Mô tả khóa học</label>
-                        <textarea
-                          rows={5}
+                        <WYSIWYGEditor
                           value={form.description}
-                          onChange={(e) => setForm({ ...form, description: e.target.value })}
-                          placeholder="Mô tả chi tiết về nội dung, mục tiêu và đối tượng học viên..."
-                          className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 resize-none bg-gray-50/30 transition"
+                          onChange={(val) => setForm({ ...form, description: val })}
+                          placeholder="Mô tả chi tiết về nội dung khóa học..."
                         />
                       </div>
 
@@ -261,8 +399,8 @@ export default function TeacherCourseFormPage() {
                             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/30"
                           >
                             <option value="">— Chọn danh mục —</option>
-                            {categories.map((cat, idx) => (
-                              <option key={cat._id || `cat-${idx}`} value={cat._id}>{cat.name}</option>
+                            {categories.map((cat) => (
+                              <option key={cat._id} value={cat._id}>{cat.name}</option>
                             ))}
                             <option value="new">+ Nhập danh mục mới...</option>
                           </select>
@@ -280,6 +418,45 @@ export default function TeacherCourseFormPage() {
                         </div>
                       </div>
 
+                      {form.type === "zoom" && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl border border-cyan-100 bg-cyan-50/10">
+                          <div>
+                            <label className="block text-xs font-bold text-gray-755 mb-1.5">
+                              Ngày bắt đầu <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              value={form.startDate}
+                              onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-gray-755 mb-1.5">
+                              Ngày kết thúc <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              value={form.endDate}
+                              onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-gray-755 mb-1.5">
+                              Lịch học <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              value={form.schedule}
+                              onChange={(e) => setForm({ ...form, schedule: e.target.value })}
+                              placeholder="VD: Thứ 2-4-6 từ 19:30"
+                              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
+                            />
+                          </div>
+                        </div>
+                      )}
+
                       {form.categoryId === "new" && (
                         <div>
                           <label className="block text-xs font-bold text-gray-700 mb-1.5">
@@ -293,6 +470,15 @@ export default function TeacherCourseFormPage() {
                           />
                         </div>
                       )}
+
+                      <div>
+                        <label className="block text-xs font-bold text-gray-700 mb-1.5">Tổng quan khóa học</label>
+                        <WYSIWYGEditor
+                          value={form.overview}
+                          onChange={(val) => setForm({ ...form, overview: val })}
+                          placeholder="Tổng quan về khóa học, lợi ích, và tóm tắt nhanh..."
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -339,6 +525,48 @@ export default function TeacherCourseFormPage() {
                     ) : null}
                   </div>
 
+                  {/* Additional Details lists */}
+                  <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
+                    <h2 className="text-sm font-bold text-gray-800 flex items-center gap-2 border-b border-gray-100 pb-3">
+                      <span className="w-6 h-6 rounded-lg bg-cyan-100 flex items-center justify-center text-xs">📋</span>
+                      Chi tiết chương trình & Mục tiêu
+                    </h2>
+
+                    <DynamicListInput
+                      label="Mục tiêu khóa học"
+                      items={form.courseObjectives}
+                      onChange={(newItems) => setForm({ ...form, courseObjectives: newItems })}
+                      placeholder="Nhập mục tiêu khóa học và nhấn Thêm..."
+                    />
+
+                    <div className="h-px bg-gray-150 my-4" />
+
+                    <DynamicListInput
+                      label="Kết quả đạt được"
+                      items={form.courseOutcomes}
+                      onChange={(newItems) => setForm({ ...form, courseOutcomes: newItems })}
+                      placeholder="Nhập kết quả đạt được và nhấn Thêm..."
+                    />
+
+                    <div className="h-px bg-gray-150 my-4" />
+
+                    <DynamicListInput
+                      label="Đối tượng học viên"
+                      items={form.courseTargets}
+                      onChange={(newItems) => setForm({ ...form, courseTargets: newItems })}
+                      placeholder="Nhập đối tượng học viên và nhấn Thêm..."
+                    />
+
+                    <div className="h-px bg-gray-150 my-4" />
+
+                    <DynamicListInput
+                      label="Lý do nên học khóa học này"
+                      items={form.courseReasons}
+                      onChange={(newItems) => setForm({ ...form, courseReasons: newItems })}
+                      placeholder="Nhập lý do học viên nên chọn khóa học và nhấn Thêm..."
+                    />
+                  </div>
+
                   {/* Notice for new course */}
                   {!isEdit && (
                     <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex gap-3 items-start">
@@ -368,15 +596,7 @@ export default function TeacherCourseFormPage() {
                             src={form.thumbnailFile ? URL.createObjectURL(form.thumbnailFile) : getImageUrl(form.thumbnail)}
                             alt="Thumbnail preview"
                             className="w-full h-full object-cover"
-                            onError={(e) => { 
-                              if (e.target) {
-                                e.target.style.display = "none";
-                                // Show fallback text
-                                if (e.target.nextElementSibling) {
-                                  e.target.nextElementSibling.style.display = "flex";
-                                }
-                              }
-                            }}
+                            onError={(e) => { e.target.style.display = "none"; }}
                           />
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                             <span className="text-white text-xs font-semibold">Thay đổi ảnh</span>

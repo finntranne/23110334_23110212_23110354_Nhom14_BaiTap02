@@ -2,15 +2,16 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Navigate } from "react-router-dom";
-import TeacherSidebar from "./components/TeacherSidebar";
-import teacherAPI from "../../services/teacherAPI";
+import TeacherSidebar from "../components/TeacherSidebar";
+import teacherAPI from "../../../services/teacherAPI";
 
 const TYPE_ICON = { video: "🎬", quiz: "📝", article: "📄", doc: "📄" };
 
 export default function TeacherCourseContentPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const navigate = useNavigate();
-  const { courseId } = useParams();
+  const { slug } = useParams();
+  const courseId = slug;
 
   const [course, setCourse] = useState(null);
   const [chapters, setChapters] = useState([]);
@@ -38,7 +39,7 @@ export default function TeacherCourseContentPage() {
     try {
       const res = await teacherAPI.getCourses();
       if (res.success) {
-        const found = res.data.find((c) => c._id === courseId);
+        const found = res.data.find((c) => c._id === courseId || c.slug === courseId);
         if (found) {
           setCourse(found);
         } else {
@@ -216,7 +217,7 @@ export default function TeacherCourseContentPage() {
     if (!title) return;
     try {
       const res = await teacherAPI.createSection({
-        courseId,
+        courseId: course?._id || courseId,
         title,
         orderIndex: chapters.length + 1
       });
@@ -728,11 +729,10 @@ function QuizBuilderModal({ isOpen, onClose, onSave, initialQuestions, isVideo }
                 <div
                   key={idx}
                   onClick={() => setActiveIndex(idx)}
-                  className={`flex items-center justify-between p-3 rounded-xl cursor-pointer border transition text-sm ${
-                    activeIndex === idx
+                  className={`flex items-center justify-between p-3 rounded-xl cursor-pointer border transition text-sm ${activeIndex === idx
                       ? "bg-cyan-50 border-cyan-300 text-cyan-750 font-semibold"
                       : "bg-white border-gray-200 hover:bg-gray-50 text-gray-755"
-                  }`}
+                    }`}
                 >
                   <span className="truncate flex-1">
                     Câu {idx + 1}: {q.question || "(Trống)"} {isVideo && `(${formatTime(q.timestamp || 0)})`}

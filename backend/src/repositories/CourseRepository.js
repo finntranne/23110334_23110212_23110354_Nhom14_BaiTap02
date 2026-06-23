@@ -8,23 +8,28 @@ class CourseRepository {
    * @return {Promise<string>} - ID của khóa học mới được tạo (string ObjectId)
    */
   async createCourse(courseData) {
-    const { 
-      title, 
-      description, 
-      originalPrice, 
-      discountPercent, 
-      categoryId, 
-      tags, 
-      startDate, 
-      endDate, 
-      schedule, 
-      slug, 
-      thumbnail, 
-      status 
+    const {
+      title,
+      description,
+      overview,
+      originalPrice,
+      discountPercent,
+      categoryId,
+      tags,
+      startDate,
+      endDate,
+      schedule,
+      slug,
+      thumbnail,
+      status,
+      type,
+      approvalStatus,
+      teacherId
     } = courseData;
     const newCourse = new Course({
       title,
       description,
+      overview,
       originalPrice: Number(originalPrice) || 0,
       discountPercent: Number(discountPercent) || 0,
       categoryId: categoryId, // Mongoose ObjectId reference
@@ -35,11 +40,14 @@ class CourseRepository {
       slug,
       thumbnail,
       status: status || "published",
+      type: type || "video",
+      approvalStatus: approvalStatus || "pending",
+      teacherId,
       createdAt: new Date(),
       updatedAt: new Date()
     });
-    const saved = await newCourse.save();
-    return saved._id.toString();
+
+    return await newCourse.save();
   }
 
   /**
@@ -90,19 +98,19 @@ class CourseRepository {
    * @return {Promise<void>}
    */
   async updateCourse(courseId, courseData) {
-    const { 
-      title, 
-      description, 
-      originalPrice, 
-      discountPercent, 
-      categoryId, 
-      tags, 
-      startDate, 
-      endDate, 
-      schedule, 
-      slug, 
-      thumbnail, 
-      status 
+    const {
+      title,
+      description,
+      originalPrice,
+      discountPercent,
+      categoryId,
+      tags,
+      startDate,
+      endDate,
+      schedule,
+      slug,
+      thumbnail,
+      status
     } = courseData;
     await Course.updateOne(
       { _id: courseId },

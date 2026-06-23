@@ -176,7 +176,7 @@ const CourseDetailPage = () => {
       videoElement.hlsInstance = hls;
 
       hls.on(HlsClass.Events.MANIFEST_PARSED, () => {
-        videoElement.play().catch(() => {});
+        videoElement.play().catch(() => { });
       });
 
       hls.on(HlsClass.Events.ERROR, function (event, data) {
@@ -448,11 +448,12 @@ const CourseDetailPage = () => {
               {courseDetail.title}
             </h1>
 
-            <p className="text-slate-300 leading-7 mb-6"
+            <div
+              className="prose prose-invert max-w-none"
               dangerouslySetInnerHTML={{
                 __html: courseDetail.description
-              }}>
-            </p>
+              }}
+            />
 
             {/* INFO */}
             <div className="flex flex-wrap gap-6 text-sm mb-8">
@@ -648,15 +649,14 @@ const CourseDetailPage = () => {
                                   navigate(`/learn/${courseDetail.id || courseDetail._id}?lessonId=${lesson.id}`);
                                 }
                               }}
-                              className={`flex items-center justify-between px-5 py-4 border-t hover:bg-slate-50 transition-colors ${
-                                isEnrolled ? "cursor-pointer hover:bg-blue-50/20" : ""
-                              }`}
+                              className={`flex items-center justify-between px-5 py-4 border-t hover:bg-slate-50 transition-colors ${isEnrolled ? "cursor-pointer hover:bg-blue-50/20" : ""
+                                }`}
                             >
                               <div className="flex items-center gap-3">
                                 <PlayCircle size={18} className="text-blue-600" />
 
                                 <span className={`font-medium text-slate-700 ${isEnrolled ? "text-blue-650 font-semibold hover:underline" : ""}`}>{lesson.title}</span>
-                                
+
                                 {lesson.isPreview && (
                                   <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 uppercase tracking-wide shrink-0">Học thử</span>
                                 )}
@@ -916,7 +916,7 @@ const CourseDetailPage = () => {
                       <p className="text-sm text-slate-500 mb-4">
                         Cập nhật nhận xét hoặc số sao đánh giá của bạn cho khóa học này.
                       </p>
-                      
+
                       {/* Chọn sao */}
                       <div className="mb-5">
                         <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -936,11 +936,10 @@ const CourseDetailPage = () => {
                               >
                                 <Star
                                   size={32}
-                                  className={`transition-colors duration-150 ${
-                                    starValue <= (editHoverRating || editRating)
-                                      ? "fill-yellow-400 text-yellow-400"
-                                      : "text-slate-300"
-                                  }`}
+                                  className={`transition-colors duration-150 ${starValue <= (editHoverRating || editRating)
+                                    ? "fill-yellow-400 text-yellow-400"
+                                    : "text-slate-300"
+                                    }`}
                                 />
                               </button>
                             );
@@ -1025,11 +1024,10 @@ const CourseDetailPage = () => {
                           <Star
                             key={index}
                             size={18}
-                            className={`${
-                              index < userReview.rating
-                                ? "fill-yellow-400 text-yellow-400"
-                                : "text-slate-200"
-                            }`}
+                            className={`${index < userReview.rating
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-slate-200"
+                              }`}
                           />
                         ))}
                       </div>
@@ -1056,7 +1054,7 @@ const CourseDetailPage = () => {
                     <p className="text-sm text-slate-500 mb-4">
                       Chia sẻ trải nghiệm học tập của bạn để giúp những học viên khác lựa chọn khóa học tốt hơn.
                     </p>
-                    
+
                     {/* Chọn sao */}
                     <div className="mb-5">
                       <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -1076,11 +1074,10 @@ const CourseDetailPage = () => {
                             >
                               <Star
                                 size={32}
-                                className={`transition-colors duration-150 ${
-                                  starValue <= (hoverRating || reviewRating)
-                                    ? "fill-yellow-400 text-yellow-400"
-                                    : "text-slate-300"
-                                }`}
+                                className={`transition-colors duration-150 ${starValue <= (hoverRating || reviewRating)
+                                  ? "fill-yellow-400 text-yellow-400"
+                                  : "text-slate-300"
+                                  }`}
                               />
                             </button>
                           );
@@ -1267,10 +1264,10 @@ const CourseDetailPage = () => {
               {relatedCourses.length === 0 && (
                 <p className="text-sm text-slate-500 text-center py-4">Không có khóa học liên quan</p>
               )}
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
 
       {/* PREVIEW VIDEO MODAL */}
       {previewLesson && (
@@ -1282,7 +1279,7 @@ const CourseDetailPage = () => {
             >
               <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"></path></svg>
             </button>
-            
+
             <div className="p-4 bg-slate-950 font-bold border-b border-slate-800 flex items-center">
               <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 uppercase tracking-wider mr-3 shrink-0">Học thử</span>
               <span className="text-slate-100 line-clamp-1">{previewLesson.title}</span>
@@ -1311,11 +1308,11 @@ const CourseDetailPage = () => {
                   );
                 } else if (previewLesson.videoUrl) {
                   return (
-                    <video 
+                    <video
                       id="preview-video-player"
-                      src={previewLesson.videoUrl.includes(".m3u8") ? undefined : getFileUrl(previewLesson.videoUrl)} 
-                      controls 
-                      autoPlay 
+                      src={previewLesson.videoUrl.includes(".m3u8") ? undefined : getFileUrl(previewLesson.videoUrl)}
+                      controls
+                      autoPlay
                       preload="auto"
                       onLoadStart={handleVideoLoadStart}
                       onWaiting={handleVideoWaiting}

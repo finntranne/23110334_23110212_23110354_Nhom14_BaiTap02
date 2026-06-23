@@ -14,9 +14,8 @@ const CourseSchema = new mongoose.Schema({
   },
   slug: { type: String, unique: true },
   thumbnail: { type: String },
-  video: { type: String },
   status: { type: String, enum: ["draft", "published", "archived", "hidden"], default: "published" },
-  approvalStatus: { type: String, enum: ["pending", "approved", "rejected"], default: "approved" },
+  approvalStatus: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
   type: { type: String, enum: ["zoom", "video"], default: "video" },
   categoryId: {
     type: mongoose.Schema.Types.ObjectId,
