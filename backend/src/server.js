@@ -25,6 +25,7 @@ const announcementRoutes = require("./routes/announcementRoutes");
 const usersRoutes = require("./routes/usersRoutes");
 const studentRoutes = require("./routes/studentRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+const aiService = require("./services/aiService");
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -162,9 +163,6 @@ const io = new Server(httpServer, {
   }
 });
 
-// In-memory message store per user room (use DB in production)
-const messageStore = {};
-
 io.on("connection", (socket) => {
   console.log("Socket connected:", socket.id);
 
@@ -185,52 +183,166 @@ io.on("connection", (socket) => {
   });
 
   // Admin sends message to user
-  socket.on("admin_send_message", ({ toUserId, message, adminName }) => {
-    const msg = {
-      id: Date.now(),
-      from: "admin",
-      fromName: adminName || "Admin",
-      text: message,
-      time: new Date().toISOString()
-    };
-    if (!messageStore[toUserId]) messageStore[toUserId] = [];
-    messageStore[toUserId].push(msg);
+  socket.on("admin_send_message", async ({ toUserId, message, adminName }) => {
+    try {
+      const adminId = socket.userId || null;
+      const dbMsg = await db.Message.create({
+        userId: toUserId,
+        from: "admin",
+        fromId: adminId,
+        fromName: adminName || "Admin",
+        text: message
+      });
 
-    io.to(`user_${toUserId}`).emit("receive_message", msg);
-    io.to("admin_room").emit("message_sent", { toUserId, msg });
+      const msgPayload = {
+        id: dbMsg._id,
+        from: dbMsg.from,
+        fromId: dbMsg.fromId,
+        fromName: dbMsg.fromName,
+        text: dbMsg.text,
+        time: dbMsg.createdAt
+      };
+
+      io.to(`user_${toUserId}`).emit("receive_message", msgPayload);
+      io.to("admin_room").emit("message_sent", { toUserId, msg: msgPayload });
+    } catch (error) {
+      console.error("Error in admin_send_message:", error);
+    }
   });
 
   // User sends message to admin
-  socket.on("user_send_message", ({ userId, message, userName }) => {
-    const msg = {
-      id: Date.now(),
-      from: "user",
-      fromId: userId,
-      fromName: userName || "Khách hàng",
-      text: message,
-      time: new Date().toISOString()
-    };
-    if (!messageStore[userId]) messageStore[userId] = [];
-    messageStore[userId].push(msg);
+  socket.on("user_send_message", async ({ userId, message, userName }) => {
+    try {
+      const dbMsg = await db.Message.create({
+        userId,
+        from: "user",
+        fromId: userId,
+        fromName: userName || "Khách hàng",
+        text: message
+      });
 
-    io.to("admin_room").emit("receive_user_message", { userId, msg });
-    // Echo back to sender
-    socket.emit("message_sent_confirm", msg);
+      const msgPayload = {
+        id: dbMsg._id,
+        from: dbMsg.from,
+        fromId: dbMsg.fromId,
+        fromName: dbMsg.fromName,
+        text: dbMsg.text,
+        time: dbMsg.createdAt
+      };
+
+      io.to("admin_room").emit("receive_user_message", { userId, msg: msgPayload });
+      // Echo back to sender
+      socket.emit("message_sent_confirm", msgPayload);
+
+      // Check if any admin is online in admin_room
+      const adminRoom = io.sockets.adapter.rooms.get("admin_room");
+      const isAdminOnline = adminRoom && adminRoom.size > 0;
+
+      if (!isAdminOnline) {
+        // Tell student that the bot is thinking/typing
+        socket.emit("bot_typing", { isTyping: true });
+
+        try {
+          // Retrieve last 10 messages from DB for Gemini context
+          const dbHistory = await db.Message.find({ userId })
+            .sort({ createdAt: 1 })
+            .limit(10);
+
+          // Filter out the latest message we just saved to avoid duplication
+          const historyWithoutLatest = dbHistory
+            .filter((m) => m._id.toString() !== dbMsg._id.toString())
+            .map((m) => ({
+              from: m.from,
+              text: m.text
+            }));
+
+          const aiResponseText = await aiService.generateSupportResponse(historyWithoutLatest, message);
+          
+          const botDbMsg = await db.Message.create({
+            userId,
+            from: "admin",
+            fromName: "Trợ lý AI",
+            text: aiResponseText
+          });
+
+          const botPayload = {
+            id: botDbMsg._id,
+            from: botDbMsg.from,
+            fromName: botDbMsg.fromName,
+            text: botDbMsg.text,
+            time: botDbMsg.createdAt
+          };
+
+          // Hide typing indicator
+          socket.emit("bot_typing", { isTyping: false });
+          // Push response to student
+          socket.emit("receive_message", botPayload);
+          // Sync response to admin dashboard
+          io.to("admin_room").emit("receive_user_message", { userId, msg: botPayload });
+        } catch (error) {
+          console.error("AI support assistant failed:", error);
+          socket.emit("bot_typing", { isTyping: false });
+        }
+      }
+    } catch (error) {
+      console.error("Error in user_send_message:", error);
+    }
   });
 
   // Get chat history for a user
-  socket.on("get_chat_history", (userId) => {
-    socket.emit("chat_history", messageStore[userId] || []);
+  socket.on("get_chat_history", async (userId) => {
+    try {
+      const messages = await db.Message.find({ userId }).sort({ createdAt: 1 });
+      const formattedHistory = messages.map((msg) => ({
+        id: msg._id,
+        from: msg.from,
+        fromId: msg.fromId,
+        fromName: msg.fromName,
+        text: msg.text,
+        time: msg.createdAt
+      }));
+      socket.emit("chat_history", formattedHistory);
+    } catch (error) {
+      console.error("Error in get_chat_history:", error);
+      socket.emit("chat_history", []);
+    }
   });
 
   // Get list of users who have sent messages (for admin sidebar)
-  socket.on("get_chat_users", () => {
-    const users = Object.keys(messageStore).map(userId => ({
-      userId,
-      lastMessage: messageStore[userId].slice(-1)[0] || null,
-      messageCount: messageStore[userId].length
-    }));
-    socket.emit("chat_users_list", users);
+  socket.on("get_chat_users", async () => {
+    try {
+      // Find the latest message grouped by userId
+      const latestMessages = await db.Message.aggregate([
+        { $sort: { createdAt: 1 } },
+        {
+          $group: {
+            _id: "$userId",
+            lastMessageText: { $last: "$text" },
+            lastMessageFrom: { $last: "$from" },
+            lastMessageFromName: { $last: "$fromName" },
+            lastMessageTime: { $last: "$createdAt" },
+            lastMessageId: { $last: "$_id" }
+          }
+        }
+      ]);
+
+      const chatUsers = latestMessages.map((item) => ({
+        userId: item._id.toString(),
+        lastMessage: {
+          id: item.lastMessageId,
+          from: item.lastMessageFrom,
+          fromName: item.lastMessageFromName,
+          text: item.lastMessageText,
+          time: item.lastMessageTime
+        },
+        messageCount: 0
+      }));
+
+      socket.emit("chat_users_list", chatUsers);
+    } catch (error) {
+      console.error("Error in get_chat_users:", error);
+      socket.emit("chat_users_list", []);
+    }
   });
 
   socket.on("disconnect", () => {

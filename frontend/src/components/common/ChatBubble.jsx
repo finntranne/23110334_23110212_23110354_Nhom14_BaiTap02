@@ -11,6 +11,7 @@ export default function ChatBubble() {
   const [input, setInput] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [socket, setSocket] = useState(null);
+  const [isBotTyping, setIsBotTyping] = useState(false);
   const chatEndRef = useRef(null);
 
   // Only show the support chat bubble to authenticated students (not admins or teachers)
@@ -46,7 +47,13 @@ export default function ChatBubble() {
       }
     });
 
+    s.on("bot_typing", ({ isTyping }) => {
+      setIsBotTyping(isTyping);
+    });
+
     return () => {
+      s.off("receive_message");
+      s.off("bot_typing");
       s.disconnect();
     };
   }, [isStudent, user?.id, isOpen]);
@@ -128,15 +135,29 @@ export default function ChatBubble() {
             ) : (
               messages.map((msg, i) => {
                 const isMe = msg.from === "user";
+                const isAI = !isMe && msg.fromName === "Trợ lý AI";
                 return (
-                  <div key={msg.id || i} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
+                  <div key={msg.id || i} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
+                    {isAI && (
+                      <span className="text-[10px] text-indigo-500 font-semibold mb-0.5 ml-2 flex items-center gap-1">
+                        🤖 Trợ lý AI
+                      </span>
+                    )}
                     <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${
                       isMe 
                         ? "bg-red-500 text-white rounded-tr-none" 
-                        : "bg-white text-gray-800 border border-gray-100 rounded-tl-none"
+                        : isAI
+                          ? "bg-indigo-50 text-indigo-950 border border-indigo-100 rounded-tl-none shadow-sm"
+                          : "bg-white text-gray-800 border border-gray-100 rounded-tl-none"
                     }`}>
                       <p className="leading-relaxed break-words">{msg.text}</p>
-                      <span className={`block text-[9px] mt-1 text-right ${isMe ? "text-red-100" : "text-gray-400"}`}>
+                      <span className={`block text-[9px] mt-1 text-right ${
+                        isMe 
+                          ? "text-red-100" 
+                          : isAI
+                            ? "text-indigo-400"
+                            : "text-gray-400"
+                      }`}>
                         {new Date(msg.time).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </div>
@@ -144,6 +165,21 @@ export default function ChatBubble() {
                 );
               })
             )}
+
+            {/* AI Typing Indicator */}
+            {isBotTyping && (
+              <div className="flex flex-col items-start animate-pulse">
+                <span className="text-[10px] text-indigo-400 font-semibold mb-0.5 ml-2">
+                  🤖 Trợ lý AI đang trả lời...
+                </span>
+                <div className="flex items-center space-x-1 bg-indigo-50 border border-indigo-100 px-4 py-3 rounded-2xl rounded-tl-none shadow-sm">
+                  <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
+                  <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
+                  <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
+                </div>
+              </div>
+            )}
+
             <div ref={chatEndRef} />
           </div>
 

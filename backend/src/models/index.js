@@ -26,6 +26,7 @@ const db = {
   QA: require("./qa"),
   Announcement: require("./announcement"),
   Submission: require("./submission"),
+  Message: require("./message"),
   connectDB,
   mongoose
 };
