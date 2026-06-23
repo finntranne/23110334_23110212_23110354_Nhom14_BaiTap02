@@ -7,6 +7,7 @@ import { validateAuthState } from "./redux/slices/authSlice";
 import { fetchProfile } from "./redux/slices/profileSlice";
 import { Toaster } from "react-hot-toast";
 import { useSocketNotifications } from "./hooks/useSocketNotifications";
+import { ChatBubble } from "./components/common";
 
 import Login from "./pages/Login";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -108,6 +109,7 @@ function App() {
         {/* Default Route */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ChatBubble />
       <Toaster position="top-right" />
     </BrowserRouter>
   );
