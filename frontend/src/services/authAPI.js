@@ -51,6 +51,10 @@ export const authAPI = {
     });
   },
 
+  googleLogin: (idToken) => {
+    return api.post("/google-login", { idToken });
+  },
+
   // Validate token and get current user
   validateToken: () => {
     return api.get("/profile");

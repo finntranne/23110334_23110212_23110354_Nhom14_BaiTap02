@@ -2,11 +2,12 @@ const mongoose = require("mongoose");
 
 const UserSchema = new mongoose.Schema({
   email: { type: String, unique: true, required: true },
-  password: { type: String, required: true },
+  password: { type: String },
   fullName: { type: String },
   phoneNumber: { type: String },
   address: { type: String },
   image: { type: String, default: null },
+  googleId: { type: String, unique: true, sparse: true },
   roleId: { type: mongoose.Schema.Types.ObjectId, ref: "Role" },
   isVerified: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },

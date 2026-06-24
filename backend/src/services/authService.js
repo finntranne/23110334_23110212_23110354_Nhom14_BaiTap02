@@ -1,4 +1,5 @@
 // services/authService.js
+const { OAuth2Client } = require("google-auth-library");
 const db = require("../models"); // Đường dẫn đến file index.js trong thư mục models
 
 const UserRepository = require("../repositories/UserRepository");
@@ -344,6 +345,90 @@ const handleResendSignUpOTP = async (email) => {
   }
 };
 
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+const handleGoogleLogin = async (idToken) => {
+  try {
+    if (!idToken) {
+      return {
+        errCode: 1,
+        message: "ID Token is required",
+      };
+    }
+
+    const ticket = await client.verifyIdToken({
+      idToken: idToken,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    const { sub: googleId, email, name, picture } = payload;
+
+    if (!email) {
+      return {
+        errCode: 2,
+        message: "Email not provided by Google",
+      };
+    }
+
+    // 1. Check if user already exists by googleId
+    let user = await db.User.findOne({ googleId });
+
+    if (!user) {
+      // 2. Check if user already exists by email
+      user = await db.User.findOne({ email });
+
+      if (user) {
+        // Link googleId to existing user
+        user.googleId = googleId;
+        if (!user.image) {
+          user.image = picture;
+        }
+        user.isVerified = true;
+        await user.save();
+      } else {
+        // 3. Create a new user
+        const userRole = await db.Role.findOne({ name: "User" });
+        user = await db.User.create({
+          email: email,
+          fullName: name,
+          image: picture || null,
+          googleId: googleId,
+          isVerified: true,
+          roleId: userRole ? userRole._id : null,
+        });
+      }
+    }
+
+    // Find user's role name to return
+    let roleName = "user";
+    if (user.roleId) {
+      const role = await db.Role.findById(user.roleId).lean();
+      if (role) {
+        roleName = role.name;
+      }
+    }
+
+    return {
+      errCode: 0,
+      message: "OK",
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        role: roleName,
+        fullName: user.fullName,
+        image: user.image || null,
+      },
+    };
+  } catch (error) {
+    console.error("handleGoogleLogin error:", error);
+    return {
+      errCode: -1,
+      message: "Google authentication failed: " + (error.message || "Unknown error"),
+    };
+  }
+};
+
 module.exports = {
   handleUserLogin,
   handleRegister,
@@ -352,4 +437,5 @@ module.exports = {
   verifyPasswordResetOTP,
   resetPasswordWithOTP,
   handleResendSignUpOTP,
+  handleGoogleLogin,
 };
