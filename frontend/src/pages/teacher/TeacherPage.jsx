@@ -5,12 +5,14 @@ import TeacherSidebar from "./components/TeacherSidebar";
 import TeacherHeader from "./components/TeacherHeader";
 import TeacherStatsTab from "./tabs/TeacherStatsTab";
 import TeacherCoursesTab from "./tabs/course/TeacherCoursesTab";
+import TeacherCouponsTab from "./tabs/TeacherCouponsTab";
 import StudentsTab from "./tabs/StudentsTab";
 import InteractionTab from "./tabs/InteractionTab";
 
 const TAB_COMPONENTS = {
   stats: TeacherStatsTab,
   courses: TeacherCoursesTab,
+  coupons: TeacherCouponsTab,
   students: StudentsTab,
   interaction: InteractionTab,
 };

@@ -109,4 +109,7 @@ router.use("/review", require("./reviewRouters"));
 // COUPON
 router.use("/coupon", require("./couponRoutes"));
 
+// TEACHER
+router.use("/teacher", require("./teacherRoutes"));
+
 module.exports = router;

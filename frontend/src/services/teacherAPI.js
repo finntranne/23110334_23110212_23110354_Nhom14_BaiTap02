@@ -119,6 +119,24 @@ const teacherAPI = {
     });
     return res.data;
   },
+
+  // Coupons
+  getCoupons: async () => {
+    const res = await api.get("/teacher/coupons");
+    return res.data;
+  },
+  createCoupon: async (couponData) => {
+    const res = await api.post("/teacher/coupons", couponData);
+    return res.data;
+  },
+  updateCoupon: async (id, couponData) => {
+    const res = await api.put(`/teacher/coupons/${id}`, couponData);
+    return res.data;
+  },
+  deleteCoupon: async (id) => {
+    const res = await api.delete(`/teacher/coupons/${id}`);
+    return res.data;
+  },
 };
 
 export default teacherAPI;
