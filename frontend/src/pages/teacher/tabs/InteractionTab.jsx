@@ -14,7 +14,6 @@ function timeAgo(date) {
 
 const SUBTABS = [
   { key: "qa", label: "❓ Câu hỏi & Bình luận" },
-  { key: "submissions", label: "📝 Chấm bài" },
   { key: "announcements", label: "📢 Thông báo lớp" },
 ];
 
@@ -22,14 +21,11 @@ export default function InteractionTab() {
   const [activeSubTab, setActiveSubTab] = useState("qa");
   const [courses, setCourses] = useState([]);
   const [qaList, setQaList] = useState([]);
-  const [submissions, setSubmissions] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [answeringId, setAnsweringId] = useState(null);
   const [answerText, setAnswerText] = useState("");
-  const [gradingId, setGradingId] = useState(null);
-  const [gradeScore, setGradeScore] = useState("");
   const [showAnnModal, setShowAnnModal] = useState(false);
   const [annForm, setAnnForm] = useState({ course: "", title: "", content: "" });
 
@@ -39,14 +35,12 @@ export default function InteractionTab() {
 
   const loadData = async () => {
     try {
-      const [qaRes, subRes, annRes, coursesRes] = await Promise.all([
+      const [qaRes, annRes, coursesRes] = await Promise.all([
         teacherAPI.getQA(),
-        teacherAPI.getSubmissions(),
         teacherAPI.getAnnouncements(),
         teacherAPI.getCourses()
       ]);
       if (qaRes.success) setQaList(qaRes.data);
-      if (subRes.success) setSubmissions(subRes.data);
       if (annRes.success) setAnnouncements(annRes.data);
       if (coursesRes.success) setCourses(coursesRes.data);
     } catch (err) {
@@ -67,21 +61,6 @@ export default function InteractionTab() {
       }
     } catch (err) {
       alert("Lỗi trả lời câu hỏi: " + (err.response?.data?.message || err.message));
-    }
-  };
-
-  const submitGrade = async (id) => {
-    const score = parseFloat(gradeScore);
-    if (isNaN(score)) return;
-    try {
-      const res = await teacherAPI.gradeSubmission(id, score);
-      if (res.success) {
-        loadData();
-        setGradingId(null);
-        setGradeScore("");
-      }
-    } catch (err) {
-      alert("Lỗi chấm bài: " + (err.response?.data?.message || err.message));
     }
   };
 
@@ -235,96 +214,6 @@ export default function InteractionTab() {
                     </div>
                   )
                 )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Submissions / Grade Section */}
-      {activeSubTab === "submissions" && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500">
-            {submissions.filter((s) => s.score === null).length} bài chờ chấm ·{" "}
-            {submissions.filter((s) => s.score !== null).length} đã chấm
-          </p>
-
-          {submissions.map((sub) => (
-            <div
-              key={sub._id}
-              className={`bg-white rounded-2xl border shadow-sm p-5 ${
-                sub.score === null ? "border-yellow-200" : "border-gray-100"
-              }`}
-            >
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0"
-                      style={{ background: "linear-gradient(135deg,#06b6d4,#3b82f6)" }}
-                    >
-                      {sub.student.substring(0, 1)}
-                    </div>
-                    <span className="text-sm font-semibold text-gray-800">{sub.student}</span>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">
-                    📚 {sub.course} · 📝 {sub.quiz} · ⏱ {timeAgo(sub.time)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {sub.score !== null ? (
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`text-lg font-bold ${
-                          sub.score >= 8 ? "text-green-600" : sub.score >= 5 ? "text-yellow-600" : "text-red-600"
-                        }`}
-                      >
-                        {sub.score}/10
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
-                        Đã chấm
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">
-                      Chờ chấm
-                    </span>
-                  )}
-                  {gradingId === sub._id ? (
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="0.5"
-                        value={gradeScore}
-                        onChange={(e) => setGradeScore(e.target.value)}
-                        placeholder="0-10"
-                        className="w-20 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                      />
-                      <button
-                        onClick={() => submitGrade(sub._id)}
-                        className="px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:brightness-110 transition"
-                        style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
-                      >
-                        Lưu
-                      </button>
-                      <button
-                        onClick={() => { setGradingId(null); setGradeScore(""); }}
-                        className="text-gray-400 text-xs"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => { setGradingId(sub._id); setGradeScore(sub.score?.toString() || ""); }}
-                      className="px-3 py-1.5 rounded-lg bg-cyan-50 text-cyan-600 text-xs font-semibold hover:bg-cyan-100 transition"
-                    >
-                      {sub.score !== null ? "Sửa điểm" : "Chấm bài"}
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           ))}

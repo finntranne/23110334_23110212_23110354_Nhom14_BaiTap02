@@ -5,6 +5,7 @@ const User = db.User;
 const Review = db.Review;
 const Enrollment = db.Enrollment;
 const Coupon = db.Coupon;
+const Notification = db.Notification;
 const Category = require("../models/category");
 
 // =======================================
@@ -502,8 +503,24 @@ const approveCancelOrder = async (req, res) => {
       req.params.id,
       { status: "cancelled", updatedAt: Date.now() },
       { new: true }
-    );
+    ).populate('userId');
     if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
+    
+    // Remove enrollment (hủy bỏ quyền truy cập khóa học)
+    await Enrollment.deleteMany({
+      userId: order.userId._id,
+      courseId: { $in: order.courseIds }
+    });
+    
+    // Create notification for user
+    await Notification.create({
+      userId: order.userId._id,
+      title: "Yêu cầu hủy đơn hàng được phê duyệt",
+      message: `Yêu cầu hủy đơn hàng #${order._id.toString().slice(-8).toUpperCase()} của bạn đã được phê duyệt. Số tiền ${order.amount.toLocaleString("vi-VN")}đ sẽ được hoàn trả trong 3-5 ngày làm việc.`,
+      type: "order",
+      isRead: false
+    });
+    
     return res.json({ success: true, data: order });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -517,8 +534,18 @@ const rejectCancelOrder = async (req, res) => {
       req.params.id,
       { status: "confirmed", cancelRejectReason: reason, updatedAt: Date.now() },
       { new: true }
-    );
+    ).populate('userId');
     if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
+    
+    // Create notification for user
+    await Notification.create({
+      userId: order.userId._id,
+      title: "Yêu cầu hủy đơn hàng bị từ chối",
+      message: `Yêu cầu hủy đơn hàng #${order._id.toString().slice(-8).toUpperCase()} của bạn đã bị từ chối. Lý do: ${reason}`,
+      type: "order",
+      isRead: false
+    });
+    
     return res.json({ success: true, data: order });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

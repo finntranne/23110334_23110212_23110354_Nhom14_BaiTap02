@@ -12,17 +12,29 @@ const getMyEnrollments = async (req, res) => {
     const validEnrollments = enrollments.filter(e => e.courseId);
 
     // transform to include course details directly
-    const data = validEnrollments.map(e => {
+    const data = await Promise.all(validEnrollments.map(async (e) => {
       const courseData = e.courseId ? { ...e.courseId, id: e.courseId._id.toString() } : null;
+      
+      // Count total lessons for this course
+      let totalLessons = 0;
+      if (e.courseId) {
+        const Section = db.Section;
+        const Lesson = db.Lesson;
+        const sections = await Section.find({ courseId: e.courseId._id }).lean();
+        const sectionIds = sections.map(s => s._id);
+        totalLessons = await Lesson.countDocuments({ sectionId: { $in: sectionIds } });
+      }
+      
       return {
         id: e._id.toString(),
         courseId: e.courseId ? (e.courseId._id ? e.courseId._id.toString() : e.courseId.toString()) : null,
         progress: e.progress,
         completedLessons: e.completedLessons,
+        totalLessons: totalLessons,
         completedLessonDetails: e.completedLessonDetails || [],
         course: courseData,
       };
-    });
+    }));
     return res.status(200).json({ success: true, data });
   } catch (error) {
     console.error('Error in getMyEnrollments:', error);

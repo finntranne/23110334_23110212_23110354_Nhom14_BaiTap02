@@ -31,3 +31,30 @@ export const verifyMockPayment = async (txnRef, method, isSuccess) => {
   });
   return response.data;
 };
+
+/**
+ * Get all orders of current user
+ */
+export const getUserOrders = async () => {
+  const response = await api.get("/payment/my-orders");
+  return response.data;
+};
+
+/**
+ * Cancel order immediately (within 30 minutes)
+ * @param {string} orderId - Order ID to cancel
+ */
+export const cancelOrderImmediately = async (orderId) => {
+  const response = await api.put(`/payment/orders/${orderId}/cancel-immediately`);
+  return response.data;
+};
+
+/**
+ * Request order cancellation (send to admin)
+ * @param {string} orderId - Order ID to request cancellation for
+ * @param {string} reason - Reason for cancellation request
+ */
+export const requestCancelOrder = async (orderId, reason) => {
+  const response = await api.put(`/payment/orders/${orderId}/request-cancel`, { reason });
+  return response.data;
+};

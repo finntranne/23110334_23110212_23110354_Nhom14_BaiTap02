@@ -99,16 +99,19 @@ const NotificationDropdown = ({ lightBg = false }) => {
                       if (!notif.isRead) handleMarkAsRead(notif.id, { stopPropagation: () => {} });
                     }}
                   >
-                    <div className="mt-1 flex-shrink-0">
-                      {notif.type === 'course' ? '📚' : notif.type === 'order' ? '💳' : '🔔'}
+                    <div className="mt-1 flex-shrink-0 text-lg">
+                      {notif.type === 'announcement' ? '📢' : notif.type === 'course' ? '📚' : notif.type === 'order' ? '💳' : '🔔'}
                     </div>
                     <div className="flex-1 min-w-0">
+                      {/* Title */}
                       <p className={`text-sm ${!notif.isRead ? 'font-semibold text-slate-800' : 'text-slate-600'}`}>
                         {notif.title}
                       </p>
-                      <p className={`text-xs mt-1 line-clamp-2 ${!notif.isRead ? 'text-slate-700' : 'text-slate-500'}`}>
+                      {/* Message */}
+                      <p className={`text-xs mt-1.5 line-clamp-3 ${!notif.isRead ? 'text-slate-700' : 'text-slate-500'}`}>
                         {notif.message}
                       </p>
+                      {/* Time */}
                       <p className="text-[11px] text-slate-400 mt-2">
                         {formatTime(notif.createdAt)}
                       </p>

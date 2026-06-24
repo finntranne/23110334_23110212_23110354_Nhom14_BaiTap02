@@ -935,6 +935,8 @@ const createAnnouncement = async (req, res) => {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
     const { courseId, title, content } = req.body;
 
+    console.log("📢 Creating announcement for course:", courseId);
+
     const course = await Course.findOne({ _id: courseId, teacherId });
     if (!course) {
       return res.status(403).json({ success: false, message: "Unauthorized or course not found" });
@@ -946,8 +948,57 @@ const createAnnouncement = async (req, res) => {
       content
     });
 
+    console.log("✅ Announcement created:", ann._id);
+
+    // Find all students enrolled in this course and send them notifications
+    try {
+      const enrollments = await Enrollment.find({ courseId }).lean();
+
+      console.log(`📚 Found ${enrollments.length} enrolled students for course ${courseId}`);
+
+      if (enrollments.length > 0) {
+        // Create notifications for all enrolled students
+        const notificationPromises = enrollments.map(enrollment => 
+          Notification.create({
+            userId: enrollment.userId,
+            title: `📢 Thông báo từ khóa học "${course.title}"`,
+            message: `Giáo viên vừa đăng thông báo mới với tiêu đề: "${title}" nội dung là "${content}"`,
+            type: "announcement"
+          })
+        );
+
+        const notifications = await Promise.all(notificationPromises);
+        console.log(`✅ Created ${notifications.length} notifications`);
+
+        // Send real-time notifications via socket.io
+        if (global.io) {
+          console.log("🔌 Sending real-time notifications via Socket.IO");
+          enrollments.forEach((enrollment, index) => {
+            const studentId = enrollment.userId.toString();
+            const notif = notifications[index];
+            console.log(`📤 Sending notification to student: ${studentId}`);
+            global.io.to(`user_${studentId}`).emit("receive_notification", {
+              id: notif._id.toString(),
+              title: notif.title,
+              message: notif.message,
+              type: "announcement",
+              createdAt: notif.createdAt
+            });
+          });
+        } else {
+          console.warn("⚠️ global.io not available!");
+        }
+      } else {
+        console.warn(`⚠️ No students enrolled in course ${courseId}`);
+      }
+    } catch (notifError) {
+      console.error("❌ Error sending notifications:", notifError);
+      // Don't fail the announcement creation if notification sending fails
+    }
+
     return res.status(201).json({ success: true, data: ann });
   } catch (err) {
+    console.error("❌ Error creating announcement:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };

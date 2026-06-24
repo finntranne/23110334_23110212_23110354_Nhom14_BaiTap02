@@ -22,6 +22,7 @@ const lessonRoutes = require("./routes/lessonRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
 const qaRoutes = require("./routes/qaRoutes");
 const announcementRoutes = require("./routes/announcementRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 const usersRoutes = require("./routes/usersRoutes");
 const studentRoutes = require("./routes/studentRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
@@ -142,6 +143,7 @@ app.use("/api/lessons", lessonRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/qa", qaRoutes);
 app.use("/api/announcements", announcementRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/upload", uploadRoutes);
 
@@ -162,6 +164,9 @@ const io = new Server(httpServer, {
     methods: ["GET", "POST"]
   }
 });
+
+// Make io globally accessible for controllers
+global.io = io;
 
 io.on("connection", (socket) => {
   console.log("Socket connected:", socket.id);

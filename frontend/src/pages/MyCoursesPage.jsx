@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, PlayCircle, Clock3, Award, ArrowLeft } from 'lucide-react';
+import { BookOpen, PlayCircle, Clock3, Award, ArrowLeft, X, AlertCircle, CheckCircle } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import { fetchProfile } from '../redux/slices/profileSlice';
 import { getMyCourses } from '../services/enrollmentAPI';
+import { getUserOrders, cancelOrderImmediately, requestCancelOrder } from '../services/paymentAPI';
 import { getImageUrl } from '../util/imageUrl';
 
 const MyCoursesPage = () => {
@@ -11,7 +12,12 @@ const MyCoursesPage = () => {
   const { user: profileUser } = useSelector(state => state.profile);
   const dispatch = useDispatch();
   const [courses, setCourses] = useState([]);
+  const [orders, setOrders] = useState({});
   const [loading, setLoading] = useState(true);
+  const [cancelModal, setCancelModal] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notification, setNotification] = useState(null);
 
   // Fetch profile if not loaded
   useEffect(() => {
@@ -21,12 +27,14 @@ const MyCoursesPage = () => {
   }, [profileUser, dispatch]);
 
   useEffect(() => {
-    const fetchCourses = async () => {
+    const fetchData = async () => {
       try {
-        const res = await getMyCourses();
-        if (res.data.success) {
-          // Format data to match UI expectations
-          const validEnrollments = res.data.data.filter(e => e.course);
+        setLoading(true);
+        const coursesRes = await getMyCourses();
+        const ordersRes = await getUserOrders();
+
+        if (coursesRes.data.success) {
+          const validEnrollments = coursesRes.data.data.filter(e => e.course);
           const formattedCourses = validEnrollments.map(enrollment => {
             const thumbnail = getImageUrl(enrollment.course.thumbnail);
             return {
@@ -34,7 +42,7 @@ const MyCoursesPage = () => {
               title: enrollment.course?.title || '',
               thumbnail,
               progress: enrollment.progress,
-              totalLessons: enrollment.course?.lessonCount || 10,
+              totalLessons: enrollment.totalLessons || 0,
               completedLessons: enrollment.completedLessons,
               lastAccessed: "Gần đây",
               type: enrollment.course?.type || "video"
@@ -42,17 +50,156 @@ const MyCoursesPage = () => {
           });
           setCourses(formattedCourses);
         }
+
+        // Create a map of courseId -> order for quick lookup
+        if (ordersRes.success && ordersRes.data) {
+          const orderMap = {};
+          ordersRes.data.forEach(order => {
+            console.log('Order Debug:', {
+              courseIds: order.courseIds,
+              status: order.status,
+              paymentMethod: order.paymentMethod,
+              minutesPassed: order.minutesPassed,
+              canCancelImmediately: order.canCancelImmediately
+            });
+            order.courseIds?.forEach(courseId => {
+              orderMap[courseId] = order;
+            });
+          });
+          setOrders(orderMap);
+        }
       } catch (error) {
-        console.error("Lỗi khi tải khóa học của tôi:", error);
+        console.error("Lỗi khi tải dữ liệu:", error);
       } finally {
         setLoading(false);
       }
     };
-    fetchCourses();
+    fetchData();
   }, []);
+
+  const handleCancelOrder = async (courseId, orderData) => {
+    setCancelModal({ courseId, orderData });
+    setCancelReason('');
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelModal) return;
+
+    const order = cancelModal.orderData;
+    
+    // Check if can cancel immediately
+    if (order.canCancelImmediately) {
+      setIsSubmitting(true);
+      try {
+        const res = await cancelOrderImmediately(order._id);
+        if (res.success) {
+          setNotification({
+            type: 'success',
+            title: 'Hủy đơn hàng thành công',
+            message: 'Tiền sẽ được hoàn trả vào tài khoản VNPay của bạn trong 3-5 ngày làm việc.'
+          });
+          setCancelModal(null);
+          // Reload page after 2 seconds
+          setTimeout(() => window.location.reload(), 2000);
+        } else {
+          setNotification({
+            type: 'error',
+            title: 'Lỗi',
+            message: res.message
+          });
+        }
+      } catch (error) {
+        setNotification({
+          type: 'error',
+          title: 'Lỗi',
+          message: error.response?.data?.message || error.message
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+    } else {
+      // Send request to admin
+      if (!cancelReason.trim()) {
+        setNotification({
+          type: 'error',
+          title: 'Vui lòng nhập lý do',
+          message: 'Bạn cần nhập lý do hủy đơn hàng'
+        });
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const res = await requestCancelOrder(order._id, cancelReason);
+        if (res.success) {
+          setNotification({
+            type: 'success',
+            title: 'Yêu cầu hủy đã được gửi',
+            message: 'Chúng tôi sẽ liên hệ bạn sớm!'
+          });
+          setCancelModal(null);
+          setCancelReason('');
+          // Reload page after 2 seconds
+          setTimeout(() => window.location.reload(), 2000);
+        } else {
+          setNotification({
+            type: 'error',
+            title: 'Lỗi',
+            message: res.message
+          });
+        }
+      } catch (error) {
+        setNotification({
+          type: 'error',
+          title: 'Lỗi',
+          message: error.response?.data?.message || error.message
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
+  };
+
+  const formatMinutes = (minutes) => {
+    if (minutes < 1) return 'Vừa mới';
+    if (minutes < 60) return `${Math.floor(minutes)} phút trước`;
+    const hours = Math.floor(minutes / 60);
+    return `${hours}h trước`;
+  };
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] pb-12 font-[Be_Vietnam_Pro,sans-serif]">
+      {/* NOTIFICATION */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-[999] max-w-md rounded-xl shadow-lg p-4 border ${
+          notification.type === 'success' 
+            ? 'bg-green-50 border-green-200' 
+            : 'bg-red-50 border-red-200'
+        }`}>
+          <div className="flex items-start gap-3">
+            {notification.type === 'success' ? (
+              <CheckCircle className="text-green-600 flex-shrink-0 mt-0.5" size={20} />
+            ) : (
+              <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
+            )}
+            <div className="flex-1">
+              <p className={`font-semibold ${notification.type === 'success' ? 'text-green-800' : 'text-red-800'}`}>
+                {notification.title}
+              </p>
+              <p className={`text-sm mt-1 ${notification.type === 'success' ? 'text-green-700' : 'text-red-700'}`}>
+                {notification.message}
+              </p>
+            </div>
+            <button
+              onClick={() => setNotification(null)}
+              className={`flex-shrink-0 ${notification.type === 'success' ? 'text-green-400 hover:text-green-600' : 'text-red-400 hover:text-red-600'}`}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* HEADER */}
       <div className="bg-[#0f172a] text-white py-10 relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.02) 1px, transparent 0)', backgroundSize: '24px 24px' }}></div>
@@ -121,7 +268,13 @@ const MyCoursesPage = () => {
             <div className="text-center py-10 text-gray-500">Bạn chưa mua khóa học nào.</div>
           ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {courses.map(course => (
+            {courses.map(course => {
+              const order = orders[course.id];
+              const canCancelImmediately = order?.canCancelImmediately;
+              const canRequestCancel = order?.canRequestCancel;
+              const minutesPassed = order?.minutesPassed;
+
+              return (
               <div key={course.id} className="bg-white rounded-[16px] overflow-hidden border border-[#E8ECF0] shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex flex-col">
                 <div className="h-40 relative">
                   <img 
@@ -148,6 +301,19 @@ const MyCoursesPage = () => {
                       {course.type === 'video' ? 'VIDEO' : 'ZOOM'}
                     </span>
                   </div>
+
+                  {/* Order time info */}
+                  {order && minutesPassed !== undefined && (
+                    <div className="text-xs text-[#718096] mb-3 pb-3 border-b border-[#E8ECF0]">
+                      <p>Mua cách đây: <span className="font-medium">{formatMinutes(minutesPassed)}</span></p>
+                      {canCancelImmediately && (
+                        <p className="text-[#3B6D11] font-medium mt-1">✓ Có thể hoàn tiền tự động</p>
+                      )}
+                      {!canCancelImmediately && minutesPassed <= 30 && (
+                        <p className="text-[#ff4f5a] font-medium mt-1">⏰ Còn {30 - Math.floor(minutesPassed)} phút</p>
+                      )}
+                    </div>
+                  )}
                   
                   {/* Progress Bar */}
                   <div className="mb-4 mt-auto">
@@ -166,33 +332,132 @@ const MyCoursesPage = () => {
                     </p>
                   </div>
                   
-                  <Link 
-                    to={`/learn/${course.id}`} 
-                    className={`w-full py-2.5 rounded-[8px] font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
-                      course.progress === 100 
-                        ? 'bg-[rgba(93,202,165,0.1)] text-[#3B6D11] hover:bg-[rgba(93,202,165,0.2)]'
-                        : 'bg-[#ff4f5a] text-white hover:bg-[#e0434c] hover:shadow-md'
-                    }`}
-                  >
-                    {course.progress === 100 ? (
-                      <>
-                        <Award size={16} />
-                        Xem lại khóa học
-                      </>
-                    ) : (
-                      <>
-                        <PlayCircle size={16} />
-                        Tiếp tục học
-                      </>
+                  <div className="flex flex-col gap-2">
+                    <Link 
+                      to={`/learn/${course.id}`} 
+                      className={`w-full py-2.5 rounded-[8px] font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
+                        course.progress === 100 
+                          ? 'bg-[rgba(93,202,165,0.1)] text-[#3B6D11] hover:bg-[rgba(93,202,165,0.2)]'
+                          : 'bg-[#ff4f5a] text-white hover:bg-[#e0434c] hover:shadow-md'
+                      }`}
+                    >
+                      {course.progress === 100 ? (
+                        <>
+                          <Award size={16} />
+                          Xem lại khóa học
+                        </>
+                      ) : (
+                        <>
+                          <PlayCircle size={16} />
+                          Tiếp tục học
+                        </>
+                      )}
+                    </Link>
+
+                    {/* Cancel order button */}
+                    {order && (canCancelImmediately || canRequestCancel) && course.progress < 100 && (
+                      <button
+                        onClick={() => handleCancelOrder(course.id, order)}
+                        className="w-full py-2.5 rounded-[8px] font-semibold text-sm bg-red-50 text-red-600 hover:bg-red-100 transition-colors border border-red-200"
+                      >
+                        {canCancelImmediately ? '🔄 Hoàn tiền' : '📝 Yêu cầu hủy'}
+                      </button>
                     )}
-                  </Link>
+                  </div>
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
           )}
         </div>
       </div>
+
+      {/* Cancel Order Modal */}
+      {cancelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-800">
+                {cancelModal.orderData?.canCancelImmediately ? '🔄 Hoàn tiền' : '📝 Yêu cầu hủy đơn hàng'}
+              </h3>
+              <button
+                onClick={() => setCancelModal(null)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            {cancelModal.orderData?.canCancelImmediately ? (
+              <div>
+                <p className="text-sm text-gray-600 mb-4">
+                  Đơn hàng của bạn được mua cách đây &lt;30 phút. Hệ thống sẽ xử lý hoàn tiền ngay.
+                </p>
+                <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+                  <p className="text-sm text-green-800 font-medium">
+                    ✓ Tiền sẽ được hoàn lại trong 3-5 ngày làm việc
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setCancelModal(null)}
+                    className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50"
+                  >
+                    Hủy bỏ
+                  </button>
+                  <button
+                    onClick={handleConfirmCancel}
+                    disabled={isSubmitting}
+                    className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 disabled:opacity-60 transition-colors"
+                  >
+                    {isSubmitting ? 'Đang xử lý...' : 'Xác nhận hủy'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p className="text-sm text-gray-600 mb-4">
+                  Đơn hàng của bạn không đủ điều kiện hoàn tiền tự động. Vui lòng gửi yêu cầu hủy kèm lý do cho admin để được xem xét.
+                </p>
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
+                  <p className="text-xs text-amber-700">
+                    ℹ️ Lý do hủy: {cancelModal.orderData?.minutesPassed > 30 ? 'Vượt quá 30 phút' : 'Phương thức thanh toán không hỗ trợ hoàn tiền tự động'}
+                  </p>
+                </div>
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Lý do yêu cầu hủy <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="Vui lòng nhập lý do hủy đơn hàng..."
+                    rows={4}
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+                  />
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setCancelModal(null)}
+                    disabled={isSubmitting}
+                    className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50 disabled:opacity-60"
+                  >
+                    Hủy bỏ
+                  </button>
+                  <button
+                    onClick={handleConfirmCancel}
+                    disabled={isSubmitting || !cancelReason.trim()}
+                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+                  >
+                    {isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
