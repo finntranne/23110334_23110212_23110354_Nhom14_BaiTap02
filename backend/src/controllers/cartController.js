@@ -5,22 +5,22 @@ const Course = db.Course;
 
 const getCart = async (req, res) => {
   try {
-    const userId = req.user.id; 
+    const userId = req.user.id;
     let cart = await Cart.findOne({ userId }).lean();
 
     if (!cart) {
       const newCart = await Cart.create({ userId });
       cart = newCart.toObject ? newCart.toObject() : newCart;
       cart.id = cart._id.toString();
-      cart.CartItems = []; 
+      cart.CartItems = [];
     } else {
       cart.id = cart._id.toString();
       const items = await CartItem.find({ cartId: cart._id }).lean();
       const courseIds = items.map((i) => i.courseId);
       const courses = await Course.find({ _id: { $in: courseIds } }).lean();
-      
+
       const courseMap = new Map(courses.map((c) => [
-        c._id.toString(), 
+        c._id.toString(),
         { ...c, id: c._id.toString() }
       ]));
 
@@ -152,15 +152,15 @@ const checkout = async (req, res) => {
 
     const courseNames = courses.map((c) => c.title).join(', ');
 
-        // Tạo bản ghi enrollment cho mỗi khóa học đã mua
-        const Enrollment = db.Enrollment;
-        // Kiểm tra và tạo enrollment nếu chưa tồn tại
-        for (const courseId of courseIds) {
-          const existing = await Enrollment.findOne({ userId, courseId });
-          if (!existing) {
-            await Enrollment.create({ userId, courseId, progress: 0, completedLessons: 0 });
-          }
-        }
+    // Tạo bản ghi enrollment cho mỗi khóa học đã mua
+    const Enrollment = db.Enrollment;
+    // Kiểm tra và tạo enrollment nếu chưa tồn tại
+    for (const courseId of courseIds) {
+      const existing = await Enrollment.findOne({ userId, courseId });
+      if (!existing) {
+        await Enrollment.create({ userId, courseId, progress: 0, completedLessons: 0 });
+      }
+    }
 
     // Xóa các khóa học đã chọn khỏi giỏ hàng
     await CartItem.deleteMany({

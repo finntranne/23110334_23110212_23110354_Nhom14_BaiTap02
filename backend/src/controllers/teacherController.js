@@ -14,6 +14,7 @@ const QA = db.QA;
 const Announcement = db.Announcement;
 const Submission = db.Submission;
 const Notification = db.Notification;
+const couponService = require("../services/couponService");
 const { uploadToR2, deleteFromR2, extractFileNameFromUrl } = require("../services/uploadService");
 
 // Helper to calculate course sale price
@@ -385,7 +386,7 @@ const updateCourse = async (req, res) => {
     if (startDate !== undefined) course.startDate = startDate;
     if (endDate !== undefined) course.endDate = endDate;
     if (schedule !== undefined) course.schedule = schedule;
-    
+
     if (slug !== undefined) {
       course.slug = slugify(slug.replace(/\+\+/g, "pp").replace(/#/g, "sharp"), {
         lower: true,
@@ -393,7 +394,7 @@ const updateCourse = async (req, res) => {
         locale: "vi"
       });
     }
-    
+
     course.updatedAt = Date.now();
 
     await course.save();
@@ -958,7 +959,7 @@ const createAnnouncement = async (req, res) => {
 
       if (enrollments.length > 0) {
         // Create notifications for all enrolled students
-        const notificationPromises = enrollments.map(enrollment => 
+        const notificationPromises = enrollments.map(enrollment =>
           Notification.create({
             userId: enrollment.userId,
             title: `📢 Thông báo từ khóa học "${course.title}"`,
@@ -1033,21 +1034,21 @@ const uploadFile = async (req, res) => {
 
     const { fileType, slug, createdAt } = req.body; // "video" or "thumbnail", and optional slug / createdAt
     const mimeType = req.file.mimetype;
-    
+
     let fileName;
     let isUnique = false;
-    
+
     if (fileType === "thumbnail" && slug) {
       const parts = req.file.originalname.split('.');
       const extension = parts.length > 1 ? parts.pop().toLowerCase() : 'jpg';
-      
+
       const dateObj = createdAt ? new Date(createdAt) : new Date();
       const finalDate = isNaN(dateObj.getTime()) ? new Date() : dateObj;
       const yyyy = finalDate.getFullYear();
       const mm = String(finalDate.getMonth() + 1).padStart(2, '0');
       const dd = String(finalDate.getDate()).padStart(2, '0');
       const formattedDate = `${yyyy}${mm}${dd}`;
-      
+
       fileName = `${slug}-${formattedDate}.${extension}`;
       isUnique = true;
     } else {
@@ -1088,6 +1089,63 @@ const getCategories = async (req, res) => {
   }
 };
 
+// =======================================
+// COUPONS MANAGEMENT (TEACHER)
+// =======================================
+function mapErrorToResponse(res, err) {
+  const msg = err.message || "Đã xảy ra lỗi hệ thống";
+  if (msg.includes("Không tìm thấy")) {
+    return res.status(404).json({ success: false, message: msg });
+  }
+  if (msg.includes("không có quyền")) {
+    return res.status(403).json({ success: false, message: msg });
+  }
+  if (msg.includes("đã tồn tại")) {
+    return res.status(409).json({ success: false, message: msg });
+  }
+  if (msg.includes("không được") || msg.includes("phải") || msg.includes("bắt buộc") || msg.includes("không hợp lệ")) {
+    return res.status(400).json({ success: false, message: msg });
+  }
+  return res.status(500).json({ success: false, message: msg });
+}
+
+const getTeacherCoupons = async (req, res) => {
+  try {
+    const coupons = await couponService.getCoupons(req.user.id);
+    return res.json({ success: true, data: coupons });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
+const createTeacherCoupon = async (req, res) => {
+  try {
+    const coupon = await couponService.createCoupon(req.body, req.user.id);
+    return res.status(201).json({ success: true, data: coupon });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
+const updateTeacherCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const coupon = await couponService.updateCoupon(id, req.body, req.user.id);
+    return res.json({ success: true, data: coupon });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
+const deleteTeacherCoupon = async (req, res) => {
+  try {
+    await couponService.deleteCoupon(req.params.id, req.user.id);
+    return res.json({ success: true, message: "Đã xóa mã giảm giá" });
+  } catch (err) {
+    return mapErrorToResponse(res, err);
+  }
+};
+
 module.exports = {
   getStats,
   getCourses,
@@ -1112,5 +1170,9 @@ module.exports = {
   createAnnouncement,
   deleteAnnouncement,
   getCategories,
+  getTeacherCoupons,
+  createTeacherCoupon,
+  updateTeacherCoupon,
+  deleteTeacherCoupon,
   uploadFile,
 };

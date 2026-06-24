@@ -3,9 +3,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchCart, removeFromCartThunk } from '../redux/slices/cartSlice';
 import { fetchNotifications } from '../redux/slices/notificationSlice';
 import { Link } from 'react-router-dom';
-import { Trash2, ShoppingCart, ArrowLeft, AlertCircle, CreditCard, Wallet, ShieldCheck, X, Loader2 } from 'lucide-react';
+import { Trash2, ShoppingCart, ArrowLeft, AlertCircle, CreditCard, Wallet, ShieldCheck, X, Loader2, Tag, Ticket, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createPaymentUrl } from '../services/paymentAPI';
+import { applyCouponAPI } from '../services/couponAPI';
 import { getImageUrl } from '../util/imageUrl';
 
 const CartPage = () => {
@@ -17,10 +18,79 @@ const CartPage = () => {
   const [paymentMethod, setPaymentMethod] = useState("vnpay");
   const [paymentLoading, setPaymentLoading] = useState(false);
 
+  // Coupon States
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+
+  const handleApplyCoupon = async (codeToApply = couponCode) => {
+    const cleanCode = codeToApply?.trim();
+    if (!cleanCode) {
+      toast.error("Vui lòng nhập mã giảm giá");
+      return;
+    }
+    if (selectedItems.length === 0) {
+      toast.error("Vui lòng chọn ít nhất một khóa học để áp dụng mã giảm giá");
+      return;
+    }
+
+    setCouponLoading(true);
+    setCouponError("");
+    try {
+      const res = await applyCouponAPI(cleanCode, selectedItems);
+      if (res.success) {
+        setAppliedCoupon(res.data);
+        toast.success("Áp dụng mã giảm giá thành công!");
+      } else {
+        setAppliedCoupon(null);
+        setCouponError(res.message || "Mã giảm giá không hợp lệ");
+      }
+    } catch (err) {
+      setAppliedCoupon(null);
+      setCouponError(err.response?.data?.message || "Mã giảm giá không hợp lệ hoặc không đủ điều kiện");
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode("");
+    setCouponError("");
+  };
+
+  // Re-verify or reset coupon when selectedItems change
+  useEffect(() => {
+    if (appliedCoupon) {
+      if (selectedItems.length > 0) {
+        // Silently re-verify the coupon with the new selection to update discounts
+        const reVerify = async () => {
+          try {
+            const res = await applyCouponAPI(appliedCoupon.code, selectedItems);
+            if (res.success) {
+              setAppliedCoupon(res.data);
+            } else {
+              setAppliedCoupon(null);
+              setCouponError(res.message || "Mã không còn hiệu lực với các sản phẩm được chọn");
+            }
+          } catch (err) {
+            setAppliedCoupon(null);
+            setCouponError("Mã không đủ điều kiện cho các sản phẩm được chọn");
+          }
+        };
+        reVerify();
+      } else {
+        setAppliedCoupon(null);
+        setCouponError("");
+      }
+    }
+  }, [selectedItems]);
+
   const handleProceedToPayment = async () => {
     setPaymentLoading(true);
     try {
-      const response = await createPaymentUrl(selectedItems, paymentMethod);
+      const response = await createPaymentUrl(selectedItems, paymentMethod, appliedCoupon?.code);
       if (response.success && response.data?.paymentUrl) {
         toast.success("Đang chuyển hướng tới cổng thanh toán...");
         window.location.href = response.data.paymentUrl;
@@ -166,22 +236,104 @@ const CartPage = () => {
             <div className="lg:w-1/3">
               <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sticky top-24">
                 <h2 className="text-xl font-bold mb-6 text-slate-800 border-b pb-4">Tóm tắt đơn hàng</h2>
-                
+
                 <div className="flex justify-between mb-4 text-slate-600">
                   <span>Khóa học đã chọn</span>
                   <span className="font-semibold text-slate-800">{selectedItems.length}</span>
                 </div>
-                
-                <div className="flex justify-between items-end mb-6 pt-4 border-t border-slate-100">
-                  <span className="text-slate-600 font-medium">Tổng tiền</span>
-                  <div className="text-right">
-                    <span className="block text-2xl font-bold text-[#072B59]">
-                      {calculateTotal().toLocaleString('vi-VN')}đ
-                    </span>
-                    <span className="text-xs text-slate-500">Đã bao gồm VAT nếu có</span>
+
+                {/* Coupon Code Input */}
+                <div className="mt-4 mb-6 pt-4 border-t border-slate-100">
+                  <span className="text-slate-600 font-semibold text-sm flex items-center gap-1.5 mb-2.5">
+                    <Ticket size={16} className="text-[#072B59]" /> Khuyến mãi / Mã giảm giá
+                  </span>
+
+                  {!appliedCoupon ? (
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="text"
+                            placeholder="MÃ GIẢM GIÁ"
+                            value={couponCode}
+                            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                            disabled={selectedItems.length === 0 || couponLoading}
+                            className="w-full pl-3 pr-2 py-2.5 text-sm uppercase font-semibold tracking-wider rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#072B59] focus:border-transparent transition-all disabled:bg-slate-50 disabled:cursor-not-allowed"
+                          />
+                        </div>
+                        <button
+                          onClick={() => handleApplyCoupon()}
+                          disabled={selectedItems.length === 0 || couponLoading || !couponCode}
+                          className="px-4 py-2.5 bg-[#072B59] hover:bg-blue-900 text-white font-bold text-sm rounded-xl transition-all shadow-sm hover:shadow active:scale-95 disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center justify-center shrink-0 min-w-[80px]"
+                        >
+                          {couponLoading ? (
+                            <Loader2 className="animate-spin text-white" size={16} />
+                          ) : (
+                            "Áp dụng"
+                          )}
+                        </button>
+                      </div>
+                      {couponError && (
+                        <p className="text-xs text-red-500 font-medium mt-1.5 flex items-center gap-1">
+                          <AlertCircle size={12} /> {couponError}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
+                          <Tag className="text-emerald-700" size={16} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-emerald-800 tracking-wide uppercase truncate">
+                            {appliedCoupon.code}
+                          </p>
+                          <p className="text-[10px] text-emerald-600 font-medium">
+                            {appliedCoupon.type === 'percent'
+                              ? `Giảm ${appliedCoupon.value}%`
+                              : `Giảm ${appliedCoupon.value.toLocaleString('vi-VN')}đ`}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleRemoveCoupon}
+                        className="p-1.5 text-emerald-700 hover:text-red-500 hover:bg-emerald-100 rounded-full transition-all shrink-0"
+                        title="Hủy áp dụng"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3 pt-4 border-t border-slate-100 mb-6">
+                  {appliedCoupon && (
+                    <>
+                      <div className="flex justify-between text-sm text-slate-500">
+                        <span>Tạm tính</span>
+                        <span className="font-medium">{calculateTotal().toLocaleString('vi-VN')}đ</span>
+                      </div>
+                      <div className="flex justify-between text-sm text-emerald-600 font-medium items-center">
+                        <span className="flex items-center gap-1">
+                          Khấu trừ <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">{appliedCoupon.code}</span>
+                        </span>
+                        <span>-{appliedCoupon.discountAmount.toLocaleString('vi-VN')}đ</span>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="flex justify-between items-end pt-2">
+                    <span className="text-slate-700 font-bold">Tổng thanh toán</span>
+                    <div className="text-right">
+                      <span className="block text-2xl font-black text-[#072B59] leading-none">
+                        {(appliedCoupon ? appliedCoupon.finalAmount : calculateTotal()).toLocaleString('vi-VN')}đ
+                      </span>
+                      <span className="text-[10px] text-slate-400 mt-1 block">Đã bao gồm VAT nếu có</span>
+                    </div>
                   </div>
                 </div>
-                
+
                 <button
                   className="w-full bg-[#072B59] text-white py-4 rounded-xl font-bold hover:bg-blue-900 transition-all disabled:bg-slate-300 disabled:cursor-not-allowed shadow-md hover:shadow-lg active:scale-95"
                   disabled={selectedItems.length === 0}
@@ -246,10 +398,9 @@ const CartPage = () => {
 
             <div className="space-y-3 mb-8">
               {/* VNPay Option */}
-              <label 
-                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${
-                  paymentMethod === "vnpay" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
-                }`}
+              <label
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "vnpay" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
+                  }`}
               >
                 <input
                   type="radio"
@@ -269,10 +420,9 @@ const CartPage = () => {
               </label>
 
               {/* MoMo Option */}
-              <label 
-                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${
-                  paymentMethod === "momo" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
-                }`}
+              <label
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "momo" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
+                  }`}
               >
                 <input
                   type="radio"
@@ -292,10 +442,9 @@ const CartPage = () => {
               </label>
 
               {/* ZaloPay Option */}
-              <label 
-                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${
-                  paymentMethod === "zalopay" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
-                }`}
+              <label
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "zalopay" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
+                  }`}
               >
                 <input
                   type="radio"
@@ -315,10 +464,9 @@ const CartPage = () => {
               </label>
 
               {/* Fast Test / Auto Success Option */}
-              <label 
-                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${
-                  paymentMethod === "test" ? "border-emerald-550 bg-emerald-50/20" : "border-slate-200"
-                }`}
+              <label
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "test" ? "border-emerald-550 bg-emerald-50/20" : "border-slate-200"
+                  }`}
               >
                 <input
                   type="radio"
@@ -341,7 +489,14 @@ const CartPage = () => {
             <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-6">
               <div className="text-left">
                 <span className="text-xs text-slate-500 block">Tổng tiền thanh toán</span>
-                <span className="text-xl font-extrabold text-[#072B59]">{calculateTotal().toLocaleString("vi-VN")}đ</span>
+                {appliedCoupon && (
+                  <span className="text-xs line-through text-slate-400 block -mb-0.5">
+                    {calculateTotal().toLocaleString("vi-VN")}đ
+                  </span>
+                )}
+                <span className="text-xl font-extrabold text-[#072B59]">
+                  {(appliedCoupon ? appliedCoupon.finalAmount : calculateTotal()).toLocaleString("vi-VN")}đ
+                </span>
               </div>
               <div className="flex gap-3 shrink-0">
                 <button

@@ -10,7 +10,7 @@ const CartItemSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Course", required: true
   },
-  quantity: { type: Number, default: 1 },
+  //  quantity: { type: Number, default: 1 },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

@@ -17,6 +17,8 @@ const { registerValidation } = require("../validators/authValidator");
 
 const { authLimiter } = require("../middlewares/rateLimitMiddleware");
 
+const couponController = require("../controllers/couponController");
+
 // REGISTER
 router.post(
   "/register",
@@ -103,5 +105,8 @@ router.use("/notifications", require("./notificationRoutes"));
 
 // REVIEWS
 router.use("/review", require("./reviewRouters"));
+
+// COUPON
+router.use("/coupon", require("./couponRoutes"));
 
 module.exports = router;

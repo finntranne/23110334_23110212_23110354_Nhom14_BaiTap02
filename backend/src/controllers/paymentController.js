@@ -17,6 +17,12 @@ async function processSuccessfulOrder(order, paymentInfo = {}) {
   order.updatedAt = Date.now();
   await order.save();
 
+  // If the order has a coupon, increment its usedCount
+  if (order.coupon) {
+    const Coupon = db.Coupon;
+    await Coupon.findByIdAndUpdate(order.coupon, { $inc: { usedCount: 1 } });
+  }
+
   // 2. Fetch Course details for notification message
   const courses = await Course.find({ _id: { $in: order.courseIds } }, "title").lean();
   const courseNames = courses.map((c) => c.title).join(", ");
@@ -78,7 +84,7 @@ async function processFailedOrder(order, paymentInfo = {}) {
 const createPaymentUrl = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { courseIds, paymentMethod } = req.body;
+    const { courseIds, paymentMethod, couponCode } = req.body;
 
     if (!courseIds || courseIds.length === 0) {
       return res.status(400).json({ success: false, message: "No courses selected for checkout" });
@@ -94,12 +100,20 @@ const createPaymentUrl = async (req, res) => {
       return res.status(404).json({ success: false, message: "Selected courses not found" });
     }
 
-    const totalAmount = courses.reduce((sum, course) => {
+    let totalAmount = courses.reduce((sum, course) => {
       const originalPrice = course.originalPrice || 0;
       const discountPercent = course.discountPercent || 0;
       const price = Math.round(originalPrice * (1 - discountPercent / 100));
       return sum + price;
     }, 0);
+
+    let couponId = null;
+    if (couponCode) {
+      const couponService = require("../services/couponService");
+      const calculation = await couponService.validateAndCalculateCoupon(couponCode, courseIds);
+      totalAmount = calculation.finalAmount;
+      couponId = calculation.coupon._id;
+    }
 
     // Generate unique transaction reference
     const txnRef = `TXN_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
@@ -111,7 +125,8 @@ const createPaymentUrl = async (req, res) => {
       amount: totalAmount,
       paymentMethod,
       status: "pending",
-      txnRef
+      txnRef,
+      coupon: couponId
     });
 
     // Obtain strategy from Context registry
