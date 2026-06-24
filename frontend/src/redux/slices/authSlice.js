@@ -68,7 +68,7 @@ export const resendSignUpOTP = createAsyncThunk(
   },
 );
 
-// Login, Forgot Password... (giá»¯ nguyÃªn nhÆ° cÅ©, chá»‰ tinh chá»‰nh nháº¹)
+// Login, Forgot Password... 
 export const login = createAsyncThunk(
   "auth/login",
   async ({ email, password }, { rejectWithValue }) => {
@@ -87,10 +87,37 @@ export const login = createAsyncThunk(
       return { token, user, redirectUrl };
     } catch (error) {
       console.error("Login error:", error);
-      const errorMessage = 
-        error.response?.data?.message || 
-        error.message || 
-        "ÄÄƒng nháº­p tháº¥t báº¡i";
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Đăng nhập thất bại";
+      return rejectWithValue(errorMessage);
+    }
+  },
+);
+
+export const googleLogin = createAsyncThunk(
+  "auth/googleLogin",
+  async (idToken, { rejectWithValue }) => {
+    try {
+      const response = await authAPI.googleLogin(idToken);
+      const data = response?.data || response;
+
+      if (!data.token || !data.user) {
+        return rejectWithValue(data.message || "Invalid server response");
+      }
+
+      const { token, user, redirectUrl } = data;
+
+      localStorage.setItem("token", token);
+
+      return { token, user, redirectUrl };
+    } catch (error) {
+      console.error("Google login error:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Google login failed";
       return rejectWithValue(errorMessage);
     }
   },
@@ -203,7 +230,7 @@ const getUserFromLocalStorage = () => {
 };
 
 const initialState = {
-user: getUserFromLocalStorage(),
+  user: getUserFromLocalStorage(),
   token: localStorage.getItem("token"),
   refreshToken: localStorage.getItem("refreshToken"),
   isAuthenticated: !!localStorage.getItem("token"),
@@ -363,10 +390,29 @@ const authSlice = createSlice({
         state.token = action.payload.token;
         state.isAuthenticated = true;
         state.successMessage = "ÄÄƒng nháº­p thÃ nh cÃ´ng";
-// Save user to localStorage to persist across page refresh
+        // Save user to localStorage to persist across page refresh
         localStorage.setItem("user", JSON.stringify(action.payload.user));
       })
       .addCase(login.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
+
+    // ==================== GOOGLE LOGIN ====================
+    builder
+      .addCase(googleLogin.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(googleLogin.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload.user;
+        state.token = action.payload.token;
+        state.isAuthenticated = true;
+        state.successMessage = "Đăng nhập thành công";
+        localStorage.setItem("user", JSON.stringify(action.payload.user));
+      })
+      .addCase(googleLogin.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       });

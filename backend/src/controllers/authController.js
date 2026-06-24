@@ -204,6 +204,63 @@ const handleResendSignUpOTP = async (req, res) => {
   }
 };
 
+const googleLogin = async (req, res) => {
+  const { idToken } = req.body;
+
+  if (!idToken) {
+    return res.status(400).json({
+      errCode: 1,
+      message: "Google ID Token is required",
+    });
+  }
+
+  try {
+    const userData = await authService.handleGoogleLogin(idToken);
+
+    if (userData.errCode !== 0) {
+      return res.status(401).json({
+        errCode: userData.errCode,
+        message: userData.message,
+      });
+    }
+
+    // Generate token
+    let token;
+    try {
+      token = generateToken(userData.user);
+    } catch (tokenError) {
+      console.error("Token generation error:", tokenError.message);
+      return res.status(500).json({
+        errCode: -1,
+        message: "Token generation error: " + tokenError.message,
+      });
+    }
+
+    // Redirect logic based on Role
+    let roleLower = userData.user.role?.toLowerCase();
+    let redirectUrl = "/";
+    if (roleLower === "admin") {
+      redirectUrl = "/admin";
+    } else if (roleLower === "teacher") {
+      redirectUrl = "/teacher";
+    }
+
+    return res.status(200).json({
+      errCode: 0,
+      message: "Login successful",
+      token,
+      user: userData.user,
+      redirectUrl,
+    });
+  } catch (error) {
+    console.error("Google Login Controller error:", error);
+    return res.status(500).json({
+      errCode: -1,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
 module.exports = {
   handleRegister,
   verifyOTPController,
@@ -214,4 +271,5 @@ module.exports = {
   verifyPasswordResetOTP,
   resetPasswordWithOTP,
   handleResendSignUpOTP,
+  googleLogin,
 };

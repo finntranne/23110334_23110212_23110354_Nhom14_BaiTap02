@@ -10,6 +10,7 @@ import { baseButtonClass } from "../components/ui/auth/button";
 
 import {
   registerUser,
+  googleLogin,
   clearError,
   resetRegisterState,
 } from "../redux/slices/authSlice";
@@ -120,6 +121,54 @@ const RegisterPage = () => {
     };
   }, [dispatch]);
 
+  const handleGoogleCallback = async (response) => {
+    const resultAction = await dispatch(googleLogin(response.credential));
+    if (googleLogin.fulfilled.match(resultAction)) {
+      const redirectUrl = resultAction.payload.redirectUrl || "/";
+      navigate(redirectUrl);
+    }
+  };
+
+  useEffect(() => {
+    const scriptId = "google-jssdk";
+    let script = document.getElementById(scriptId);
+
+    const initializeGoogle = () => {
+      if (window.google) {
+        window.google.accounts.id.initialize({
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com",
+          callback: handleGoogleCallback,
+        });
+
+        const btnElement = document.getElementById("google-signin-btn");
+        if (btnElement) {
+          window.google.accounts.id.renderButton(
+            btnElement,
+            {
+              theme: "outline",
+              size: "large",
+              width: 420,
+              text: "signin_with",
+              shape: "rectangular"
+            }
+          );
+        }
+      }
+    };
+
+    if (!script) {
+      script = document.createElement("script");
+      script.id = scriptId;
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+      script.onload = initializeGoogle;
+    } else {
+      initializeGoogle();
+    }
+  }, [dispatch, navigate]);
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#eef2f9] px-4 py-5">
       <div className="w-full max-w-[500px] rounded-[32px] bg-white px-10 pt-10 pb-9 text-left shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
@@ -226,14 +275,8 @@ const RegisterPage = () => {
             <div className="h-[1px] flex-1 bg-gray-200" />
           </div>
 
-          {/* Google Sign Up */}
-          <button
-            type="button"
-            className={`${baseButtonClass} flex items-center justify-center gap-3 border border-gray-300 bg-white text-black hover:bg-gray-50`}
-          >
-            <FcGoogle size={20} />
-            <span>Sign up with Google</span>
-          </button>
+          {/* Google Sign In */}
+          <div id="google-signin-btn" className="w-full flex justify-center"></div>
         </form>
 
         <p className="mt-6 text-center text-[15px] text-gray-500">

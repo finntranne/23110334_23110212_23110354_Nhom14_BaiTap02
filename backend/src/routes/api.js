@@ -50,6 +50,13 @@ router.post(
   authController.login,
 );
 
+// GOOGLE LOGIN
+router.post(
+  "/google-login",
+  authLimiter,
+  authController.googleLogin,
+);
+
 // USER
 router.get(
   "/user/profile",
