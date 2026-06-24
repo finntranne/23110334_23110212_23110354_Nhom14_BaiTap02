@@ -283,7 +283,8 @@ export default function TeacherStatsTab() {
                     innerRadius={50}
                     outerRadius={80}
                     dataKey="value"
-                    paddingAngle={3}
+                    startAngle={90}
+                    endAngle={-270}
                   >
                     {ratingDist.map((_, i) => (
                       <Cell key={i} fill={COLORS[i % COLORS.length]} />

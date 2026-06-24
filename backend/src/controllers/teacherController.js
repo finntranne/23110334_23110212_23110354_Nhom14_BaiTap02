@@ -785,6 +785,77 @@ const answerQA = async (req, res) => {
   }
 };
 
+const createQA = async (req, res) => {
+  try {
+    const { courseId, lessonId, question } = req.body;
+    const userId = req.user.id;
+
+    if (!courseId || !question) {
+      return res.status(400).json({ success: false, message: "courseId và question không được để trống" });
+    }
+
+    const qa = await QA.create({
+      courseId,
+      lessonId: lessonId || null,
+      userId,
+      question,
+      answer: "",
+      answered: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+
+    const populatedQA = await QA.findById(qa._id)
+      .populate("userId", "fullName image")
+      .populate("courseId", "title")
+      .populate("lessonId", "title");
+
+    return res.status(201).json({ success: true, data: populatedQA });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const getQAByCourse = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const { lessonId } = req.query;
+    const userId = req.user.id;
+
+    // Build filter: always filter by courseId, optionally filter by lessonId
+    const filter = { courseId };
+    if (lessonId && lessonId !== 'null') {
+      filter.lessonId = lessonId;
+    }
+
+    const qas = await QA.find(filter)
+      .populate("userId", "fullName image")
+      .populate("courseId", "title")
+      .populate("lessonId", "title")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const result = qas.map(q => ({
+      _id: q._id.toString(),
+      id: q._id.toString(),
+      courseId: q.courseId?._id?.toString(),
+      course: q.courseId?.title || "Khóa học",
+      lesson: q.lessonId?.title || "Bài học",
+      student: q.userId?.fullName || "Học viên",
+      avatar: q.userId?.image,
+      question: q.question,
+      answer: q.answer,
+      answered: q.answered,
+      time: q.createdAt,
+      isOwner: q.userId?.toString() === userId
+    }));
+
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 const getSubmissions = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
@@ -982,6 +1053,8 @@ module.exports = {
   notifyStudent,
   getQA,
   answerQA,
+  createQA,
+  getQAByCourse,
   getSubmissions,
   gradeSubmission,
   getAnnouncements,

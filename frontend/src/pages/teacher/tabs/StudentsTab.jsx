@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
@@ -30,6 +32,7 @@ export default function StudentsTab() {
   const [showNotifyModal, setShowNotifyModal] = useState(false);
   const [notifyMsg, setNotifyMsg] = useState("");
   const [notifyTarget, setNotifyTarget] = useState(null);
+  const [sendingNotify, setSendingNotify] = useState(false);
 
   useEffect(() => {
     fetchStudents();
@@ -56,6 +59,12 @@ export default function StudentsTab() {
   );
 
   const sendNotification = async () => {
+    if (!notifyMsg.trim()) {
+      toast.error("Vui lòng nhập nội dung thông báo");
+      return;
+    }
+
+    setSendingNotify(true);
     try {
       if (notifyTarget) {
         await teacherAPI.notifyStudent({
@@ -63,7 +72,10 @@ export default function StudentsTab() {
           title: "Thông báo từ Giảng viên",
           message: notifyMsg
         });
-        alert(`✅ Đã gửi thông báo tới ${notifyTarget.fullName}`);
+        toast.success(`Đã gửi thông báo tới ${notifyTarget.fullName}`, {
+          icon: "✉️",
+          duration: 3000
+        });
       } else {
         // Notify all
         await Promise.all(students.map(s =>
@@ -73,13 +85,20 @@ export default function StudentsTab() {
             message: notifyMsg
           })
         ));
-        alert(`✅ Đã gửi thông báo tới tất cả ${students.length} học viên`);
+        toast.success(`Đã gửi thông báo tới tất cả ${students.length} học viên`, {
+          icon: "📢",
+          duration: 3000
+        });
       }
       setNotifyMsg("");
       setShowNotifyModal(false);
       setNotifyTarget(null);
     } catch (err) {
-      alert("Lỗi gửi thông báo: " + (err.response?.data?.message || err.message));
+      toast.error("❌ Lỗi gửi thông báo: " + (err.response?.data?.message || err.message), {
+        duration: 4000
+      });
+    } finally {
+      setSendingNotify(false);
     }
   };
 
@@ -288,10 +307,26 @@ export default function StudentsTab() {
       {showNotifyModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4">
-            <div className="px-6 py-4 border-b border-gray-100">
-              <h3 className="font-bold text-gray-900">
-                📢 Gửi thông báo{notifyTarget ? ` tới ${notifyTarget.fullName}` : " tất cả học viên"}
-              </h3>
+            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-gray-900 flex items-center gap-2">
+                  📢 Gửi thông báo
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  {notifyTarget ? (
+                    <span>Gửi tới: <strong>{notifyTarget.fullName}</strong></span>
+                  ) : (
+                    <span>Gửi tới: <strong className="text-cyan-600">{students.length} học viên</strong></span>
+                  )}
+                </p>
+              </div>
+              <button
+                onClick={() => { setShowNotifyModal(false); setNotifyMsg(""); }}
+                disabled={sendingNotify}
+                className="text-gray-400 hover:text-gray-600 text-xl disabled:opacity-50"
+              >
+                ✕
+              </button>
             </div>
             <div className="p-6">
               <textarea
@@ -299,23 +334,38 @@ export default function StudentsTab() {
                 onChange={(e) => setNotifyMsg(e.target.value)}
                 rows={4}
                 placeholder="Nội dung thông báo..."
-                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 resize-none"
+                disabled={sendingNotify}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 resize-none disabled:opacity-50"
               />
+              <div className="mt-2 text-xs text-gray-400">
+                {notifyMsg.length} / 500 ký tự
+              </div>
             </div>
             <div className="px-6 py-4 border-t border-gray-100 flex gap-3 justify-end">
               <button
                 onClick={() => { setShowNotifyModal(false); setNotifyMsg(""); }}
-                className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition"
+                disabled={sendingNotify}
+                className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition disabled:opacity-50"
               >
                 Hủy
               </button>
               <button
                 onClick={sendNotification}
-                disabled={!notifyMsg.trim()}
-                className="px-5 py-2 rounded-xl text-white text-sm font-semibold disabled:opacity-50 hover:brightness-110 transition"
+                disabled={!notifyMsg.trim() || sendingNotify}
+                className="px-5 py-2 rounded-xl text-white text-sm font-semibold disabled:opacity-50 hover:brightness-110 transition flex items-center gap-2"
                 style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }}
               >
-                Gửi thông báo
+                {sendingNotify ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Đang gửi...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>📢</span>
+                    <span>Gửi thông báo</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

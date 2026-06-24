@@ -3,9 +3,10 @@ import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useSelector } from "react-redux";
 import { 
   PlayCircle, CheckCircle2, ChevronDown, ChevronRight, ChevronLeft, Lock, 
-  ArrowLeft, FileText, CheckSquare, Square, Award, Loader2, Sparkles, Star
+  ArrowLeft, FileText, CheckSquare, Square, Award, Loader2, Sparkles, Star, MessageCircle, Send
 } from "lucide-react";
 import api from "../services/api";
+import qaAPI from "../services/qaAPI";
 import toast from "react-hot-toast";
 import { getFileUrl } from "../util/imageUrl";
 
@@ -24,6 +25,27 @@ const formatTime = (seconds) => {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+};
+
+const parseDuration = (durationStr) => {
+  if (!durationStr) return 0;
+  const parts = durationStr.split(':');
+  if (parts.length === 2) {
+    const minutes = parseInt(parts[0]) || 0;
+    const seconds = parseInt(parts[1]) || 0;
+    return minutes + seconds / 60;
+  }
+  return 0;
+};
+
+const calculateTotalStudyHours = (progressDetails) => {
+  let totalMinutes = 0;
+  progressDetails.forEach(detail => {
+    if (detail.lessonId && detail.lessonId.duration) {
+      totalMinutes += parseDuration(detail.lessonId.duration);
+    }
+  });
+  return Math.round(totalMinutes / 60 * 10) / 10;
 };
 
 const CourseLearningPage = () => {
@@ -59,6 +81,14 @@ const CourseLearningPage = () => {
   const [videoQuizAnswers, setVideoQuizAnswers] = useState({}); // { questionIndex: { answerIndex, isCorrect } }
   const [videoQuizEnded, setVideoQuizEnded] = useState(false);
   const [lessonProgressDetails, setLessonProgressDetails] = useState([]);
+  const [totalStudyHours, setTotalStudyHours] = useState(0);
+
+  // Q&A States
+  const [showQAModal, setShowQAModal] = useState(false);
+  const [qaQuestion, setQaQuestion] = useState("");
+  const [qaList, setQaList] = useState([]);
+  const [qaLoading, setQaLoading] = useState(false);
+  const [submittingQA, setSubmittingQA] = useState(false);
 
   // Get all lessons in order
   const allLessons = sections.reduce((acc, s) => [...acc, ...(s.lessons || [])], []);
@@ -91,6 +121,61 @@ const CourseLearningPage = () => {
       setQuizQuestions(parsed);
     }
   }, [activeLesson]);
+
+  // Calculate total study hours when lesson progress details change
+  useEffect(() => {
+    if (lessonProgressDetails && lessonProgressDetails.length > 0) {
+      const hours = calculateTotalStudyHours(lessonProgressDetails);
+      setTotalStudyHours(hours);
+    }
+  }, [lessonProgressDetails]);
+
+  // Load Q&A for current lesson
+  const loadQA = async () => {
+    if (!courseId || !activeLesson) return;
+    setQaLoading(true);
+    try {
+      const lessonId = activeLesson.id || activeLesson._id;
+      const res = await qaAPI.getQAByCourse(courseId, lessonId);
+      if (res.success) {
+        setQaList(res.data || []);
+      }
+    } catch (err) {
+      console.error("Error loading Q&A:", err);
+    } finally {
+      setQaLoading(false);
+    }
+  };
+
+  // Load Q&A when lesson changes
+  useEffect(() => {
+    if (activeLesson && courseId) {
+      loadQA();
+    }
+  }, [activeLesson?._id, activeLesson?.id, courseId]);
+
+  // Submit Q&A question
+  const handleSubmitQA = async () => {
+    if (!qaQuestion.trim()) {
+      toast.error("Vui lòng nhập câu hỏi");
+      return;
+    }
+
+    setSubmittingQA(true);
+    try {
+      const res = await qaAPI.createQA(courseId, activeLesson?.id || activeLesson?._id || null, qaQuestion);
+      if (res.success) {
+        toast.success("Câu hỏi của bạn đã được gửi đến giảng viên!");
+        setQaQuestion("");
+        setShowQAModal(false);
+        loadQA();
+      }
+    } catch (err) {
+      toast.error("Lỗi gửi câu hỏi: " + (err.response?.data?.message || err.message));
+    } finally {
+      setSubmittingQA(false);
+    }
+  };
 
   const handleSubmitQuiz = async () => {
     // Check if all questions are answered
@@ -1276,26 +1361,40 @@ const CourseLearningPage = () => {
                   </button>
 
                   {course?.isEnrolled && (
-                    <button
-                      onClick={() => handleToggleComplete(activeLesson.id)}
-                      className={`flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border transition-all text-sm shrink-0 active:scale-95 ${
-                        completedLessons.includes(activeLesson.id)
-                          ? "bg-emerald-500/10 text-emerald-450 border-emerald-500/30 hover:bg-emerald-500/20"
-                          : "bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800"
-                      }`}
-                    >
-                      {completedLessons.includes(activeLesson.id) ? (
-                        <>
-                          <CheckCircle2 size={16} className="text-emerald-500" />
-                          <span>Đã hoàn thành</span>
-                        </>
-                      ) : (
-                        <>
-                          <PlayCircle size={16} />
-                          <span>Đánh dấu hoàn thành</span>
-                        </>
-                      )}
-                    </button>
+                    <>
+                      <button
+                        onClick={() => handleToggleComplete(activeLesson.id)}
+                        className={`flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border transition-all text-sm shrink-0 active:scale-95 ${
+                          completedLessons.includes(activeLesson.id)
+                            ? "bg-emerald-500/10 text-emerald-450 border-emerald-500/30 hover:bg-emerald-500/20"
+                            : "bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800"
+                        }`}
+                      >
+                        {completedLessons.includes(activeLesson.id) ? (
+                          <>
+                            <CheckCircle2 size={16} className="text-emerald-500" />
+                            <span>Đã hoàn thành</span>
+                          </>
+                        ) : (
+                          <>
+                            <PlayCircle size={16} />
+                            <span>Đánh dấu hoàn thành</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setShowQAModal(true);
+                          loadQA();
+                        }}
+                        className="flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border border-slate-800 bg-slate-950 hover:bg-slate-800 text-slate-300 transition-all text-sm shrink-0 active:scale-95"
+                        title="Hỏi câu hỏi cho giáo viên"
+                      >
+                        <MessageCircle size={16} />
+                        <span>❓ Hỏi đáp</span>
+                      </button>
+                    </>
                   )}
 
                   <button
@@ -1460,6 +1559,123 @@ const CourseLearningPage = () => {
         </div>
 
       </div>
+
+      {/* Q&A Modal */}
+      {showQAModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 border border-slate-800 flex flex-col max-h-[80vh]">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+              <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <MessageCircle size={20} />
+                ❓ Hỏi đáp với giảng viên
+              </h3>
+              <button
+                onClick={() => setShowQAModal(false)}
+                className="text-slate-400 hover:text-white transition text-xl"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto flex flex-col">
+              {/* Ask Question Form */}
+              <div className="p-6 border-b border-slate-800 shrink-0 bg-slate-950/50">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wide block mb-3">
+                  Đặt câu hỏi của bạn
+                </label>
+                <div className="flex flex-col gap-3">
+                  <textarea
+                    value={qaQuestion}
+                    onChange={(e) => setQaQuestion(e.target.value)}
+                    placeholder="Bạn có thắc mắc gì về bài học này? Hãy đặt câu hỏi để được giảng viên giải đáp..."
+                    rows={4}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  />
+                  <div className="flex gap-2 justify-end">
+                    <button
+                      onClick={() => setShowQAModal(false)}
+                      className="px-4 py-2 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 text-sm font-semibold transition"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      onClick={handleSubmitQA}
+                      disabled={submittingQA || !qaQuestion.trim()}
+                      className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold transition flex items-center gap-2 active:scale-95"
+                    >
+                      {submittingQA ? (
+                        <>
+                          <Loader2 size={16} className="animate-spin" />
+                          <span>Đang gửi...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send size={16} />
+                          <span>Gửi câu hỏi</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Q&A List */}
+              <div className="flex-1 p-6 space-y-3">
+                {qaLoading ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+                  </div>
+                ) : qaList.length === 0 ? (
+                  <div className="text-center py-8 text-slate-400">
+                    <p className="text-sm">Chưa có câu hỏi nào cho khóa học này.</p>
+                  </div>
+                ) : (
+                  qaList.map((qa) => (
+                    <div key={qa._id} className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+                      {/* Question */}
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-full bg-blue-600/20 flex items-center justify-center text-xs font-bold text-blue-400 shrink-0 mt-0.5">
+                          {qa.student?.charAt(0) || "?"}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-slate-200">{qa.student}</span>
+                            {qa.isOwner && (
+                              <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 text-xs font-semibold border border-blue-500/20">
+                                Bạn
+                              </span>
+                            )}
+                            <span className="text-xs text-slate-500">
+                              {qa.lesson && `📖 ${qa.lesson}`}
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-300 mt-1 leading-relaxed">{qa.question}</p>
+                        </div>
+                      </div>
+
+                      {/* Answer */}
+                      {qa.answered ? (
+                        <div className="mt-3 ml-11 bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
+                          <p className="text-xs font-bold text-emerald-400 mb-1">👨‍🏫 Trả lời từ giáo viên:</p>
+                          <p className="text-sm text-slate-300">{qa.answer}</p>
+                        </div>
+                      ) : (
+                        <div className="mt-2 ml-11">
+                          <span className="inline-flex items-center px-2 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-semibold border border-amber-500/20">
+                            ⏳ Chờ giáo viên trả lời
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

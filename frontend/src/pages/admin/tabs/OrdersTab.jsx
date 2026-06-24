@@ -4,8 +4,6 @@ import { fetchAdminOrders, updateOrderStatus, approveCancelOrder, rejectCancelOr
 const STATUS_CONFIG = {
   pending: { label: "Chờ thanh toán", color: "bg-amber-100 text-amber-700", dot: "bg-amber-500" },
   confirmed: { label: "Đã kích hoạt", color: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
-  preparing: { label: "Đang chuẩn bị", color: "bg-gray-100 text-gray-600", dot: "bg-gray-400" },
-  shipping: { label: "Đang giao", color: "bg-gray-100 text-gray-600", dot: "bg-gray-400" },
   completed: { label: "Đã giao", color: "bg-gray-100 text-gray-600", dot: "bg-gray-400" },
   cancelled: { label: "Đã hủy", color: "bg-red-100 text-red-600", dot: "bg-red-500" },
   failed: { label: "Thất bại", color: "bg-red-100 text-red-600", dot: "bg-red-500" },
@@ -13,10 +11,8 @@ const STATUS_CONFIG = {
 };
 
 const NEXT_STATUSES = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["cancelled"],
-  preparing: [],
-  shipping: [],
+  pending: ["confirmed", "completed", "cancelled"],
+  confirmed: ["completed", "cancelled"],
   completed: [],
   cancelled: [],
   failed: [],

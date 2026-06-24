@@ -474,6 +474,22 @@ const updateOrderStatus = async (req, res) => {
     const { status } = req.body;
     const order = await Order.findByIdAndUpdate(id, { status, updatedAt: Date.now() }, { new: true });
     if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
+
+    // If status changed to completed, create enrollments for all courses
+    if (status === "completed") {
+      for (const courseId of order.courseIds) {
+        const existing = await Enrollment.findOne({ userId: order.userId, courseId });
+        if (!existing) {
+          await Enrollment.create({
+            userId: order.userId,
+            courseId,
+            progress: 0,
+            completedLessons: 0
+          });
+        }
+      }
+    }
+
     return res.json({ success: true, data: order });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

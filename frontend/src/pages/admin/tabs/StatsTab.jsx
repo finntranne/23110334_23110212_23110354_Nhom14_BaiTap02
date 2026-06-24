@@ -272,7 +272,7 @@ export default function StatsTab() {
             <ResponsiveContainer width="100%" height={320}>
               <PieChart>
                 <Pie data={top5Pie} cx="50%" cy="50%" innerRadius={55} outerRadius={100}
-                  dataKey="value" paddingAngle={4}>
+                  dataKey="value" startAngle={90} endAngle={-270}>
                   {top5Pie.map((_, i) => <Cell key={i} fill={COLORS_PIE[i % COLORS_PIE.length]} />)}
                 </Pie>
                 <Tooltip formatter={(v) => formatVND(v)} />
