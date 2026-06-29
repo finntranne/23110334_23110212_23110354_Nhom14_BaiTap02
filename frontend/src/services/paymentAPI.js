@@ -58,3 +58,12 @@ export const requestCancelOrder = async (orderId, reason) => {
   const response = await api.put(`/payment/orders/${orderId}/request-cancel`, { reason });
   return response.data;
 };
+
+/**
+ * Get VietQR banking configuration from backend
+ */
+export const getVietQRConfig = async () => {
+  const response = await api.get("/payment/vietqr-config");
+  return response.data;
+};
+

@@ -2,6 +2,7 @@ const VNPayStrategy = require("./VNPayStrategy");
 const MoMoStrategy = require("./MoMoStrategy");
 const ZaloPayStrategy = require("./ZaloPayStrategy");
 const TestStrategy = require("./TestStrategy");
+const VietQRStrategy = require("./VietQRStrategy");
 
 class PaymentContext {
   constructor() {
@@ -12,6 +13,7 @@ class PaymentContext {
     this.registerStrategy("momo", new MoMoStrategy());
     this.registerStrategy("zalopay", new ZaloPayStrategy());
     this.registerStrategy("test", new TestStrategy());
+    this.registerStrategy("vietqr", new VietQRStrategy());
   }
 
   /**

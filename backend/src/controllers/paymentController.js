@@ -452,6 +452,27 @@ const getUserOrders = async (req, res) => {
   }
 };
 
+/**
+ * Get VietQR banking configuration from environment variables
+ */
+const getVietQRConfig = async (req, res) => {
+  try {
+    return res.status(200).json({
+      success: true,
+      data: {
+        bankId: process.env.VIETQR_BANK_ID || "MB",
+        bankName: process.env.VIETQR_BANK_NAME || "MBBank (Ngân hàng Quân đội)",
+        accountNo: process.env.VIETQR_ACCOUNT_NO || "123456789999",
+        accountName: process.env.VIETQR_ACCOUNT_NAME || "CONG TY CONG NGHE UTE TECH",
+        template: process.env.VIETQR_TEMPLATE || "compact2"
+      }
+    });
+  } catch (error) {
+    console.error("Error in getVietQRConfig:", error);
+    return res.status(500).json({ success: false, message: error.message || "Internal server error" });
+  }
+};
+
 module.exports = {
   createPaymentUrl,
   handleVNPayIpn,
@@ -459,5 +480,6 @@ module.exports = {
   verifyMockPayment,
   cancelOrderImmediately,
   requestCancelOrder,
-  getUserOrders
+  getUserOrders,
+  getVietQRConfig
 };
