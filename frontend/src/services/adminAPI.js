@@ -38,6 +38,8 @@ export const rejectCancelOrder = (id, reason) => api.put(`/admin/orders/${id}/ca
 // USERS
 // =======================================
 export const fetchAdminUsers = (params) => api.get("/admin/users", { params });
+export const banUser = (id) => api.put(`/admin/users/${id}/ban`);
+export const unbanUser = (id) => api.put(`/admin/users/${id}/unban`);
 
 // =======================================
 // CATEGORIES
@@ -60,7 +62,7 @@ export default {
   fetchAdminCourses, createAdminCourse, updateAdminCourse, deleteAdminCourse,
   fetchCoupons, createCoupon, updateCoupon, deleteCoupon,
   fetchAdminOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder,
-  fetchAdminUsers,
+  fetchAdminUsers, banUser, unbanUser,
   fetchAdminCategories, createAdminCategory, updateAdminCategory, deleteAdminCategory,
   fetchAdminReviews, deleteAdminReview, warnAdminReviewUser,
 };

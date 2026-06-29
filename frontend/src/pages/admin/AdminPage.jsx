@@ -9,10 +9,12 @@ import CouponsTab from "./tabs/CouponsTab";
 import OrdersTab from "./tabs/OrdersTab";
 import ChatTab from "./tabs/ChatTab";
 import CommentsTab from "./tabs/CommentsTab";
+import UsersTab from "./tabs/UsersTab";
 
 const TAB_COMPONENTS = {
   stats: StatsTab,
   products: ProductsTab,
+  users: UsersTab,
   coupons: CouponsTab,
   orders: OrdersTab,
   chat: ChatTab,

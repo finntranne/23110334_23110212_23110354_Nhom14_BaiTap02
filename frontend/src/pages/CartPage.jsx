@@ -87,7 +87,13 @@ const CartPage = () => {
     }
   }, [selectedItems]);
 
+  const { user } = useSelector((state) => state.auth);
+
   const handleProceedToPayment = async () => {
+    if (user?.isBanned) {
+      toast.error("Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ");
+      return;
+    }
     setPaymentLoading(true);
     try {
       const response = await createPaymentUrl(selectedItems, paymentMethod, appliedCoupon?.code);

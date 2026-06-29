@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useParams, useNavigate } from "react-router-dom";
 import TeacherSidebar from "./components/TeacherSidebar";
 import TeacherHeader from "./components/TeacherHeader";
 import TeacherStatsTab from "./tabs/TeacherStatsTab";
@@ -8,6 +8,7 @@ import TeacherCoursesTab from "./tabs/course/TeacherCoursesTab";
 import TeacherCouponsTab from "./tabs/TeacherCouponsTab";
 import StudentsTab from "./tabs/StudentsTab";
 import InteractionTab from "./tabs/InteractionTab";
+import toast from "react-hot-toast";
 
 const TAB_COMPONENTS = {
   stats: TeacherStatsTab,
@@ -20,6 +21,18 @@ const TAB_COMPONENTS = {
 export default function TeacherPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const { tab } = useParams();
+  const navigate = useNavigate();
+
+  // Chặn nếu bị ban và hiển thị thông báo
+  useEffect(() => {
+    if (isAuthenticated && user?.isBanned) {
+      toast.error("Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ", {
+        id: "teacher-banned-toast",
+        duration: 4000,
+      });
+      navigate("/", { replace: true });
+    }
+  }, [isAuthenticated, user, navigate]);
 
   // Guard: must be authenticated
   if (!isAuthenticated) {
@@ -30,6 +43,10 @@ export default function TeacherPage() {
   const role = user?.role?.toLowerCase();
   if (role !== "teacher" && role !== "admin") {
     return <Navigate to="/" replace />;
+  }
+
+  if (user?.isBanned) {
+    return null; // Tránh render giao diện khi đang redirect
   }
 
   // Redirect unknown tabs to stats

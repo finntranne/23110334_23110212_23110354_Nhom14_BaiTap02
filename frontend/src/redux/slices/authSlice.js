@@ -307,6 +307,14 @@ const authSlice = createSlice({
       localStorage.removeItem("refreshToken");
       localStorage.removeItem("user");
     },
+
+    setUserBanned: (state, action) => {
+      // action.payload: { isBanned: true|false }
+      if (state.user) {
+        state.user = { ...state.user, isBanned: action.payload.isBanned };
+        localStorage.setItem("user", JSON.stringify(state.user));
+      }
+    },
   },
 
   extraReducers: (builder) => {
@@ -519,6 +527,7 @@ export const {
   setForgotPasswordEmail,
   resetForgotPassword,
   logout,
+  setUserBanned,
 } = authSlice.actions;
 
 export default authSlice.reducer;

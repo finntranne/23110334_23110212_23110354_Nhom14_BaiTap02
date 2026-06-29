@@ -567,7 +567,7 @@ const rejectCancelOrder = async (req, res) => {
 };
 
 // =======================================
-// 10. USERS LIST (for coupon scope)
+// 10. USERS LIST + BAN/UNBAN
 // =======================================
 const getUsers = async (req, res) => {
   try {
@@ -580,16 +580,69 @@ const getUsers = async (req, res) => {
           ]
         }
       : {};
-    const users = await User.find(query, "-password").populate("roleId").limit(100).lean();
+    const users = await User.find(query, "-password").populate("roleId").sort({ createdAt: -1 }).lean();
     
-    // Map to include role name on each user
+    // Map to include role name and ban status on each user
     const result = users.map(u => ({
       ...u,
       id: u._id.toString(),
-      role: u.roleId?.name || "User"
+      role: u.roleId?.name || "User",
+      isBanned: u.isBanned || false
     }));
 
     return res.json({ success: true, data: result });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const banUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id).populate("roleId");
+    if (!user) return res.status(404).json({ success: false, message: "Không tìm thấy người dùng" });
+    if (user.isBanned) return res.status(400).json({ success: false, message: "Tài khoản đã bị khóa" });
+
+    user.isBanned = true;
+    user.updatedAt = new Date();
+    await user.save();
+
+    // Gửi thông báo cho user
+    await Notification.create({
+      userId: user._id,
+      title: "🔒 Tài khoản bị khóa",
+      message: "Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ",
+      type: "warning",
+      isRead: false
+    });
+
+    return res.json({ success: true, message: "Đã khóa tài khoản người dùng", data: { id, isBanned: true } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+const unbanUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id).populate("roleId");
+    if (!user) return res.status(404).json({ success: false, message: "Không tìm thấy người dùng" });
+    if (!user.isBanned) return res.status(400).json({ success: false, message: "Tài khoản chưa bị khóa" });
+
+    user.isBanned = false;
+    user.updatedAt = new Date();
+    await user.save();
+
+    // Gửi thông báo mở khóa cho user
+    await Notification.create({
+      userId: user._id,
+      title: "✅ Tài khoản đã được mở khóa",
+      message: "Tài khoản của bạn đã được mở khóa. Bạn có thể tiếp tục sử dụng các tính năng của hệ thống.",
+      type: "info",
+      isRead: false
+    });
+
+    return res.json({ success: true, message: "Đã mở khóa tài khoản người dùng", data: { id, isBanned: false } });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -744,7 +797,7 @@ module.exports = {
   getCourses, createCourse, updateCourse, deleteCourse,
   getCoupons, createCoupon, updateCoupon, deleteCoupon,
   getOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder,
-  getUsers, getChatMessages,
+  getUsers, banUser, unbanUser, getChatMessages,
   getCategories, createCategory, updateCategory, deleteCategory,
   getAdminReviews, deleteAdminReview, warnReviewUser,
 };

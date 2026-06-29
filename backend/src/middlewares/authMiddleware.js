@@ -33,12 +33,23 @@ const authenticate = async (
 
     // Verify user still exists in database
     const db = require("../models");
-    const userExists = await db.User.exists({ _id: decoded.id });
-    if (!userExists) {
+    const user = await db.User.findById(decoded.id).select("isBanned").lean();
+    if (!user) {
       return res.status(401).json({
         success: false,
         message: "User no longer exists",
       });
+    }
+    if (user.isBanned) {
+      // Ngoại lệ cho API notifications để người dùng bị khóa vẫn có thể nhận và xem thông báo bị khóa ở chuông thông báo trang chủ
+      const isNotificationApi = req.originalUrl.includes("/api/notifications");
+      if (!isNotificationApi) {
+        return res.status(403).json({
+          success: false,
+          code: "ACCOUNT_BANNED",
+          message: "Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ",
+        });
+      }
     }
 
     req.user = decoded;
