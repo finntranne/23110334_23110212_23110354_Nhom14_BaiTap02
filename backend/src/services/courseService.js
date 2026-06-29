@@ -26,7 +26,8 @@ const buildWhereClause = async ({ search, type, category, isAdmin = false }) => 
 
   // Tìm theo tên khoá học
   if (search && search.trim()) {
-    where.title = { $regex: search.trim(), $options: "i" };
+    const escapedSearch = search.trim().replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+    where.title = { $regex: escapedSearch, $options: "i" };
   }
 
   // Lọc theo loại: zoom | video
@@ -42,7 +43,8 @@ const buildWhereClause = async ({ search, type, category, isAdmin = false }) => 
       where.type = "video";
     } else {
       // Truy vấn Category thực tế từ db
-      const catDoc = await CategoryModel.findOne({ name: { $regex: new RegExp("^" + category + "$", "i") } }).lean();
+      const escapedCategory = category.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+      const catDoc = await CategoryModel.findOne({ name: { $regex: new RegExp("^" + escapedCategory + "$", "i") } }).lean();
       if (catDoc) {
         where.categoryId = catDoc._id; // Mongoose native ObjectId
       } else {

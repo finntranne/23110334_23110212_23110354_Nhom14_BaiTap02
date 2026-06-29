@@ -131,7 +131,8 @@ const getCourses = async (req, res) => {
       } else if (category === "Video") {
         whereClause.type = "video";
       } else {
-        const catDoc = await CategoryModel.findOne({ name: { $regex: new RegExp("^" + category + "$", "i") } }).lean();
+        const escapedCategory = category.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+        const catDoc = await CategoryModel.findOne({ name: { $regex: new RegExp("^" + escapedCategory + "$", "i") } }).lean();
         if (catDoc) {
           whereClause.categoryId = catDoc._id;
         } else {
