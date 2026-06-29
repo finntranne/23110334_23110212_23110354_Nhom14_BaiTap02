@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { fetchCart } from "../redux/slices/cartSlice";
 import { CheckCircle2, XCircle, Loader2, ArrowRight, BookOpen, CreditCard, Calendar, ShoppingBag } from "lucide-react";
 import { verifyVNPayResult, verifyMockPayment } from "../services/paymentAPI";
 import { Navbar, Footer } from "../components/common";
 import toast from "react-hot-toast";
 
 const PaymentResultPage = () => {
+  const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState(false);
@@ -24,6 +27,7 @@ const PaymentResultPage = () => {
             setSuccess(true);
             setOrder(response.data);
             toast.success("Thanh toán thành công!");
+            dispatch(fetchCart());
           } else {
             setSuccess(false);
             setErrorMsg(response.message || "Giao dịch thanh toán thất bại.");
@@ -40,6 +44,7 @@ const PaymentResultPage = () => {
             setSuccess(true);
             setOrder(response.data);
             toast.success("Thanh toán thành công (Mock)!");
+            dispatch(fetchCart());
           } else {
             setSuccess(false);
             setErrorMsg(response.message || "Giao dịch thanh toán thất bại.");
@@ -59,7 +64,7 @@ const PaymentResultPage = () => {
     };
 
     verifyTransaction();
-  }, [searchParams]);
+  }, [searchParams, dispatch]);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
