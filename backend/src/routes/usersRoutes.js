@@ -9,4 +9,8 @@ const adminGuard = [authenticate, authorize("admin")];
 // Get users for coupon scope selector
 router.get("/", ...adminGuard, ctrl.getUsers);
 
+// Ban / Unban user
+router.put("/:id/ban", ...adminGuard, ctrl.banUser);
+router.put("/:id/unban", ...adminGuard, ctrl.unbanUser);
+
 module.exports = router;

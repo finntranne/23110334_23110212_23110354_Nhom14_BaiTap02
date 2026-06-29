@@ -939,6 +939,26 @@ const CourseLearningPage = () => {
 
 
 
+  if (user?.isBanned) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 font-[Be_Vietnam_Pro,sans-serif]">
+        <div className="max-w-md w-full text-center space-y-6 bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl">
+          <div className="text-6xl animate-bounce">🔒</div>
+          <h2 className="text-2xl font-bold text-red-500">Tài khoản bị khóa</h2>
+          <p className="text-slate-400 text-sm leading-relaxed">
+            Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ.
+          </p>
+          <button
+            onClick={() => navigate("/")}
+            className="w-full py-3 bg-gradient-to-r from-indigo-500 to-violet-600 hover:opacity-90 rounded-xl font-semibold shadow-lg text-sm transition-all"
+          >
+            Quay lại trang chủ
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const youtubeEmbedUrl = activeLesson ? getYoutubeEmbedUrl(activeLesson.videoUrl) : null;
   const isCurrentLessonLocked = activeLesson && !activeLesson.isPreview && !course?.isEnrolled;
 
