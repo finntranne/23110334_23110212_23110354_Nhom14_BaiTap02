@@ -648,6 +648,91 @@ const deleteCategory = async (req, res) => {
   }
 };
 
+// =======================================
+// ADMIN REVIEW MANAGEMENT
+// =======================================
+
+/**
+ * GET /api/admin/reviews
+ * Lấy tất cả đánh giá với phân trang và tìm kiếm
+ */
+const getAdminReviews = async (req, res) => {
+  try {
+    const { page = 1, limit = 20, search = "", courseId, rating } = req.query;
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const filter = {};
+    if (courseId) filter.courseId = courseId;
+    if (rating) filter.rating = Number(rating);
+    if (search) {
+      filter.comment = { $regex: search, $options: "i" };
+    }
+
+    const [reviews, total] = await Promise.all([
+      Review.find(filter)
+        .populate("userId", "fullName email image")
+        .populate("courseId", "title")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(Number(limit))
+        .lean(),
+      Review.countDocuments(filter),
+    ]);
+
+    return res.json({
+      success: true,
+      data: reviews,
+      pagination: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * DELETE /api/admin/reviews/:id
+ * Xóa một đánh giá
+ */
+const deleteAdminReview = async (req, res) => {
+  try {
+    const review = await Review.findByIdAndDelete(req.params.id);
+    if (!review) return res.status(404).json({ success: false, message: "Không tìm thấy đánh giá" });
+    return res.json({ success: true, message: "Đã xóa đánh giá" });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * POST /api/admin/reviews/:id/warn
+ * Xóa đánh giá và gửi thông báo cảnh báo tới người dùng
+ */
+const warnReviewUser = async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const review = await Review.findById(req.params.id).populate("courseId", "title");
+    if (!review) return res.status(404).json({ success: false, message: "Không tìm thấy đánh giá" });
+
+    const warningMessage = reason ||
+      `Đánh giá của bạn trong khóa học "${review.courseId?.title || "không xác định"}" đã bị xóa vì vi phạm quy định cộng đồng. Vui lòng đánh giá trung thực và tôn trọng khi tham gia.`;
+
+    // Gửi thông báo cảnh báo tới người dùng
+    await Notification.create({
+      userId: review.userId,
+      title: "⚠️ Cảnh báo vi phạm nội quy",
+      message: warningMessage,
+      type: "warning",
+    });
+
+    // Xóa đánh giá
+    await Review.findByIdAndDelete(req.params.id);
+
+    return res.json({ success: true, message: "Đã gửi cảnh báo và xóa đánh giá" });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 module.exports = {
   getStats, getRevenueChart, getCashflow, getNewCustomersChart, getTopProducts,
   getNotificationsSummary,
@@ -655,5 +740,6 @@ module.exports = {
   getCoupons, createCoupon, updateCoupon, deleteCoupon,
   getOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder,
   getUsers, getChatMessages,
-  getCategories, createCategory, updateCategory, deleteCategory
+  getCategories, createCategory, updateCategory, deleteCategory,
+  getAdminReviews, deleteAdminReview, warnReviewUser,
 };

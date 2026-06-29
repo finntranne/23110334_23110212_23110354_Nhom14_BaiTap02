@@ -47,6 +47,13 @@ export const createAdminCategory = (data) => api.post("/categories", data);
 export const updateAdminCategory = (id, data) => api.put(`/categories/${id}`, data);
 export const deleteAdminCategory = (id) => api.delete(`/categories/${id}`);
 
+// =======================================
+// REVIEWS (Đánh giá học viên)
+// =======================================
+export const fetchAdminReviews = (params) => api.get("/review/admin/all", { params });
+export const deleteAdminReview = (id) => api.delete(`/review/admin/${id}`);
+export const warnAdminReviewUser = (id, reason) => api.post(`/review/admin/${id}/warn`, { reason });
+
 export default {
   fetchAdminStats, fetchRevenueChart, fetchCashflow, fetchNewCustomersChart,
   fetchTopProducts, fetchNotificationsSummary,
@@ -54,5 +61,6 @@ export default {
   fetchCoupons, createCoupon, updateCoupon, deleteCoupon,
   fetchAdminOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder,
   fetchAdminUsers,
-  fetchAdminCategories, createAdminCategory, updateAdminCategory, deleteAdminCategory
+  fetchAdminCategories, createAdminCategory, updateAdminCategory, deleteAdminCategory,
+  fetchAdminReviews, deleteAdminReview, warnAdminReviewUser,
 };

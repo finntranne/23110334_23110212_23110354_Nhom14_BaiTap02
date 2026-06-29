@@ -8,7 +8,8 @@ const NAV_ITEMS = [
   { key: "products", icon: "📚", label: "Quản lý khóa học" },
   { key: "coupons", icon: "🎟️", label: "Quản lý khuyến mãi" },
   { key: "orders", icon: "💳", label: "Quản lý gói học" },
-  { key: "chat", icon: "💬", label: "Hỗ trợ học viên" },
+  { key: "comments", icon: "⭐", label: "Quản lý đánh giá" },
+  { key: "chat", icon: "🎧", label: "Hỗ trợ học viên" },
 ];
 
 export default function AdminSidebar({ activeTab }) {
