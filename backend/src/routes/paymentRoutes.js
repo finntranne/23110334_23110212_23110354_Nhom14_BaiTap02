@@ -6,6 +6,9 @@ const { authenticate } = require("../middlewares/authMiddleware");
 // Route to generate payment redirection URL (Requires login)
 router.post("/create-url", authenticate, paymentController.createPaymentUrl);
 
+// Route to get VietQR bank config (Requires login)
+router.get("/vietqr-config", authenticate, paymentController.getVietQRConfig);
+
 // VNPay asynchronous IPN callback (Public - called by VNPay server)
 router.get("/vnpay-ipn", paymentController.handleVNPayIpn);
 

@@ -413,14 +413,14 @@ const CartPage = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-800">Thanh toán qua VNPay</span>
-                    <span className="text-[10px] font-bold text-white bg-blue-600 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">Khuyên dùng</span>
+
                   </div>
                   <p className="text-xs text-slate-500 mt-1">Hỗ trợ ATM nội địa, Thẻ quốc tế Visa/Mastercard và mã QR</p>
                 </div>
               </label>
 
               {/* MoMo Option */}
-              <label
+              {/* <label
                 className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "momo" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
                   }`}
               >
@@ -439,10 +439,10 @@ const CartPage = () => {
                   </div>
                   <p className="text-xs text-slate-500 mt-1">Chuyển hướng qua trang mô phỏng ví điện tử MoMo</p>
                 </div>
-              </label>
+              </label> */}
 
               {/* ZaloPay Option */}
-              <label
+              {/* <label
                 className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "zalopay" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
                   }`}
               >
@@ -460,6 +460,28 @@ const CartPage = () => {
                     <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">Demo / Thử nghiệm</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">Chuyển hướng qua trang mô phỏng ví điện tử ZaloPay</p>
+                </div>
+              </label> */}
+
+              {/* VietQR Option */}
+              <label
+                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "vietqr" ? "border-[#072B59] bg-blue-50/20" : "border-slate-200"
+                  }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="vietqr"
+                  checked={paymentMethod === "vietqr"}
+                  onChange={() => setPaymentMethod("vietqr")}
+                  className="w-5 h-5 text-[#072B59] focus:ring-[#072B59] border-slate-300 mt-0.5 shrink-0"
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-800">Chuyển khoản VietQR</span>
+
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Thanh toán bằng mã QR ngân hàng hoặc chuyển khoản nhanh 24/7</p>
                 </div>
               </label>
 
@@ -479,7 +501,7 @@ const CartPage = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-800">Thanh toán dùng thử</span>
-                    <span className="text-[10px] font-bold text-white bg-emerald-600 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">Thành công ngay</span>
+
                   </div>
                   <p className="text-xs text-slate-500 mt-1">Mặc định thành công để kiểm tra tính năng nhanh chóng</p>
                 </div>

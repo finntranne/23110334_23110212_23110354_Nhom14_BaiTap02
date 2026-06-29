@@ -307,7 +307,7 @@ const getNotificationsSummary = async (req, res) => {
 const getCourses = async (req, res) => {
   try {
     const { search = "" } = req.query;
-    const query = search ? { title: { $regex: search, $options: "i" } } : {};
+    const query = search ? { title: { $regex: search.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&"), $options: "i" } } : {};
 
     const completedOrders = await Order.find({ status: "completed" }, "courseIds").lean();
     const countMap = {};
@@ -573,7 +573,12 @@ const getUsers = async (req, res) => {
   try {
     const { search = "" } = req.query;
     const query = search
-      ? { $or: [{ fullName: { $regex: search, $options: "i" } }, { email: { $regex: search, $options: "i" } }] }
+      ? {
+          $or: [
+            { fullName: { $regex: search.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&"), $options: "i" } },
+            { email: { $regex: search.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&"), $options: "i" } }
+          ]
+        }
       : {};
     const users = await User.find(query, "-password").populate("roleId").limit(100).lean();
     
