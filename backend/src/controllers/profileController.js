@@ -268,6 +268,22 @@ class ProfileController {
       next(error);
     }
   }
+
+  /**
+   * Tăng thời gian học tích lũy
+   * PATCH /api/profile/study-time
+   */
+  async addStudyTime(req, res, next) {
+    try {
+      const userId = req.user.id;
+      const { duration } = req.body;
+
+      const result = await ProfileService.addStudyTime(userId, duration);
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = new ProfileController();

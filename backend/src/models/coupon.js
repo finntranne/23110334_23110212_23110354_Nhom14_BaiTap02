@@ -38,6 +38,15 @@ const CouponSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  scope: {
+    type: String,
+    enum: ["all", "specific"],
+    default: "all"
+  },
+  userIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User"
+  }],
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"

@@ -101,6 +101,10 @@ app.get(/^\/api\/r2-file\/(.+)$/, async (req, res) => {
     if (fileKey.toLowerCase().endsWith(".pdf")) {
       contentType = "application/pdf";
       res.set("Content-Disposition", "inline");
+    } else if (/\.(png|jpg|jpeg|gif|webp|svg)$/i.test(fileKey)) {
+      res.set("Content-Disposition", "inline");
+    } else {
+      res.set("Content-Disposition", `attachment; filename="${encodeURIComponent(fileKey.split("/").pop())}"`);
     }
     
     res.set("Content-Type", contentType);

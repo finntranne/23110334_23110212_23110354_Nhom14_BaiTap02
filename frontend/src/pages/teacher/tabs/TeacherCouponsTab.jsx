@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import teacherAPI from "../../../services/teacherAPI";
 
 const EMPTY_FORM = {
-  code: "", type: "percent", value: 0, minOrderAmount: 0,
+  code: "", type: "percent", value: "", minOrderAmount: "",
   maxUsage: "", expiresAt: "", isActive: true, scope: "all", userIds: []
 };
 
@@ -65,8 +65,10 @@ export default function TeacherCouponsTab() {
   const openEdit = (c) => {
     setEditCoupon(c);
     setForm({
-      code: c.code || "", type: c.type || "percent", value: c.value || 0,
-      minOrderAmount: c.minOrderAmount || 0, maxUsage: c.maxUsage || "",
+      code: c.code || "", type: c.type || "percent",
+      value: (c.value !== undefined && c.value !== null && c.value !== 0) ? c.value : "",
+      minOrderAmount: (c.minOrderAmount !== undefined && c.minOrderAmount !== null && c.minOrderAmount !== 0) ? c.minOrderAmount : "",
+      maxUsage: c.maxUsage || "",
       expiresAt: c.expiresAt ? c.expiresAt.slice(0, 10) : "",
       isActive: c.isActive !== false, scope: c.scope || "all",
       userIds: (c.userIds || []).map(u => u._id || u)
@@ -84,7 +86,12 @@ export default function TeacherCouponsTab() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const payload = { ...form, maxUsage: form.maxUsage === "" ? null : Number(form.maxUsage) };
+      const payload = {
+        ...form,
+        value: form.value === "" ? 0 : Number(form.value),
+        minOrderAmount: form.minOrderAmount === "" ? 0 : Number(form.minOrderAmount),
+        maxUsage: form.maxUsage === "" ? null : Number(form.maxUsage)
+      };
       if (editCoupon) {
         await teacherAPI.updateCoupon(editCoupon._id, payload);
       } else {
@@ -220,15 +227,17 @@ export default function TeacherCouponsTab() {
                   <label className="block text-sm font-semibold text-gray-700 mb-1">
                     Giá trị giảm {form.type === "percent" ? "(%)" : "(đ)"}
                   </label>
-                  <input type="number" value={form.value} onChange={e => setForm(f => ({ ...f, value: Number(e.target.value) }))}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+                  <input type="number" value={form.value} onChange={e => setForm(f => ({ ...f, value: e.target.value }))}
+                    placeholder={form.type === "percent" ? "VD: 20" : "VD: 50000"}
+                    className={`w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 ${form.value === "" || form.value === 0 ? "text-gray-400" : "text-gray-800"}`} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Đơn hàng tối thiểu (đ)</label>
-                  <input type="number" value={form.minOrderAmount} onChange={e => setForm(f => ({ ...f, minOrderAmount: Number(e.target.value) }))}
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+                  <input type="number" value={form.minOrderAmount} onChange={e => setForm(f => ({ ...f, minOrderAmount: e.target.value }))}
+                    placeholder="VD: 100000"
+                    className={`w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 ${form.minOrderAmount === "" || form.minOrderAmount === 0 ? "text-gray-400" : "text-gray-800"}`} />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Số lần sử dụng tối đa</label>

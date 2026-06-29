@@ -7,6 +7,16 @@ import { getMyCourses } from '../services/enrollmentAPI';
 import { getUserOrders, cancelOrderImmediately, requestCancelOrder } from '../services/paymentAPI';
 import { getImageUrl } from '../util/imageUrl';
 
+const formatAccumulatedTime = (seconds) => {
+  if (!seconds) return "0h";
+  const hours = seconds / 3600;
+  if (hours < 1) {
+    const mins = Math.round(seconds / 60);
+    return `${mins}m`;
+  }
+  return `${Math.round(hours)}h`;
+};
+
 const MyCoursesPage = () => {
   const { user } = useSelector(state => state.auth);
   const { user: profileUser } = useSelector(state => state.profile);
@@ -19,12 +29,10 @@ const MyCoursesPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState(null);
 
-  // Fetch profile if not loaded
+  // Fetch profile on mount
   useEffect(() => {
-    if (!profileUser) {
-      dispatch(fetchProfile());
-    }
-  }, [profileUser, dispatch]);
+    dispatch(fetchProfile());
+  }, [dispatch]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -253,7 +261,7 @@ const MyCoursesPage = () => {
             </div>
             <div>
               <p className="text-sm text-[#718096] font-medium mb-1">Giờ học tích lũy</p>
-              <h3 className="text-2xl font-bold text-[#0f172a]">128h</h3>
+              <h3 className="text-2xl font-bold text-[#0f172a]">{formatAccumulatedTime(profileUser?.studyTime)}</h3>
             </div>
           </div>
         </div>

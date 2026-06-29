@@ -149,7 +149,7 @@ export default function AdminCourseFormPage() {
         if (courseSlug) fd.append("slug", courseSlug);
         if (form.createdAt) fd.append("createdAt", form.createdAt);
 
-        const uploadRes = await api.post("/teacher/upload", fd, {
+        const uploadRes = await api.post("/upload", fd, {
           headers: { "Content-Type": "multipart/form-data" },
           timeout: 1800000,
         });

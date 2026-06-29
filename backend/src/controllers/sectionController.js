@@ -17,18 +17,23 @@ class SectionController {
           const token = authHeader.split(" ")[1];
           const decoded = verifyToken(token);
           const userId = decoded.id;
+          const userRole = decoded.role ? decoded.role.toLowerCase() : "user";
 
-          // Find resolved course ID
-          let resolvedId = id;
-          if (!mongoose.Types.ObjectId.isValid(id)) {
-            const courseDoc = await db.Course.findOne({ slug: id }, "_id").lean();
-            resolvedId = courseDoc ? courseDoc._id : null;
-          }
+          if (userRole === "admin" || userRole === "teacher") {
+            isEnrolled = true;
+          } else {
+            // Find resolved course ID
+            let resolvedId = id;
+            if (!mongoose.Types.ObjectId.isValid(id)) {
+              const courseDoc = await db.Course.findOne({ slug: id }, "_id").lean();
+              resolvedId = courseDoc ? courseDoc._id : null;
+            }
 
-          if (resolvedId) {
-            const uId = new mongoose.Types.ObjectId(userId);
-            const cId = new mongoose.Types.ObjectId(resolvedId);
-            isEnrolled = !!(await db.Enrollment.exists({ userId: uId, courseId: cId }));
+            if (resolvedId) {
+              const uId = new mongoose.Types.ObjectId(userId);
+              const cId = new mongoose.Types.ObjectId(resolvedId);
+              isEnrolled = !!(await db.Enrollment.exists({ userId: uId, courseId: cId }));
+            }
           }
         } catch (err) {
           // Token invalid, treated as not enrolled

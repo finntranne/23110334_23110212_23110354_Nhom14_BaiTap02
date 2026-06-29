@@ -25,7 +25,9 @@ const couponValidationSchema = Joi.object({
   expiresAt: Joi.date().greater("now").allow(null).default(null).messages({
     "date.greater": "Ngày hết hạn phải lớn hơn thời điểm hiện tại"
   }),
-  isActive: Joi.boolean().default(true)
+  isActive: Joi.boolean().default(true),
+  scope: Joi.string().valid("all", "specific").default("all"),
+  userIds: Joi.array().items(Joi.string()).default([])
 });
 
 class CouponService {
@@ -85,6 +87,8 @@ class CouponService {
 
     const dataToSave = {
       ...validatedData,
+      scope: couponData.scope || "all",
+      userIds: (couponData.scope === "specific" ? (couponData.userIds || []) : []),
       createdBy: creatorId
     };
 
@@ -127,6 +131,11 @@ class CouponService {
     }
 
     // Pick only fields that can be updated to prevent overwriting metadata/createdBy
+    const resolvedScope = couponData.scope !== undefined ? couponData.scope : (existing.scope || "all");
+    const resolvedUserIds = resolvedScope === "specific"
+      ? (couponData.userIds !== undefined ? couponData.userIds : (existing.userIds || []))
+      : [];
+
     const updatePayload = {
       code: validatedData.code,
       type: validatedData.type,
@@ -134,7 +143,9 @@ class CouponService {
       minOrderAmount: validatedData.minOrderAmount,
       maxUsage: validatedData.maxUsage,
       expiresAt: validatedData.expiresAt,
-      isActive: validatedData.isActive
+      isActive: validatedData.isActive,
+      scope: resolvedScope,
+      userIds: resolvedUserIds
     };
 
     return await CouponRepository.updateCoupon(couponId, updatePayload);

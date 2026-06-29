@@ -130,6 +130,46 @@ const CourseLearningPage = () => {
     }
   }, [lessonProgressDetails]);
 
+  // Track actual study time in seconds
+  useEffect(() => {
+    if (!user) return;
+
+    let lastSyncTime = Date.now();
+
+    const syncStudyTime = async () => {
+      const currentTime = Date.now();
+      const durationMs = currentTime - lastSyncTime;
+      const durationSeconds = Math.floor(durationMs / 1000);
+      
+      if (durationSeconds > 0) {
+        lastSyncTime = currentTime;
+        try {
+          await api.patch("/profile/study-time", { duration: durationSeconds });
+        } catch (error) {
+          console.error("Error updating study time:", error);
+        }
+      }
+    };
+
+    const intervalId = setInterval(() => {
+      syncStudyTime();
+    }, 10000);
+
+    const handleBeforeUnload = () => {
+      syncStudyTime();
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("pagehide", handleBeforeUnload);
+
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("pagehide", handleBeforeUnload);
+      syncStudyTime();
+    };
+  }, [user]);
+
   // Load Q&A for current lesson
   const loadQA = async () => {
     if (!courseId || !activeLesson) return;
@@ -996,7 +1036,7 @@ const CourseLearningPage = () => {
                     title={activeLesson.title}
                   ></iframe>
                 </div>
-              ) : activeLesson.content && (activeLesson.content.startsWith("/api") || activeLesson.content.startsWith("http")) ? (
+              ) : activeLesson.content && (activeLesson.content.startsWith("/api") || activeLesson.content.startsWith("http") || /\.(docx|doc|xlsx|xls|pptx|ppt|zip|rar|txt|png|jpg|jpeg)$/i.test(activeLesson.content)) ? (
                 <div className="w-full min-h-[350px] bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col items-center justify-center p-8 text-center space-y-4">
                   <div className="w-20 h-20 rounded-2xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-blue-400">
                     <FileText size={40} />

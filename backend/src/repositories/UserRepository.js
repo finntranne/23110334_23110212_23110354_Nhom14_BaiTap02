@@ -19,6 +19,7 @@ class UserRepository {
       phone: uObj.phoneNumber,
       profile_image: uObj.image,
       role: uObj.roleId?.name || "User",
+      studyTime: uObj.studyTime || 0,
       created_at: uObj.createdAt,
       updated_at: uObj.updatedAt
     };
@@ -40,6 +41,7 @@ class UserRepository {
       phone: uObj.phoneNumber,
       profile_image: uObj.image,
       role: uObj.roleId?.name || "User",
+      studyTime: uObj.studyTime || 0,
       created_at: uObj.createdAt,
       updated_at: uObj.updatedAt
     };
@@ -90,6 +92,17 @@ class UserRepository {
     const res = await User.updateOne(
       { _id: userId },
       { $set: updates }
+    );
+    return res.modifiedCount > 0;
+  }
+
+  /**
+   * Tăng thời gian học tích lũy
+   */
+  async addStudyTime(userId, duration) {
+    const res = await User.updateOne(
+      { _id: userId },
+      { $inc: { studyTime: duration }, $set: { updatedAt: new Date() } }
     );
     return res.modifiedCount > 0;
   }

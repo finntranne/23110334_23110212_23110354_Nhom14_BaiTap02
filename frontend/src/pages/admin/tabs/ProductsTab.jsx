@@ -451,6 +451,11 @@ export default function ProductsTab() {
                                       Có tài liệu bài giảng
                                     </span>
                                   )}
+                                  {(((lesson.type || lesson.lessonType) === "quiz" && lesson.content) || (lesson.videoQuestions && lesson.videoQuestions.length > 0)) && (
+                                    <span className="text-[10px] bg-purple-50 text-purple-600 px-2 py-0.5 rounded border border-purple-100 font-semibold">
+                                      Có câu ôn tập bài giảng
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             ))

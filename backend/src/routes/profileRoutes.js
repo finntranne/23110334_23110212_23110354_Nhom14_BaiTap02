@@ -93,4 +93,12 @@ router.get('/coupons', ProfileController.getUserCoupons);
  */
 router.get('/reviews', ProfileController.getUserReviews);
 
+/**
+ * @route   PATCH /api/profile/study-time
+ * @desc    Tăng thời gian học tích lũy
+ * @body    { duration }
+ * @return  { success, data: user }
+ */
+router.patch('/study-time', ProfileController.addStudyTime);
+
 module.exports = router;

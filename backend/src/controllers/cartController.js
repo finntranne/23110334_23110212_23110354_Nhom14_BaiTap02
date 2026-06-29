@@ -58,7 +58,12 @@ const addToCart = async (req, res) => {
     const { courseId } = req.body;
 
     if (!courseId) {
-      return res.status(400).json({ success: false, message: "Course ID is required" });
+      return res.status(400).json({ success: false, message: "Thiếu ID khóa học" });
+    }
+
+    const mongoose = require("mongoose");
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ success: false, message: "ID khóa học không hợp lệ" });
     }
 
     let cart = await Cart.findOne({ userId });
@@ -72,7 +77,7 @@ const addToCart = async (req, res) => {
     });
 
     if (existingItem) {
-      return res.status(400).json({ success: false, message: "Course already in cart" });
+      return res.status(400).json({ success: false, message: "Khóa học đã tồn tại trong giỏ hàng" });
     }
 
     await CartItem.create({
@@ -80,12 +85,12 @@ const addToCart = async (req, res) => {
       courseId: courseId,
     });
 
-    return res.status(201).json({ success: true, message: "Added to cart" });
+    return res.status(201).json({ success: true, message: "Đã thêm vào giỏ hàng thành công" });
   } catch (error) {
     console.error("Error in addToCart:", error);
     return res.status(500).json({
       success: false,
-      message: "Internal server error",
+      message: "Lỗi hệ thống khi thêm vào giỏ hàng",
     });
   }
 };

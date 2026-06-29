@@ -148,6 +148,25 @@ class ProfileService {
       message: "Mật khẩu đã được thay đổi thành công",
     };
   }
+
+  /**
+   * Tăng thời gian học tích lũy
+   */
+  async addStudyTime(userId, duration) {
+    if (duration === undefined || duration <= 0) {
+      throw new Error("Thời gian học không hợp lệ");
+    }
+    const success = await UserRepository.addStudyTime(userId, duration);
+    if (!success) {
+      throw new Error("Cập nhật thời gian học thất bại");
+    }
+    const user = await UserRepository.getUserById(userId);
+    return {
+      success: true,
+      message: "Cập nhật thời gian học thành công",
+      data: user
+    };
+  }
 }
 
 module.exports = new ProfileService();
