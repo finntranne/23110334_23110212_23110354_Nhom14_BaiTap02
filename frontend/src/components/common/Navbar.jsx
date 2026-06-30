@@ -59,7 +59,7 @@ const Navbar = () => {
           : "py-4 shadow-lg"
       }`}>
         <Link to="/" className="flex items-center gap-3 cursor-pointer transition-transform hover:scale-[1.02] no-underline">
-          <div className="w-10 h-10 bg-gradient-to-r from-primary to-primary-hover rounded-[10px] flex items-center justify-center text-[14px] font-bold text-white shadow-[0_4px_12px_rgba(255,79,90,0.35)]">UTE</div>
+          <img src="/logo.jpg" alt="Logo" className="w-10 h-10 object-cover rounded-[10px] shadow-[0_4px_12px_rgba(255,79,90,0.2)]" />
           <div>
             <div className="text-white text-[19px] font-bold tracking-[0.5px]">UTE Tech</div>
             <div className="text-white/80 text-[11px] font-normal opacity-90">Become A Better Developer</div>

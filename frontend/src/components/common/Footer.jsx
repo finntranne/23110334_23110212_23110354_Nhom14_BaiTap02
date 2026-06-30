@@ -6,7 +6,7 @@ const Footer = () => {
     <footer className="bg-[#0f172a] px-16 pt-16 pb-12 max-md:px-8 max-sm:px-6 max-sm:flex-col flex justify-between items-start max-sm:gap-8 border-t border-[rgba(255,255,255,0.06)] text-[#94a3b8]">
       <div className="flex flex-col gap-3.5 max-w-[340px] max-sm:max-w-full">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 bg-gradient-to-r from-[#ff4f5a] to-[#ff7e86] rounded-[10px] flex items-center justify-center text-[14px] font-bold text-white tracking-[-0.5px] shadow-[0_4px_10px_rgba(255,79,90,0.3)]">UTE</div>
+          <img src="/logo.jpg" alt="Logo" className="w-10 h-10 object-cover rounded-[10px] shadow-[0_4px_10px_rgba(255,79,90,0.25)]" />
           <div className="text-white text-[19px] font-bold tracking-[0.5px]">UTE Tech</div>
         </div>
         <p className="text-[13px] text-[#94a3b8] leading-[1.65] opacity-90">
