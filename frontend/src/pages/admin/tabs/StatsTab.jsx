@@ -97,11 +97,13 @@ export default function StatsTab() {
     </div>
   );
 
-  const pieData = cashflow.filter(c => c.total > 0).map(c => ({
-    name: STATUS_LABELS[c.status] || c.status,
-    value: c.total,
-    status: c.status
-  }));
+  const pieData = cashflow
+    .filter(c => c.total > 0 && c.status !== "preparing" && c.status !== "shipping")
+    .map(c => ({
+      name: STATUS_LABELS[c.status] || c.status,
+      value: c.total,
+      status: c.status
+    }));
 
   const revenueChartData = revenueData.map(d => ({ label: d._id, revenue: d.revenue, orders: d.orders }));
   const customerChartData = customers.map(d => ({ label: d._id, count: d.count }));
@@ -191,19 +193,21 @@ export default function StatsTab() {
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
           <h3 className="text-base font-bold text-gray-800 mb-4">📋 Chi tiết dòng tiền</h3>
           <div className="space-y-2 max-h-52 overflow-y-auto">
-            {cashflow.map(item => (
-              <div key={item.status} className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-gray-50">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full flex-shrink-0"
-                    style={{ background: STATUS_COLORS[item.status] || "#94a3b8" }} />
-                  <span className="text-sm text-gray-700">{STATUS_LABELS[item.status]}</span>
+            {cashflow
+              .filter(item => item.status !== "preparing" && item.status !== "shipping")
+              .map(item => (
+                <div key={item.status} className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-gray-50">
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full flex-shrink-0"
+                      style={{ background: STATUS_COLORS[item.status] || "#94a3b8" }} />
+                    <span className="text-sm text-gray-700">{STATUS_LABELS[item.status]}</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-gray-800">{formatVND(item.total)}</p>
+                    <p className="text-xs text-gray-400">{item.count} đơn</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-gray-800">{formatVND(item.total)}</p>
-                  <p className="text-xs text-gray-400">{item.count} đơn</p>
-                </div>
-              </div>
-            ))}
+              ))}
           </div>
         </div>
       </div>

@@ -20,7 +20,7 @@ const CourseGrid = ({ courses, loading, isInitialLoad }) => {
   }
 
   return (
-    <div className="grid grid-cols-4 max-[1120px]:grid-cols-3 max-md:grid-cols-2 max-sm:grid-cols-1 gap-5 w-full">
+    <div className="grid grid-cols-3 max-[1280px]:grid-cols-2 max-sm:grid-cols-1 gap-5 w-full">
       {courses.map((course, idx) => (
         <CourseCard key={`${course.id}-${idx}`} course={course} index={idx} />
       ))}

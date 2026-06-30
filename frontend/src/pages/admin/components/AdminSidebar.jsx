@@ -6,10 +6,13 @@ import { logout } from "../../../redux/slices/authSlice";
 const NAV_ITEMS = [
   { key: "stats", icon: "📊", label: "Thống kê & Phân tích" },
   { key: "products", icon: "📚", label: "Quản lý khóa học" },
+  { key: "users", icon: "👥", label: "Quản lý người dùng" },
   { key: "coupons", icon: "🎟️", label: "Quản lý khuyến mãi" },
   { key: "orders", icon: "💳", label: "Quản lý gói học" },
-  { key: "chat", icon: "💬", label: "Hỗ trợ học viên" },
+  { key: "comments", icon: "⭐", label: "Quản lý đánh giá" },
   { key: "blogs", icon: "✍️", label: "Quản lý bài viết Blog" },
+  { key: "chat", icon: "🎧", label: "Hỗ trợ học viên" },
+
 ];
 
 export default function AdminSidebar({ activeTab }) {
@@ -44,11 +47,10 @@ export default function AdminSidebar({ activeTab }) {
             <button
               key={item.key}
               onClick={() => navigate(`/admin/${item.key}`)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group ${
-                isActive
-                  ? "text-white shadow-lg"
-                  : "text-white/60 hover:text-white hover:bg-white/10"
-              }`}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group ${isActive
+                ? "text-white shadow-lg"
+                : "text-white/60 hover:text-white hover:bg-white/10"
+                }`}
               style={isActive ? {
                 background: "linear-gradient(90deg, rgba(99,102,241,0.9), rgba(139,92,246,0.7))",
                 boxShadow: "0 4px 15px rgba(99,102,241,0.4)"

@@ -29,6 +29,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response?.status === 403 && error.response?.data?.code === "ACCOUNT_BANNED") {
+      // Phát sự kiện tùy chỉnh để Redux store hoặc component lắng nghe
+      window.dispatchEvent(new CustomEvent("account_banned", {
+        detail: { message: error.response.data.message }
+      }));
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401) {
       // Nếu Backend báo lỗi 401 (Chưa xác thực / Hết hạn token)
       localStorage.removeItem('token');

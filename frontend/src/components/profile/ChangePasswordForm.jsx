@@ -19,7 +19,7 @@ const PasswordInput = ({ name, label, value, error, placeholder, showPassword, o
         className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
           error
             ? 'border-red-500 focus:ring-red-500'
-            : 'border-gray-300 focus:ring-blue-500'
+            : 'border-gray-300 focus:ring-[#ff4f5a]/30 focus:border-[#ff4f5a]'
         }`}
       />
       <button
@@ -201,7 +201,7 @@ const ChangePasswordForm = () => {
           onChange={handleChange}
         />
 
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+        <div className="bg-[#FFF1F2]/50 border border-red-100 rounded-lg p-4 mt-4">
           <p className="text-sm text-gray-700 font-semibold mb-2">Yêu cầu mật khẩu:</p>
           <ul className="text-sm text-gray-600 space-y-1">
             <li>✓ Ít nhất 8 ký tự</li>
@@ -217,7 +217,7 @@ const ChangePasswordForm = () => {
           <Button
             type="submit"
             disabled={isLoading}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+            className="flex-1 bg-gradient-to-r from-[#ff4f5a] to-[#ff7e86] hover:opacity-90 text-white shadow-md shadow-red-200"
           >
             {isLoading ? 'Đang xử lý...' : 'Đổi Mật Khẩu'}
           </Button>

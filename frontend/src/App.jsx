@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchCart } from "./redux/slices/cartSlice";
 import { fetchNotifications } from "./redux/slices/notificationSlice";
 import { validateAuthState } from "./redux/slices/authSlice";
+import { setUserBanned } from "./redux/slices/authSlice";
 import { fetchProfile } from "./redux/slices/profileSlice";
 import { Toaster } from "react-hot-toast";
 import { useSocketNotifications } from "./hooks/useSocketNotifications";
@@ -56,6 +57,15 @@ function App() {
       dispatch(fetchProfile());
     }
   }, [isAuthenticated, dispatch]);
+
+  // Lắng nghe event khi tài khoản bị khóa (từ axios interceptor)
+  useEffect(() => {
+    const handleBanned = () => {
+      dispatch(setUserBanned({ isBanned: true }));
+    };
+    window.addEventListener("account_banned", handleBanned);
+    return () => window.removeEventListener("account_banned", handleBanned);
+  }, [dispatch]);
 
   return (
     <BrowserRouter>

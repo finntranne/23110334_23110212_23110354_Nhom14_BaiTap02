@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { fetchCourses, fetchFeaturedCourses } from "../services/courseAPI";
@@ -110,6 +111,8 @@ const parseCourseDetails = (course) => {
 };
 
 const HomePage = () => {
+  const { user } = useSelector((state) => state.auth);
+  const isBanned = user?.isBanned === true;
   const [featuredCourses, setFeaturedCourses] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [reviews, setReviews] = useState([]);

@@ -11,7 +11,7 @@ const STATUS_CONFIG = {
 };
 
 const NEXT_STATUSES = {
-  pending: ["confirmed", "completed", "cancelled"],
+  pending: ["completed", "cancelled"],
   confirmed: ["completed", "cancelled"],
   completed: [],
   cancelled: [],
@@ -22,7 +22,6 @@ const NEXT_STATUSES = {
 const ALL_FILTER_TABS = [
   { key: "all", label: "Tất cả" },
   { key: "pending", label: "Chờ thanh toán" },
-  { key: "confirmed", label: "Đã kích hoạt" },
   { key: "cancel_requested", label: "💬 Yêu cầu hoàn tiền" },
   { key: "cancelled", label: "Đã hủy" },
 ];

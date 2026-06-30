@@ -318,6 +318,10 @@ const CourseDetailPage = () => {
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
+    if (user?.isBanned) {
+      toast.error("Tài khoản của bạn đã bị khóa, không thể đánh giá khóa học!");
+      return;
+    }
     if (reviewRating < 1 || reviewRating > 5) {
       toast.error("Vui lòng chọn số sao từ 1 đến 5");
       return;
@@ -349,6 +353,10 @@ const CourseDetailPage = () => {
 
   const handleUpdateReview = async (e) => {
     e.preventDefault();
+    if (user?.isBanned) {
+      toast.error("Tài khoản của bạn đã bị khóa, không thể cập nhật đánh giá!");
+      return;
+    }
     if (editRating < 1 || editRating > 5) {
       toast.error("Vui lòng chọn số sao từ 1 đến 5");
       return;
@@ -518,6 +526,10 @@ const CourseDetailPage = () => {
                   <>
                     <button
                       onClick={() => {
+                        if (user?.isBanned) {
+                          toast.error("Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ");
+                          return;
+                        }
                         dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
                           .unwrap()
                           .then(() => {
@@ -532,6 +544,10 @@ const CourseDetailPage = () => {
 
                     <button
                       onClick={() => {
+                        if (user?.isBanned) {
+                          toast.error("Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ");
+                          return;
+                        }
                         dispatch(addToCartThunk(courseDetail.id || courseDetail._id))
                           .unwrap()
                           .then(() => toast.success("Đã thêm vào giỏ hàng"))
