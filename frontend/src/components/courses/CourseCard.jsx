@@ -114,7 +114,7 @@ const CourseCard = ({ course, rank, metricType }) => {
       <div className="relative h-[180px] overflow-hidden bg-slate-900 flex-shrink-0">
         {/* Circle logo top-left */}
         <div className="absolute top-3.5 left-3.5 z-10 w-9 h-9 rounded-full bg-[#0c2461] border border-white/20 flex items-center justify-center shadow-md overflow-hidden">
-          <img src="/favicon.svg" className="w-5 h-5 object-contain" onError={(e) => { e.target.src = "/favicon.svg"; }} />
+          <img src="/logo.jpg" className="w-5 h-5 object-contain" onError={(e) => { e.target.src = "/logo.jpg"; }} />
         </div>
 
         <img
@@ -192,7 +192,7 @@ const CourseCard = ({ course, rank, metricType }) => {
 
         <div className="flex items-center gap-2 mb-4">
           <div className="w-8 h-8 rounded-full bg-[#0a192f] flex items-center justify-center overflow-hidden border border-slate-200">
-            <img src="/favicon.svg" className="w-5 h-5 object-contain" />
+            <img src="/logo.jpg" className="w-5 h-5 object-contain" />
           </div>
           <span className="text-[13px] font-bold text-text-navy">Đội Ngũ UTE Tech</span>
         </div>
