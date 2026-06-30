@@ -16,6 +16,7 @@ const Submission = db.Submission;
 const Notification = db.Notification;
 const couponService = require("../services/couponService");
 const { uploadToR2, deleteFromR2, extractFileNameFromUrl } = require("../services/uploadService");
+const { transcodeAndUploadHLS } = require("../services/videoService");
 
 // Helper to calculate course sale price
 function getCourseSalePrice(course) {
@@ -335,6 +336,7 @@ const updateCourse = async (req, res) => {
       startDate,
       endDate,
       schedule,
+      meetLink,
       courseObjectives,
       courseOutcomes,
       courseTargets,
@@ -386,6 +388,7 @@ const updateCourse = async (req, res) => {
     if (startDate !== undefined) course.startDate = startDate;
     if (endDate !== undefined) course.endDate = endDate;
     if (schedule !== undefined) course.schedule = schedule;
+    if (meetLink !== undefined) course.meetLink = meetLink;
 
     if (slug !== undefined) {
       course.slug = slugify(slug.replace(/\+\+/g, "pp").replace(/#/g, "sharp"), {
@@ -1055,8 +1058,13 @@ const uploadFile = async (req, res) => {
       fileName = `${fileType}-${Date.now()}-${req.file.originalname}`;
     }
 
-    const folder = fileType === "blog-thumbnail" ? "documents" : (fileType === "thumbnail" ? "courses" : "");
-    const result = await uploadToR2(req.file.buffer, fileName, mimeType, folder, isUnique);
+    let result;
+    if (fileType === "video") {
+      result = await transcodeAndUploadHLS(req.file.buffer, req.file.originalname);
+    } else {
+      const folder = fileType === "blog-thumbnail" ? "documents" : (fileType === "thumbnail" ? "courses" : "");
+      result = await uploadToR2(req.file.buffer, fileName, mimeType, folder, isUnique);
+    }
 
     if (result.success) {
       return res.status(200).json({

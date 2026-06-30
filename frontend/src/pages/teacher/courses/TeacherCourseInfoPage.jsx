@@ -22,6 +22,7 @@ const EMPTY_FORM = {
   startDate: "",
   endDate: "",
   schedule: "",
+  meetLink: "",
   courseObjectives: [],
   courseOutcomes: [],
   courseTargets: [],
@@ -157,6 +158,7 @@ export default function TeacherCourseInfoPage() {
           startDate: found.startDate ? new Date(found.startDate).toISOString().split('T')[0] : "",
           endDate: found.endDate ? new Date(found.endDate).toISOString().split('T')[0] : "",
           schedule: found.schedule || "",
+          meetLink: found.meetLink || "",
           courseObjectives: found.objectives ? found.objectives.map(o => o.content) : [],
           courseOutcomes: found.outcomes ? found.outcomes.map(o => o.content) : [],
           courseTargets: found.targets ? found.targets.map(t => t.content) : [],
@@ -191,7 +193,7 @@ export default function TeacherCourseInfoPage() {
     }
     if (form.type === "zoom") {
       if (!form.startDate || !form.endDate || !form.schedule?.trim()) {
-        alert("Khóa học Zoom phải có ngày bắt đầu, ngày kết thúc và lịch học!");
+        alert("Khóa học Google Meet phải có ngày bắt đầu, ngày kết thúc và lịch học!");
         return;
       }
     }
@@ -404,6 +406,17 @@ export default function TeacherCourseInfoPage() {
                             ))}
                             <option value="new">+ Nhập danh mục mới...</option>
                           </select>
+
+                          {form.categoryId === "new" && (
+                            <div className="mt-3 animate-fadeIn">
+                              <input
+                                value={form.newCategoryName || ""}
+                                onChange={(e) => setForm({ ...form, newCategoryName: e.target.value })}
+                                placeholder="Nhập tên danh mục mới..."
+                                className="w-full border border-cyan-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white transition shadow-sm"
+                              />
+                            </div>
+                          )}
                         </div>
                         <div>
                           <label className="block text-xs font-bold text-gray-700 mb-1.5">Loại khóa học</label>
@@ -413,63 +426,65 @@ export default function TeacherCourseInfoPage() {
                             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/30"
                           >
                             <option value="video">📹 Video có sẵn</option>
-                            <option value="zoom">🎥 Zoom Live</option>
+                            <option value="zoom">🟢 Google Meet Live</option>
                           </select>
                         </div>
                       </div>
 
                       {form.type === "zoom" && (
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl border border-cyan-100 bg-cyan-50/10">
-                          <div>
-                            <label className="block text-xs font-bold text-gray-755 mb-1.5">
-                              Ngày bắt đầu <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                              type="date"
-                              value={form.startDate}
-                              onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
-                            />
+                        <div className="flex flex-col gap-4 p-4 rounded-xl border border-cyan-100 bg-cyan-50/10">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                              <label className="block text-xs font-bold text-gray-755 mb-1.5">
+                                Ngày bắt đầu <span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="date"
+                                value={form.startDate}
+                                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-gray-755 mb-1.5">
+                                Ngày kết thúc <span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="date"
+                                value={form.endDate}
+                                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-gray-755 mb-1.5">
+                                Lịch học <span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={form.schedule}
+                                onChange={(e) => setForm({ ...form, schedule: e.target.value })}
+                                placeholder="VD: Thứ 2-4-6 từ 19:30"
+                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
+                              />
+                            </div>
                           </div>
                           <div>
                             <label className="block text-xs font-bold text-gray-755 mb-1.5">
-                              Ngày kết thúc <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                              type="date"
-                              value={form.endDate}
-                              onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-                              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-gray-755 mb-1.5">
-                              Lịch học <span className="text-red-500">*</span>
+                              Liên kết học Google Meet trực tiếp (Google Meet URL)
                             </label>
                             <input
                               type="text"
-                              value={form.schedule}
-                              onChange={(e) => setForm({ ...form, schedule: e.target.value })}
-                              placeholder="VD: Thứ 2-4-6 từ 19:30"
+                              value={form.meetLink || ""}
+                              onChange={(e) => setForm({ ...form, meetLink: e.target.value })}
+                              placeholder="Nhập liên kết Google Meet (ví dụ: https://meet.google.com/abc-defg-hij)"
                               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white"
                             />
                           </div>
                         </div>
                       )}
 
-                      {form.categoryId === "new" && (
-                        <div>
-                          <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                            Tên danh mục mới <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            value={form.newCategoryName || ""}
-                            onChange={(e) => setForm({ ...form, newCategoryName: e.target.value })}
-                            placeholder="Nhập tên danh mục mới..."
-                            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-gray-50/30 transition"
-                          />
-                        </div>
-                      )}
+
 
                       <div>
                         <label className="block text-xs font-bold text-gray-700 mb-1.5">Tổng quan khóa học</label>

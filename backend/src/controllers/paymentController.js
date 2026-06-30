@@ -275,154 +275,6 @@ const verifyMockPayment = async (req, res) => {
 };
 
 /**
- * Cancel order immediately (within 30 minutes = refund instantly via VNPay)
- * Only VNPay orders can be refunded immediately
- */
-const cancelOrderImmediately = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const { orderId } = req.params;
-
-    // Find order
-    const order = await Order.findById(orderId).populate('userId');
-    if (!order) {
-      return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
-    }
-
-    // Check authorization
-    if (order.userId._id.toString() !== userId) {
-      return res.status(403).json({ success: false, message: "Không có quyền hủy đơn hàng này" });
-    }
-
-    // Check order status (must be completed or confirmed)
-    if (!["completed", "confirmed"].includes(order.status)) {
-      return res.status(400).json({ success: false, message: "Trạng thái đơn hàng không cho phép hủy" });
-    }
-
-    // Check if within 30 minutes
-    const createdAt = new Date(order.createdAt);
-    const now = new Date();
-    const minutesPassed = (now - createdAt) / (1000 * 60);
-
-    if (minutesPassed > 30) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Đã quá 30 phút kể từ khi mua khóa học. Vui lòng gửi yêu cầu hoàn tiền cho admin." 
-      });
-    }
-
-    // All payment methods can be cancelled within 30 minutes
-    // (VNPay instant refund, others will be processed manually by admin)
-
-    // Update order status to cancelled
-    order.status = 'cancelled';
-    order.updatedAt = Date.now();
-    await order.save();
-
-    // Remove enrollment
-    await Enrollment.deleteMany({
-      userId: order.userId._id,
-      courseId: { $in: order.courseIds }
-    });
-
-    // Create notification for user
-    await Notification.create({
-      userId: order.userId._id,
-      title: "Hủy đơn hàng thành công",
-      message: `Đơn hàng của bạn đã được hủy thành công. Số tiền ${order.amount.toLocaleString("vi-VN")}đ sẽ được hoàn trả vào tài khoản VNPay của bạn trong 3-5 ngày làm việc.`,
-      type: "order",
-      isRead: false
-    });
-
-    return res.json({ 
-      success: true, 
-      message: "Hủy đơn hàng thành công. Tiền sẽ được hoàn trả trong 3-5 ngày.",
-      data: order 
-    });
-  } catch (err) {
-    console.error("cancelOrderImmediately error:", err);
-    return res.status(500).json({ success: false, message: err.message });
-  }
-};
-
-/**
- * Request order cancellation (send request to admin)
- * For orders outside 30 minutes or non-VNPay payments
- */
-const requestCancelOrder = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const { orderId } = req.params;
-    const { reason } = req.body;
-
-    if (!reason || !reason.trim()) {
-      return res.status(400).json({ success: false, message: "Vui lòng nhập lý do hủy đơn hàng" });
-    }
-
-    // Find order
-    const order = await Order.findById(orderId).populate('userId');
-    if (!order) {
-      return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
-    }
-
-    // Check authorization
-    if (order.userId._id.toString() !== userId) {
-      return res.status(403).json({ success: false, message: "Không có quyền gửi yêu cầu này" });
-    }
-
-    // Check order status
-    if (!["completed", "confirmed", "cancel_requested"].includes(order.status)) {
-      return res.status(400).json({ success: false, message: "Trạng thái đơn hàng không cho phép gửi yêu cầu hủy" });
-    }
-
-    // If already requested, update the reason
-    if (order.status === "cancel_requested") {
-      order.cancelReason = reason;
-      order.updatedAt = Date.now();
-      await order.save();
-      return res.json({ 
-        success: true, 
-        message: "Cập nhật lý do hủy thành công. Admin sẽ xem xét yêu cầu của bạn.",
-        data: order 
-      });
-    }
-
-    // Change status to cancel_requested
-    order.status = 'cancel_requested';
-    order.cancelReason = reason;
-    order.updatedAt = Date.now();
-    await order.save();
-
-    // Create notification for user
-    await Notification.create({
-      userId: order.userId._id,
-      title: "Yêu cầu hủy đơn hàng được gửi",
-      message: `Yêu cầu hủy đơn hàng của bạn đã được gửi đến admin. Vui lòng chờ xử lý. Chúng tôi sẽ thông báo kết quả cho bạn qua email.`,
-      type: "order",
-      isRead: false
-    });
-
-    // Create notification for admin
-    await Notification.create({
-      userId: null, // Admin notification
-      title: "Yêu cầu hủy đơn hàng từ học viên",
-      message: `Học viên ${order.userId.fullName} (${order.userId.email}) yêu cầu hủy đơn hàng #${order._id.toString().slice(-8).toUpperCase()}. Giá trị: ${order.amount.toLocaleString("vi-VN")}đ. Lý do: ${reason}`,
-      type: "order",
-      isRead: false
-    });
-
-    return res.json({ 
-      success: true, 
-      message: "Gửi yêu cầu hủy thành công. Admin sẽ xem xét trong thời gian sớm nhất.",
-      data: order 
-    });
-  } catch (err) {
-    console.error("requestCancelOrder error:", err);
-    return res.status(500).json({ success: false, message: err.message });
-  }
-};
-
-/**
  * Get orders of the current user related to their courses
  */
 const getUserOrders = async (req, res) => {
@@ -432,23 +284,7 @@ const getUserOrders = async (req, res) => {
     // Get all orders for this user
     const orders = await Order.find({ userId }).lean().sort({ createdAt: -1 });
 
-    // Format orders with time information
-    const formattedOrders = orders.map(order => {
-      const createdAt = new Date(order.createdAt);
-      const now = new Date();
-      const minutesPassed = (now - createdAt) / (1000 * 60);
-      // Instant cancellation: within 30 minutes, any payment method
-      const canCancelImmediately = minutesPassed <= 30 && ["completed", "confirmed"].includes(order.status);
-
-      return {
-        ...order,
-        minutesPassed: Math.round(minutesPassed),
-        canCancelImmediately,
-        canRequestCancel: ["completed", "confirmed", "cancel_requested"].includes(order.status)
-      };
-    });
-
-    return res.json({ success: true, data: formattedOrders });
+    return res.json({ success: true, data: orders });
   } catch (err) {
     console.error("getUserOrders error:", err);
     return res.status(500).json({ success: false, message: err.message });
@@ -481,8 +317,6 @@ module.exports = {
   handleVNPayIpn,
   handleVNPayReturn,
   verifyMockPayment,
-  cancelOrderImmediately,
-  requestCancelOrder,
   getUserOrders,
   getVietQRConfig
 };

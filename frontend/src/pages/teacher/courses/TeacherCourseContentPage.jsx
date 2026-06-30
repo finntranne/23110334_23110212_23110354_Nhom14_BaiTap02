@@ -353,15 +353,7 @@ export default function TeacherCourseContentPage() {
                                     placeholder="Tên bài học..."
                                     className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
                                   />
-                                  {editLessonForm.type === "video" && (
-                                    <input
-                                      type="text"
-                                      placeholder="Thời lượng (phút)..."
-                                      value={editLessonForm.duration || ""}
-                                      onChange={(e) => setEditLessonForm({ ...editLessonForm, duration: e.target.value })}
-                                      className="w-32 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                                    />
-                                  )}
+
                                   <select
                                     value={editLessonForm.type}
                                     onChange={(e) => {
@@ -500,15 +492,7 @@ export default function TeacherCourseContentPage() {
                                 placeholder="Tên bài học..."
                                 className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
                               />
-                              {newLesson.type === "video" && (
-                                <input
-                                  type="text"
-                                  placeholder="Thời lượng (phút)..."
-                                  value={newLesson.duration || ""}
-                                  onChange={(e) => setNewLesson({ ...newLesson, duration: e.target.value })}
-                                  className="w-32 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                                />
-                              )}
+
                               <select
                                 value={newLesson.type}
                                 onChange={(e) => {

@@ -31,6 +31,7 @@ const CourseSchema = new mongoose.Schema({
   endDate: Date,
 
   schedule: String,
+  meetLink: { type: String, default: "" },
   isFeatured: { type: Boolean, default: false },
   isNew: { type: Boolean, default: false },
   isBestSeller: { type: Boolean, default: false },

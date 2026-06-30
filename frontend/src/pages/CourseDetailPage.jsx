@@ -1323,6 +1323,19 @@ const CourseDetailPage = () => {
                     ></iframe>
                   );
                 } else if (previewLesson.videoUrl) {
+                  if (courseDetail.type === 'zoom') {
+                    return (
+                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-4 bg-slate-950">
+                        <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-450">
+                          <span className="text-3xl">🟢</span>
+                        </div>
+                        <h4 className="text-lg font-bold text-white font-sans">Lớp học Google Meet trực tuyến</h4>
+                        <p className="text-slate-450 text-xs max-w-sm font-medium">
+                          Đây là buổi học trực tuyến qua Google Meet. Vui lòng đăng ký khóa học để nhận liên kết tham gia phòng học trực tiếp cùng giảng viên!
+                        </p>
+                      </div>
+                    );
+                  }
                   return (
                     <video
                       id="preview-video-player"
