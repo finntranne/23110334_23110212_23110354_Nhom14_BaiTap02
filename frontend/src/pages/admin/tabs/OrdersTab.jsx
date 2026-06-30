@@ -4,7 +4,7 @@ import { fetchAdminOrders, updateOrderStatus, approveCancelOrder, rejectCancelOr
 const STATUS_CONFIG = {
   pending: { label: "Chờ thanh toán", color: "bg-amber-100 text-amber-700", dot: "bg-amber-500" },
   confirmed: { label: "Đã kích hoạt", color: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
-  completed: { label: "Đã giao", color: "bg-gray-100 text-gray-600", dot: "bg-gray-400" },
+  completed: { label: "Đã thanh toán", color: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
   cancelled: { label: "Đã hủy", color: "bg-red-100 text-red-600", dot: "bg-red-500" },
   failed: { label: "Thất bại", color: "bg-red-100 text-red-600", dot: "bg-red-500" },
   cancel_requested: { label: "Yêu cầu hoàn tiền", color: "bg-indigo-100 text-indigo-700", dot: "bg-indigo-500" },
@@ -22,7 +22,6 @@ const NEXT_STATUSES = {
 const ALL_FILTER_TABS = [
   { key: "all", label: "Tất cả" },
   { key: "pending", label: "Chờ thanh toán" },
-  { key: "cancel_requested", label: "💬 Yêu cầu hoàn tiền" },
   { key: "cancelled", label: "Đã hủy" },
 ];
 
@@ -153,28 +152,12 @@ export default function OrdersTab() {
                             ))}
                           </select>
                         )}
-                        {/* Cancel request actions */}
-                        {isCancelReq && (
-                          <>
-                            <button onClick={() => setViewReason(order)}
-                              className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition-colors">
-                              Xem lý do
-                            </button>
-                            <button onClick={() => handleApproveCancel(order._id)} disabled={submitting}
-                              className="px-2.5 py-1 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition-colors disabled:opacity-60">
-                              Duyệt hoàn tiền
-                            </button>
-                            <button onClick={() => { setRejectModal(order); setRejectReason(""); }}
-                              className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition-colors">
-                              Từ chối
-                            </button>
-                          </>
-                        )}
+                        {/* Chức năng duyệt hoàn tiền từ yêu cầu hủy đã được gỡ bỏ */}
                         {order.status === "completed" && (
                           <span className="text-emerald-600 text-xs font-semibold">✓ Hoàn thành</span>
                         )}
                         {(order.status === "cancelled" || order.status === "failed") && (
-                          <span className="text-red-500 text-xs font-semibold">✗ Đã hoàn tiền / Hủy</span>
+                          <span className="text-red-500 text-xs font-semibold">✗ Đã hủy</span>
                         )}
                       </div>
                     </td>

@@ -21,10 +21,4 @@ router.get("/verify-mock", paymentController.verifyMockPayment);
 // Get all orders of current user - Requires login
 router.get("/my-orders", authenticate, paymentController.getUserOrders);
 
-// Cancel order immediately (within 30 minutes) - Requires login
-router.put("/orders/:orderId/cancel-immediately", authenticate, paymentController.cancelOrderImmediately);
-
-// Request order cancellation (send to admin) - Requires login
-router.put("/orders/:orderId/request-cancel", authenticate, paymentController.requestCancelOrder);
-
 module.exports = router;

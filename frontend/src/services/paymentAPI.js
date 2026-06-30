@@ -41,25 +41,6 @@ export const getUserOrders = async () => {
 };
 
 /**
- * Cancel order immediately (within 30 minutes)
- * @param {string} orderId - Order ID to cancel
- */
-export const cancelOrderImmediately = async (orderId) => {
-  const response = await api.put(`/payment/orders/${orderId}/cancel-immediately`);
-  return response.data;
-};
-
-/**
- * Request order cancellation (send to admin)
- * @param {string} orderId - Order ID to request cancellation for
- * @param {string} reason - Reason for cancellation request
- */
-export const requestCancelOrder = async (orderId, reason) => {
-  const response = await api.put(`/payment/orders/${orderId}/request-cancel`, { reason });
-  return response.data;
-};
-
-/**
  * Get VietQR banking configuration from backend
  */
 export const getVietQRConfig = async () => {
