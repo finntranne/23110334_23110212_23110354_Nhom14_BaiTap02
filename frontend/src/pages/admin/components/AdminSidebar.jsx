@@ -28,9 +28,7 @@ export default function AdminSidebar({ activeTab }) {
       {/* Logo */}
       <div className="px-6 pt-8 pb-6 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-lg font-bold shadow-lg">
-            🎓
-          </div>
+          <img src="/logo.jpg" alt="Logo" className="w-10 h-10 object-cover rounded-xl shadow-lg border border-white/10" />
           <div>
             <p className="text-white font-bold text-sm leading-tight">UTE Tech</p>
             <p className="text-indigo-300 text-xs">Admin Dashboard</p>

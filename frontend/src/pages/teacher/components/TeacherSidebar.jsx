@@ -26,12 +26,7 @@ export default function TeacherSidebar({ activeTab }) {
       {/* Logo */}
       <div className="px-6 pt-8 pb-6 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-lg font-bold shadow-lg"
-            style={{ background: "linear-gradient(135deg, #06b6d4, #3b82f6)" }}
-          >
-            👨‍🏫
-          </div>
+          <img src="/logo.jpg" alt="Logo" className="w-10 h-10 object-cover rounded-xl shadow-lg border border-white/10" />
           <div>
             <p className="text-white font-bold text-sm leading-tight">UTE Tech</p>
             <p className="text-cyan-300 text-xs">Teacher Dashboard</p>
