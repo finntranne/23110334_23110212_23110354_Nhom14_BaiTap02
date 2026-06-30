@@ -101,6 +101,12 @@ app.get(/^\/api\/r2-file\/(.+)$/, async (req, res) => {
     if (fileKey.toLowerCase().endsWith(".pdf")) {
       contentType = "application/pdf";
       res.set("Content-Disposition", "inline");
+    } else if (fileKey.toLowerCase().endsWith(".m3u8")) {
+      contentType = "application/x-mpegURL";
+      res.set("Content-Disposition", "inline");
+    } else if (fileKey.toLowerCase().endsWith(".ts")) {
+      contentType = "video/MP2T";
+      res.set("Content-Disposition", "inline");
     } else if (/\.(png|jpg|jpeg|gif|webp|svg)$/i.test(fileKey)) {
       res.set("Content-Disposition", "inline");
     } else {

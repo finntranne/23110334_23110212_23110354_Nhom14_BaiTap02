@@ -1324,7 +1324,7 @@ const CourseLearningPage = () => {
                         {/* Quality Switcher */}
                         <div className="flex items-center gap-3">
                           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Chất lượng:</span>
-                          {videoQualities.length > 0 ? (
+                          {videoQualities.length > 0 && videoQualities.some(q => q.height > 0) ? (
                             <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800/80">
                               <button
                                 onClick={() => {
@@ -1366,7 +1366,7 @@ const CourseLearningPage = () => {
                           ) : (
                             <span className="text-xs font-semibold text-slate-500 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800/60 flex items-center gap-1.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                              Tự động (Chất lượng gốc MP4)
+                              {activeLesson.videoUrl?.includes(".m3u8") ? "Tự động (Luồng HLS)" : "Tự động (Chất lượng gốc MP4)"}
                             </span>
                           )}
                         </div>
