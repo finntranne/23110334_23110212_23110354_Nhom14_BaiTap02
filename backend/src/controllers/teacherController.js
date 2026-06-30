@@ -1109,43 +1109,6 @@ function mapErrorToResponse(res, err) {
   return res.status(500).json({ success: false, message: msg });
 }
 
-const getTeacherCoupons = async (req, res) => {
-  try {
-    const coupons = await couponService.getCoupons(req.user.id);
-    return res.json({ success: true, data: coupons });
-  } catch (err) {
-    return mapErrorToResponse(res, err);
-  }
-};
-
-const createTeacherCoupon = async (req, res) => {
-  try {
-    const coupon = await couponService.createCoupon(req.body, req.user.id);
-    return res.status(201).json({ success: true, data: coupon });
-  } catch (err) {
-    return mapErrorToResponse(res, err);
-  }
-};
-
-const updateTeacherCoupon = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const coupon = await couponService.updateCoupon(id, req.body, req.user.id);
-    return res.json({ success: true, data: coupon });
-  } catch (err) {
-    return mapErrorToResponse(res, err);
-  }
-};
-
-const deleteTeacherCoupon = async (req, res) => {
-  try {
-    await couponService.deleteCoupon(req.params.id, req.user.id);
-    return res.json({ success: true, message: "Đã xóa mã giảm giá" });
-  } catch (err) {
-    return mapErrorToResponse(res, err);
-  }
-};
-
 module.exports = {
   getStats,
   getCourses,
@@ -1170,9 +1133,5 @@ module.exports = {
   createAnnouncement,
   deleteAnnouncement,
   getCategories,
-  getTeacherCoupons,
-  createTeacherCoupon,
-  updateTeacherCoupon,
-  deleteTeacherCoupon,
   uploadFile,
 };

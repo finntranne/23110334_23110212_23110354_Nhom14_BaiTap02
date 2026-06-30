@@ -10,12 +10,20 @@ class CouponRepository {
   async getCoupons(filter = {}) {
     return await Coupon.find(filter)
       .sort({ createdAt: -1 })
+      .populate("courseIds", "title")
+      .populate("categoryIds", "name")
+      .populate("teacherIds", "fullName email")
       .populate("createdBy", "fullName email")
       .lean();
   }
 
   async getCouponById(id) {
-    return await Coupon.findById(id).lean();
+    return await Coupon.findById(id)
+      .populate("courseIds", "title")
+      .populate("categoryIds", "name")
+      .populate("teacherIds", "fullName email")
+      .populate("createdBy", "fullName email")
+      .lean();
   }
 
   /**

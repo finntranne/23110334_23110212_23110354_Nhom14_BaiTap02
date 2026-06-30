@@ -6,7 +6,6 @@ import { logout } from "../../../redux/slices/authSlice";
 const NAV_ITEMS = [
   { key: "stats", icon: "📊", label: "Thống kê cá nhân" },
   { key: "courses", icon: "📚", label: "Quản lý khóa học" },
-  { key: "coupons", icon: "🏷️", label: "Quản lý coupon" },
   { key: "students", icon: "👨‍🎓", label: "Quản lý học viên" },
   { key: "interaction", icon: "💬", label: "Tương tác & Hỗ trợ" },
 ];

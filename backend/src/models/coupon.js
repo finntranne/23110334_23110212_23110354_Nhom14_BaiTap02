@@ -47,6 +47,23 @@ const CouponSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"
   }],
+  applicableType: {
+    type: String,
+    enum: ["all", "course", "category", "teacher"],
+    default: "all"
+  },
+  courseIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Course"
+  }],
+  categoryIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Category"
+  }],
+  teacherIds: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User"
+  }],
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"
