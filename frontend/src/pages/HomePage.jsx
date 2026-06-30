@@ -17,7 +17,7 @@ const MOCK_STATS = [
 const MOCK_CATEGORIES = [
   { id: 1, title: "Khóa Học Zoom", count: "12 Khóa Học", icon: "💻", desc: "Học trực tiếp cùng Mentor", link: "/courses", color: "from-[#FFEAEB] to-[#FFF1F2] text-primary border-[#FFE2E4]" },
   { id: 2, title: "Khóa Học Video", count: "8 Khóa Học", icon: "📹", desc: "Tự học chủ động linh hoạt", link: "/courses", color: "from-[#E6F1FC] to-[#F0F7FF] text-[#185FA5] border-[#D0E6FC]" },
-  { id: 3, title: "Blog Lập Trình", count: "1000+ Bài Viết", icon: "✍️", desc: "Chia sẻ kiến thức bổ ích", link: "#blog", color: "from-[#EAF7EE] to-[#F1FAF4] text-[#2D9D53] border-[#D2EFE0]" },
+  { id: 3, title: "Blog Lập Trình", count: "1000+ Bài Viết", icon: "✍️", desc: "Chia sẻ kiến thức bổ ích", link: "/blogs", color: "from-[#EAF7EE] to-[#F1FAF4] text-[#2D9D53] border-[#D2EFE0]" },
   { id: 4, title: "Web Chấm Bài (OJ)", count: "Chấm tự động", icon: "🤖", desc: "Luyện code chuẩn Hackerrank", link: "http://oj.28tech.com.vn/", color: "from-[#F3E8FF] to-[#FAF5FF] text-[#8B5CF6] border-[#E9D5FF]" },
   { id: 5, title: "Fanpage Facebook", count: "57K+ Follower", icon: "👥", desc: "Cập nhật thông tin nhanh nhất", link: "https://www.facebook.com/28TechAndEdu", color: "from-[#E8F2FE] to-[#F3F8FF] text-[#1877F2] border-[#D0E4FC]" },
   { id: 6, title: "Kênh Youtube", count: "108K+ Sub", icon: "📺", desc: "Video bài giảng hoàn toàn miễn phí", link: "https://www.youtube.com/28tech_", color: "from-[#FFEBEB] to-[#FFF2F2] text-[#FF0000] border-[#FFD2D2]" }

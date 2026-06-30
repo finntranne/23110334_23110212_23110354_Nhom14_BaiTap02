@@ -23,8 +23,11 @@ import CourseDetailPage from "./pages/CourseDetailPage";
 import CourseLearningPage from "./pages/CourseLearningPage";
 import CartPage from "./pages/CartPage";
 import PaymentResultPage from "./pages/PaymentResultPage";
+import BlogsPage from "./pages/BlogsPage";
+import BlogDetailPage from "./pages/BlogDetailPage";
 import AdminPage from "./pages/admin/AdminPage";
 import AdminCourseFormPage from "./pages/admin/AdminCourseFormPage";
+import AdminBlogFormPage from "./pages/admin/AdminBlogFormPage";
 import TeacherPage from "./pages/teacher/TeacherPage";
 import TeacherCourseInfoPage from "./pages/teacher/courses/TeacherCourseInfoPage";
 import TeacherCourseContentPage from "./pages/teacher/courses/TeacherCourseContentPage";
@@ -90,12 +93,18 @@ function App() {
         {/* Payment Result */}
         <Route path="/payment-result" element={<PaymentResultPage />} />
 
+        {/* Blogs */}
+        <Route path="/blogs" element={<BlogsPage />} />
+        <Route path="/blog/:slug" element={<BlogDetailPage />} />
+
         <Route path="/courses" element={<CoursesPage />} />
 
         {/* Admin */}
         <Route path="/admin" element={<Navigate to="/admin/stats" replace />} />
         <Route path="/admin/products/new" element={<AdminCourseFormPage />} />
         <Route path="/admin/products/edit/:slug" element={<AdminCourseFormPage />} />
+        <Route path="/admin/blogs/new" element={<AdminBlogFormPage />} />
+        <Route path="/admin/blogs/edit/:id" element={<AdminBlogFormPage />} />
         <Route path="/admin/:tab" element={<AdminPage />} />
 
         {/* Teacher */}

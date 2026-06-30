@@ -27,6 +27,8 @@ const db = {
   Announcement: require("./announcement"),
   Submission: require("./submission"),
   Message: require("./message"),
+  Blog: require("./blog"),
+  BlogSubmission: require("./blogSubmission"),
   connectDB,
   mongoose
 };

@@ -97,6 +97,9 @@ router.use("/cart", require("./cartRoutes"));
 // PAYMENT
 router.use("/payment", require("./paymentRoutes"));
 
+// BLOGS
+router.use("/blogs", require("./blogRoutes"));
+
 router.get("/my-courses", authenticate, require("../controllers/enrollmentController").getMyEnrollments);
 router.put("/my-courses/:courseId/progress", authenticate, require("../controllers/enrollmentController").updateProgress);
 router.post("/my-courses/:courseId/lessons/:lessonId/submit-quiz", authenticate, require("../controllers/enrollmentController").submitQuiz);

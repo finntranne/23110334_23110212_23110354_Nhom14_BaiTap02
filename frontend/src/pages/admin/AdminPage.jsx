@@ -8,6 +8,7 @@ import ProductsTab from "./tabs/ProductsTab";
 import CouponsTab from "./tabs/CouponsTab";
 import OrdersTab from "./tabs/OrdersTab";
 import ChatTab from "./tabs/ChatTab";
+import BlogsTab from "./tabs/BlogsTab";
 
 const TAB_COMPONENTS = {
   stats: StatsTab,
@@ -15,6 +16,7 @@ const TAB_COMPONENTS = {
   coupons: CouponsTab,
   orders: OrdersTab,
   chat: ChatTab,
+  blogs: BlogsTab,
 };
 
 export default function AdminPage() {

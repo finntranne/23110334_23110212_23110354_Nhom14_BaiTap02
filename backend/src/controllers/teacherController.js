@@ -1038,7 +1038,7 @@ const uploadFile = async (req, res) => {
     let fileName;
     let isUnique = false;
 
-    if (fileType === "thumbnail" && slug) {
+    if ((fileType === "thumbnail" || fileType === "blog-thumbnail") && slug) {
       const parts = req.file.originalname.split('.');
       const extension = parts.length > 1 ? parts.pop().toLowerCase() : 'jpg';
 
@@ -1055,7 +1055,7 @@ const uploadFile = async (req, res) => {
       fileName = `${fileType}-${Date.now()}-${req.file.originalname}`;
     }
 
-    const folder = fileType === "thumbnail" ? "courses" : "";
+    const folder = fileType === "blog-thumbnail" ? "documents" : (fileType === "thumbnail" ? "courses" : "");
     const result = await uploadToR2(req.file.buffer, fileName, mimeType, folder, isUnique);
 
     if (result.success) {

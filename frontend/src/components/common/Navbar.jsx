@@ -85,7 +85,15 @@ const Navbar = () => {
           >
             Khóa học
           </Link>
-          <a href="#blog" className="text-white/90 text-[14.5px] font-medium no-underline hover:text-white transition-colors">Blog</a>
+          <Link
+            to="/blogs"
+            className={`text-[14.5px] no-underline relative pb-1.5 transition-all duration-300 ${activePath === "/blogs"
+                ? "text-white font-semibold after:scale-x-100"
+                : "text-white/90 font-medium hover:text-white after:scale-x-0 hover:after:scale-x-100"
+              } after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-primary after:transition-transform after:duration-300`}
+          >
+            Blog
+          </Link>
           <a href="#tutorial" className="text-white/90 text-[14.5px] font-medium no-underline hover:text-white transition-colors">Tutorial</a>
           <a href="http://oj.28tech.com.vn/" target="_blank" rel="noreferrer" className="text-white/90 text-[14.5px] font-medium no-underline hover:text-white transition-colors">Web Chấm Bài</a>
         </div>

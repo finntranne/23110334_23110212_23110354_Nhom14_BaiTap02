@@ -29,7 +29,7 @@ const renderStars = (rating) => {
 };
 
 const parseCourseDetails = (course) => {
-  let lessonCount = course.lessonCount || 40;
+  let lessonCount = course.lessonCount || 0;
   if (course.description && course.description.includes("bài")) {
     const match = course.description.match(/(\d+)\s*bài/);
     if (match) lessonCount = match[1];
