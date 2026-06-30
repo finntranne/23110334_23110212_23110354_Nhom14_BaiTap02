@@ -26,8 +26,12 @@ const couponValidationSchema = Joi.object({
     "date.greater": "Ngày hết hạn phải lớn hơn thời điểm hiện tại"
   }),
   isActive: Joi.boolean().default(true),
-  scope: Joi.string().valid("all", "specific").default("all"),
-  userIds: Joi.array().items(Joi.string()).default([])
+  
+  // New Admin fields:
+  applicableType: Joi.string().valid("all", "course", "category", "teacher").default("all"),
+  courseIds: Joi.array().items(Joi.string()).default([]),
+  categoryIds: Joi.array().items(Joi.string()).default([]),
+  teacherIds: Joi.array().items(Joi.string()).default([])
 });
 
 class CouponService {
@@ -87,8 +91,10 @@ class CouponService {
 
     const dataToSave = {
       ...validatedData,
-      scope: couponData.scope || "all",
-      userIds: (couponData.scope === "specific" ? (couponData.userIds || []) : []),
+      applicableType: couponData.applicableType || "all",
+      courseIds: couponData.applicableType === "course" ? (couponData.courseIds || []) : [],
+      categoryIds: couponData.applicableType === "category" ? (couponData.categoryIds || []) : [],
+      teacherIds: couponData.applicableType === "teacher" ? (couponData.teacherIds || []) : [],
       createdBy: creatorId
     };
 
@@ -131,9 +137,15 @@ class CouponService {
     }
 
     // Pick only fields that can be updated to prevent overwriting metadata/createdBy
-    const resolvedScope = couponData.scope !== undefined ? couponData.scope : (existing.scope || "all");
-    const resolvedUserIds = resolvedScope === "specific"
-      ? (couponData.userIds !== undefined ? couponData.userIds : (existing.userIds || []))
+    const resolvedApplicableType = couponData.applicableType !== undefined ? couponData.applicableType : (existing.applicableType || "all");
+    const resolvedCourseIds = resolvedApplicableType === "course"
+      ? (couponData.courseIds !== undefined ? couponData.courseIds : (existing.courseIds || []))
+      : [];
+    const resolvedCategoryIds = resolvedApplicableType === "category"
+      ? (couponData.categoryIds !== undefined ? couponData.categoryIds : (existing.categoryIds || []))
+      : [];
+    const resolvedTeacherIds = resolvedApplicableType === "teacher"
+      ? (couponData.teacherIds !== undefined ? couponData.teacherIds : (existing.teacherIds || []))
       : [];
 
     const updatePayload = {
@@ -144,8 +156,10 @@ class CouponService {
       maxUsage: validatedData.maxUsage,
       expiresAt: validatedData.expiresAt,
       isActive: validatedData.isActive,
-      scope: resolvedScope,
-      userIds: resolvedUserIds
+      applicableType: resolvedApplicableType,
+      courseIds: resolvedCourseIds,
+      categoryIds: resolvedCategoryIds,
+      teacherIds: resolvedTeacherIds
     };
 
     return await CouponRepository.updateCoupon(couponId, updatePayload);
@@ -191,13 +205,7 @@ class CouponService {
     const db = require("../models");
 
     // 1. Tìm coupon hoạt động
-    const coupon = await db.Coupon.findOne({ code: couponCode.toUpperCase().trim(), isActive: true })
-      .populate({
-        path: "createdBy",
-        populate: {
-          path: "roleId"
-        }
-      });
+    const coupon = await db.Coupon.findOne({ code: couponCode.toUpperCase().trim(), isActive: true });
 
     if (!coupon) {
       throw new Error("Mã giảm giá không tồn tại hoặc đã bị vô hiệu hóa");
@@ -219,26 +227,25 @@ class CouponService {
       throw new Error("Không tìm thấy các khóa học đã chọn");
     }
 
-    // 3. Phân quyền và lọc các khóa học đủ điều kiện
-    const creator = coupon.createdBy;
-    if (!creator) {
-      throw new Error("Không xác định được người tạo mã giảm giá");
-    }
-
-    const creatorRole = creator.roleId?.name?.toLowerCase() || "";
-    const isAdmin = creatorRole === "admin";
-
+    // 3. Lọc các khóa học đủ điều kiện
     let eligibleCourses = [];
-    if (isAdmin) {
+    const applicableType = coupon.applicableType || "all";
+
+    if (applicableType === "all") {
       eligibleCourses = courses;
-    } else {
-      eligibleCourses = courses.filter(course =>
-        course.teacherId && course.teacherId.toString() === creator._id.toString()
-      );
+    } else if (applicableType === "course") {
+      const allowedCourseIds = (coupon.courseIds || []).map(id => id.toString());
+      eligibleCourses = courses.filter(course => allowedCourseIds.includes(course._id.toString()));
+    } else if (applicableType === "category") {
+      const allowedCategoryIds = (coupon.categoryIds || []).map(id => id.toString());
+      eligibleCourses = courses.filter(course => course.categoryId && allowedCategoryIds.includes(course.categoryId.toString()));
+    } else if (applicableType === "teacher") {
+      const allowedTeacherIds = (coupon.teacherIds || []).map(id => id.toString());
+      eligibleCourses = courses.filter(course => course.teacherId && allowedTeacherIds.includes(course.teacherId.toString()));
     }
 
     if (eligibleCourses.length === 0) {
-      throw new Error("Mã giảm giá này chỉ áp dụng cho các khóa học của giáo viên tạo ra nó");
+      throw new Error("Mã giảm giá này không áp dụng cho bất kỳ khóa học nào được chọn");
     }
 
     // 4. Tính toán số tiền

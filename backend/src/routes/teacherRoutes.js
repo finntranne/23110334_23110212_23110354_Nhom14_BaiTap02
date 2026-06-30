@@ -41,11 +41,7 @@ router.get("/announcements", teacherController.getAnnouncements);
 router.post("/announcements", teacherController.createAnnouncement);
 router.delete("/announcements/:id", teacherController.deleteAnnouncement);
 
-// Coupons
-router.get("/coupons", teacherController.getTeacherCoupons);
-router.post("/coupons", teacherController.createTeacherCoupon);
-router.put("/coupons/:id", teacherController.updateTeacherCoupon);
-router.delete("/coupons/:id", teacherController.deleteTeacherCoupon);
+// Coupons (Removed - Teacher no longer manages coupons)
 
 // Categories
 router.get("/categories", teacherController.getCategories);
