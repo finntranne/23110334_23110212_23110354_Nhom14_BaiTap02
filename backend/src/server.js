@@ -32,9 +32,15 @@ const app = express();
 const httpServer = http.createServer(app);
 
 // ========== DATABASE CONNECT ==========
+const redisService = require("./services/redisService");
+
 db.connectDB()
   .then(() => {
     console.log("Database connected successfully");
+    // Connect to Redis
+    redisService.connectRedis().catch((err) => {
+      console.error("Redis startup connection failed:", err.message);
+    });
   })
   .catch((error) => {
     console.error("Database connection failed:", error);

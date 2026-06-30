@@ -1,0 +1,167 @@
+const redis = require("redis");
+
+const redisUrl = process.env.REDIS_URL || "redis://127.0.0.1:6379";
+const redisTTL = parseInt(process.env.REDIS_TTL, 10) || 1800; // Default 30 mins
+const maxMemory = process.env.REDIS_MAXMEMORY || "100mb";
+const maxMemoryPolicy = process.env.REDIS_MAXMEMORY_POLICY || "allkeys-lru";
+
+let client = null;
+
+const connectRedis = async () => {
+  if (client) return client;
+
+  client = redis.createClient({
+    url: redisUrl,
+    socket: {
+      reconnectStrategy: (retries) => {
+        // Hạn chế số lần thử lại tối đa hoặc thời gian giãn cách để tránh nghẽn log
+        console.log(`[Redis] Đang thử kết nối lại... Lần ${retries}`);
+        return Math.min(retries * 50, 2000);
+      }
+    }
+  });
+
+  client.on("error", (err) => {
+    console.error("🔴 [Redis] Lỗi kết nối:", err.message);
+  });
+
+  client.on("connect", () => {
+    console.log("🟢 [Redis] Đang thiết lập kết nối...");
+  });
+
+  client.on("ready", async () => {
+    console.log("🟢 [Redis] Kết nối thành công và sẵn sàng!");
+    // Cấu hình maxmemory & maxmemory-policy
+    try {
+      await client.configSet("maxmemory", maxMemory);
+      console.log(`✓ [Redis] Thiết lập cấu hình maxmemory: ${maxMemory}`);
+    } catch (err) {
+      console.warn(`⚠️ [Redis] Không thể thiết lập CONFIG maxmemory (có thể do phân quyền server):`, err.message);
+    }
+
+    try {
+      await client.configSet("maxmemory-policy", maxMemoryPolicy);
+      console.log(`✓ [Redis] Thiết lập cấu hình maxmemory-policy: ${maxMemoryPolicy}`);
+    } catch (err) {
+      console.warn(`⚠️ [Redis] Không thể thiết lập CONFIG maxmemory-policy (có thể do phân quyền server):`, err.message);
+    }
+  });
+
+  try {
+    await client.connect();
+  } catch (err) {
+    console.error("🔴 [Redis] Không thể kết nối tới server Redis:", err.message);
+  }
+
+  return client;
+};
+
+// Key format: cart:userId
+const getCartKey = (userId) => `cart:${userId}`;
+
+/**
+ * Cache-Aside: Đọc dữ liệu giỏ hàng từ Redis.
+ * Tự động gia hạn TTL nếu tìm thấy dữ liệu.
+ */
+const getCart = async (userId) => {
+  try {
+    if (!client || !client.isOpen) {
+      await connectRedis();
+    }
+    const key = getCartKey(userId);
+    const data = await client.get(key);
+    if (data) {
+      // Gia hạn TTL
+      await client.expire(key, redisTTL);
+      console.log(`[Redis Cache Hit] Giỏ hàng của user ${userId} được tải từ Redis.`);
+      return JSON.parse(data);
+    }
+    console.log(`[Redis Cache Miss] Giỏ hàng của user ${userId} chưa có trong cache.`);
+    return null;
+  } catch (err) {
+    console.error("Lỗi khi đọc giỏ hàng từ Redis:", err);
+    return null;
+  }
+};
+
+/**
+ * Lưu giỏ hàng vào Redis với TTL.
+ * Không cache giỏ hàng rỗng.
+ */
+const setCart = async (userId, cartId, items) => {
+  try {
+    if (!client || !client.isOpen) {
+      await connectRedis();
+    }
+    const key = getCartKey(userId);
+    if (!items || items.length === 0) {
+      // Không cache giỏ hàng rỗng, xóa key nếu đã tồn tại
+      await client.del(key);
+      console.log(`[Redis Cache] Giỏ hàng của user ${userId} rỗng, đã xóa khỏi cache.`);
+      return;
+    }
+
+    // Chỉ lưu dữ liệu tối thiểu
+    const minimalItems = items.map(item => ({
+      courseId: item.courseId.toString(),
+      addedAt: item.createdAt || item.addedAt || new Date().toISOString(),
+      cartItemId: item._id ? item._id.toString() : (item.cartItemId ? item.cartItemId.toString() : undefined)
+    }));
+
+    const value = {
+      cartId: cartId.toString(),
+      items: minimalItems
+    };
+
+    await client.set(key, JSON.stringify(value), {
+      EX: redisTTL
+    });
+    console.log(`[Redis Cache Set] Lưu thành công giỏ hàng của user ${userId} vào Redis với TTL ${redisTTL}s.`);
+  } catch (err) {
+    console.error("Lỗi khi lưu giỏ hàng vào Redis:", err);
+  }
+};
+
+/**
+ * Xóa key cache
+ */
+const deleteCart = async (userId) => {
+  try {
+    if (!client || !client.isOpen) {
+      await connectRedis();
+    }
+    const key = getCartKey(userId);
+    await client.del(key);
+    console.log(`[Redis Cache Del] Xóa cache giỏ hàng của user ${userId}.`);
+  } catch (err) {
+    console.error("Lỗi khi xóa cache giỏ hàng khỏi Redis:", err);
+  }
+};
+
+/**
+ * Gia hạn TTL
+ */
+const renewCartTTL = async (userId) => {
+  try {
+    if (!client || !client.isOpen) {
+      await connectRedis();
+    }
+    const key = getCartKey(userId);
+    const exists = await client.exists(key);
+    if (exists) {
+      await client.expire(key, redisTTL);
+      console.log(`[Redis Cache Extend] Gia hạn TTL cho giỏ hàng của user ${userId}.`);
+    }
+  } catch (err) {
+    console.error("Lỗi khi gia hạn TTL giỏ hàng trên Redis:", err);
+  }
+};
+
+module.exports = {
+  connectRedis,
+  getCart,
+  setCart,
+  deleteCart,
+  renewCartTTL,
+  getClient: () => client
+};
