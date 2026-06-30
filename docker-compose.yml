@@ -7,10 +7,19 @@ services:
       dockerfile: Dockerfile
     container_name: devlearn_backend
     ports:
-      - "3000:3000"
+      - "3001:3001"
     env_file:
       - ./backend/.env
     dns:
       - 8.8.8.8
       - 8.8.4.4
+    depends_on:
+      - redis
+    restart: always
+
+  redis:
+    image: redis:alpine
+    container_name: devlearn_redis
+    ports:
+      - "6379:6379"
     restart: always
