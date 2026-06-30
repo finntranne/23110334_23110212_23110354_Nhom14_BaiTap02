@@ -4,7 +4,7 @@ import { BookOpen, PlayCircle, Clock3, Award, ArrowLeft, X, AlertCircle, CheckCi
 import { useSelector, useDispatch } from 'react-redux';
 import { fetchProfile } from '../redux/slices/profileSlice';
 import { getMyCourses } from '../services/enrollmentAPI';
-import { getUserOrders, cancelOrderImmediately, requestCancelOrder } from '../services/paymentAPI';
+import { getUserOrders } from '../services/paymentAPI';
 import { getImageUrl } from '../util/imageUrl';
 import { Navbar, Footer } from '../components/common';
 
@@ -25,9 +25,6 @@ const MyCoursesPage = () => {
   const [courses, setCourses] = useState([]);
   const [orders, setOrders] = useState({});
   const [loading, setLoading] = useState(true);
-  const [cancelModal, setCancelModal] = useState(null);
-  const [cancelReason, setCancelReason] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState(null);
 
   // Fetch profile on mount
@@ -86,95 +83,7 @@ const MyCoursesPage = () => {
     fetchData();
   }, []);
 
-  const handleCancelOrder = async (courseId, orderData) => {
-    setCancelModal({ courseId, orderData });
-    setCancelReason('');
-  };
 
-  const handleConfirmCancel = async () => {
-    if (!cancelModal) return;
-
-    const order = cancelModal.orderData;
-
-    // Check if can cancel immediately
-    if (order.canCancelImmediately) {
-      setIsSubmitting(true);
-      try {
-        const res = await cancelOrderImmediately(order._id);
-        if (res.success) {
-          setNotification({
-            type: 'success',
-            title: 'Hủy đơn hàng thành công',
-            message: 'Tiền sẽ được hoàn trả vào tài khoản VNPay của bạn trong 3-5 ngày làm việc.'
-          });
-          setCancelModal(null);
-          // Reload page after 2 seconds
-          setTimeout(() => window.location.reload(), 2000);
-        } else {
-          setNotification({
-            type: 'error',
-            title: 'Lỗi',
-            message: res.message
-          });
-        }
-      } catch (error) {
-        setNotification({
-          type: 'error',
-          title: 'Lỗi',
-          message: error.response?.data?.message || error.message
-        });
-      } finally {
-        setIsSubmitting(false);
-      }
-    } else {
-      // Send request to admin
-      if (!cancelReason.trim()) {
-        setNotification({
-          type: 'error',
-          title: 'Vui lòng nhập lý do',
-          message: 'Bạn cần nhập lý do hủy đơn hàng'
-        });
-        return;
-      }
-
-      setIsSubmitting(true);
-      try {
-        const res = await requestCancelOrder(order._id, cancelReason);
-        if (res.success) {
-          setNotification({
-            type: 'success',
-            title: 'Yêu cầu hủy đã được gửi',
-            message: 'Chúng tôi sẽ liên hệ bạn sớm!'
-          });
-          setCancelModal(null);
-          setCancelReason('');
-          // Reload page after 2 seconds
-          setTimeout(() => window.location.reload(), 2000);
-        } else {
-          setNotification({
-            type: 'error',
-            title: 'Lỗi',
-            message: res.message
-          });
-        }
-      } catch (error) {
-        setNotification({
-          type: 'error',
-          title: 'Lỗi',
-          message: error.response?.data?.message || error.message
-        });
-      } finally {
-        setIsSubmitting(false);
-      }
-    }
-  };
-
-  const formatMinutes = (minutes) => {
-    if (minutes < 1) return 'Vừa mới';
-    if (minutes < 60) return `${Math.floor(minutes)} phút trước`;
-    const hours = Math.floor(minutes / 60);
-    return `${hours}h trước`;
-  };
 
   return (
     <div className="min-h-screen bg-[#f8fafc] font-[Be_Vietnam_Pro,sans-serif] pt-[76px] flex flex-col justify-between">
@@ -269,11 +178,6 @@ const MyCoursesPage = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {courses.map(course => {
-                  const order = orders[course.id];
-                  const canCancelImmediately = order?.canCancelImmediately;
-                  const canRequestCancel = order?.canRequestCancel;
-                  const minutesPassed = order?.minutesPassed;
-
                   return (
                     <div key={course.id} className="bg-white rounded-[16px] overflow-hidden border border-[#E8ECF0] shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex flex-col">
                       <div className="h-40 relative">
@@ -301,19 +205,6 @@ const MyCoursesPage = () => {
                             {course.type === 'video' ? 'VIDEO' : 'ZOOM'}
                           </span>
                         </div>
-
-                        {/* Order time info */}
-                        {order && minutesPassed !== undefined && (
-                          <div className="text-xs text-[#718096] mb-3 pb-3 border-b border-[#E8ECF0]">
-                            <p>Mua cách đây: <span className="font-medium">{formatMinutes(minutesPassed)}</span></p>
-                            {canCancelImmediately && (
-                              <p className="text-[#3B6D11] font-medium mt-1">✓ Có thể hoàn tiền tự động</p>
-                            )}
-                            {!canCancelImmediately && minutesPassed <= 30 && (
-                              <p className="text-[#ff4f5a] font-medium mt-1">⏰ Còn {30 - Math.floor(minutesPassed)} phút</p>
-                            )}
-                          </div>
-                        )}
 
                         {/* Progress Bar */}
                         <div className="mb-4 mt-auto">
@@ -352,16 +243,6 @@ const MyCoursesPage = () => {
                               </>
                             )}
                           </Link>
-
-                          {/* Cancel order button */}
-                          {order && (canCancelImmediately || canRequestCancel) && course.progress < 100 && (
-                            <button
-                              onClick={() => handleCancelOrder(course.id, order)}
-                              className="w-full py-2.5 rounded-[8px] font-semibold text-sm bg-red-50 text-red-600 hover:bg-red-100 transition-colors border border-red-200"
-                            >
-                              {canCancelImmediately ? '🔄 Hoàn tiền' : '📝 Yêu cầu hủy'}
-                            </button>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -371,92 +252,6 @@ const MyCoursesPage = () => {
             )}
           </div>
         </div>
-
-        {/* Cancel Order Modal */}
-        {cancelModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-gray-800">
-                  {cancelModal.orderData?.canCancelImmediately ? '🔄 Hoàn tiền' : '📝 Yêu cầu hủy đơn hàng'}
-                </h3>
-                <button
-                  onClick={() => setCancelModal(null)}
-                  className="text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  <X size={24} />
-                </button>
-              </div>
-
-              {cancelModal.orderData?.canCancelImmediately ? (
-                <div>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Đơn hàng của bạn được mua cách đây &lt;30 phút. Hệ thống sẽ xử lý hoàn tiền ngay.
-                  </p>
-                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
-                    <p className="text-sm text-green-800 font-medium">
-                      ✓ Tiền sẽ được hoàn lại trong 3-5 ngày làm việc
-                    </p>
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setCancelModal(null)}
-                      className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50"
-                    >
-                      Hủy bỏ
-                    </button>
-                    <button
-                      onClick={handleConfirmCancel}
-                      disabled={isSubmitting}
-                      className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 disabled:opacity-60 transition-colors"
-                    >
-                      {isSubmitting ? 'Đang xử lý...' : 'Xác nhận hủy'}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Đơn hàng của bạn không đủ điều kiện hoàn tiền tự động. Vui lòng gửi yêu cầu hủy kèm lý do cho admin để được xem xét.
-                  </p>
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
-                    <p className="text-xs text-amber-700">
-                      ℹ️ Lý do hủy: {cancelModal.orderData?.minutesPassed > 30 ? 'Vượt quá 30 phút' : 'Phương thức thanh toán không hỗ trợ hoàn tiền tự động'}
-                    </p>
-                  </div>
-                  <div className="mb-4">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Lý do yêu cầu hủy <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      value={cancelReason}
-                      onChange={(e) => setCancelReason(e.target.value)}
-                      placeholder="Vui lòng nhập lý do hủy đơn hàng..."
-                      rows={4}
-                      className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff4f5a]/30 focus:border-[#ff4f5a] resize-none"
-                    />
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setCancelModal(null)}
-                      disabled={isSubmitting}
-                      className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50 disabled:opacity-60"
-                    >
-                      Hủy bỏ
-                    </button>
-                    <button
-                      onClick={handleConfirmCancel}
-                      disabled={isSubmitting || !cancelReason.trim()}
-                      className="flex-1 py-2.5 rounded-xl bg-[#ff4f5a] text-white text-sm font-semibold hover:bg-[#ff7e86] disabled:opacity-60 transition-colors"
-                    >
-                      {isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
       <Footer />
     </div>

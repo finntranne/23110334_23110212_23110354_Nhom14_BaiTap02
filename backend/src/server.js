@@ -401,6 +401,23 @@ const PORT = process.env.PORT || 3000;
 httpServer.timeout = 1800000; // 30 phút
 httpServer.keepAliveTimeout = 65000; // 65 giây
 
+// ========== TỰ ĐỘNG XÓA ĐƠN HÀNG "PENDING" QUÁ 1 NGÀY ==========
+const cleanPendingOrdersJob = () => {
+  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  db.Order.deleteMany({
+    status: "pending",
+    createdAt: { $lt: oneDayAgo }
+  })
+  .then((result) => {
+    if (result.deletedCount > 0) {
+      console.log(`[Job] Đã xóa ${result.deletedCount} đơn hàng "pending" quá hạn 1 ngày.`);
+    }
+  })
+  .catch((err) => {
+    console.error("[Job] Lỗi khi xóa đơn hàng pending quá hạn:", err);
+  });
+};
+
 httpServer.listen(PORT, () => {
   console.log(`
   ╔══════════════════════════════════════════╗
@@ -412,6 +429,11 @@ httpServer.listen(PORT, () => {
   console.log("✓ JSON parser được kích hoạt");
   console.log("✓ Socket.io được tích hợp");
   console.log(`✓ Chế độ: ${process.env.NODE_ENV || "development"}`);
+
+  // Chạy dọn dẹp ngay khi khởi động server
+  cleanPendingOrdersJob();
+  // Chạy định kỳ mỗi 1 giờ
+  setInterval(cleanPendingOrdersJob, 60 * 60 * 1000);
 });
 
 module.exports = { app, io };

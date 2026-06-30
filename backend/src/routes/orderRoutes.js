@@ -8,7 +8,5 @@ const adminGuard = [authenticate, authorize("admin")];
 
 router.get("/", ...adminGuard, ctrl.getOrders);
 router.put("/:id/status", ...adminGuard, ctrl.updateOrderStatus);
-router.put("/:id/cancel-approve", ...adminGuard, ctrl.approveCancelOrder);
-router.put("/:id/cancel-reject", ...adminGuard, ctrl.rejectCancelOrder);
 
 module.exports = router;

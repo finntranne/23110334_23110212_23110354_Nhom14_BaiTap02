@@ -6,7 +6,7 @@ const TAB_TITLES = {
   stats: "📊 Thống kê & Phân tích",
   products: "📚 Quản lý khóa học",
   coupons: "🎟️ Quản lý khuyến mãi",
-  orders: "💳 Quản lý gói học",
+  orders: "💳 Quản lý giao dịch",
   chat: "💬 Hỗ trợ học viên",
 };
 
