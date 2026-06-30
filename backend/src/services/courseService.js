@@ -284,6 +284,7 @@ class CourseService {
       startDate,
       endDate,
       schedule,
+      meetLink,
       courseObjectives,
       courseOutcomes,
       courseTargets,
@@ -367,6 +368,7 @@ class CourseService {
       startDate: startDate || null,
       endDate: endDate || null,
       schedule: schedule || null,
+      meetLink: meetLink || "",
       approvalStatus: "pending",
       teacherId: new mongoose.Types.ObjectId(teacherId)
     });

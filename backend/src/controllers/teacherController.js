@@ -336,6 +336,7 @@ const updateCourse = async (req, res) => {
       startDate,
       endDate,
       schedule,
+      meetLink,
       courseObjectives,
       courseOutcomes,
       courseTargets,
@@ -387,6 +388,7 @@ const updateCourse = async (req, res) => {
     if (startDate !== undefined) course.startDate = startDate;
     if (endDate !== undefined) course.endDate = endDate;
     if (schedule !== undefined) course.schedule = schedule;
+    if (meetLink !== undefined) course.meetLink = meetLink;
 
     if (slug !== undefined) {
       course.slug = slugify(slug.replace(/\+\+/g, "pp").replace(/#/g, "sharp"), {

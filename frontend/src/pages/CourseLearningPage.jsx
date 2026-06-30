@@ -976,9 +976,20 @@ const CourseLearningPage = () => {
           </Link>
           <div>
             <h1 className="text-lg font-bold text-white line-clamp-1">{course?.title || "Không gian học tập"}</h1>
-            <p className="text-xs text-slate-400">Hình thức: {course?.type === "zoom" ? "Zoom Live" : "Học qua Video"}</p>
+            <p className="text-xs text-slate-400">Hình thức: {course?.type === "zoom" ? "Google Meet Live" : "Học qua Video"}</p>
           </div>
         </div>
+
+        {course?.type === "zoom" && course?.meetLink && (
+          <a
+            href={course.meetLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow active:scale-95 hover:scale-[1.02]"
+          >
+            <span>🟢 Vào học Google Meet trực tiếp</span>
+          </a>
+        )}
 
         {course?.isEnrolled ? (
           <div className="flex items-center gap-4 bg-slate-950/40 px-4 py-2.5 rounded-2xl border border-slate-800/80">
@@ -1322,57 +1333,88 @@ const CourseLearningPage = () => {
                         </div>
 
                         {/* Quality Switcher */}
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Chất lượng:</span>
-                          {videoQualities.length > 0 && videoQualities.some(q => q.height > 0) ? (
-                            <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800/80">
-                              <button
-                                onClick={() => {
-                                  const video = document.getElementById("main-video-player");
-                                  if (video && video.hlsInstance) {
-                                    video.hlsInstance.currentLevel = -1;
-                                    setCurrentQualityIndex(-1);
-                                  }
-                                }}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 ${
-                                  currentQualityIndex === -1
-                                    ? "bg-blue-600 text-white shadow-sm"
-                                    : "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                                }`}
-                              >
-                                Tự động
-                              </button>
-                              
-                              {videoQualities.map((quality) => (
+                        {course?.type !== "zoom" && (
+                          <div className="flex items-center gap-3">
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Chất lượng:</span>
+                            {videoQualities.length > 0 && videoQualities.some(q => q.height > 0) ? (
+                              <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800/80">
                                 <button
-                                  key={quality.index}
                                   onClick={() => {
                                     const video = document.getElementById("main-video-player");
                                     if (video && video.hlsInstance) {
-                                      video.hlsInstance.currentLevel = quality.index;
-                                      setCurrentQualityIndex(quality.index);
+                                      video.hlsInstance.currentLevel = -1;
+                                      setCurrentQualityIndex(-1);
                                     }
                                   }}
                                   className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 ${
-                                    currentQualityIndex === quality.index
+                                    currentQualityIndex === -1
                                       ? "bg-blue-600 text-white shadow-sm"
                                       : "text-slate-400 hover:text-white hover:bg-slate-800/50"
                                   }`}
                                 >
-                                  {quality.height}p
+                                  Tự động
                                 </button>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-xs font-semibold text-slate-500 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800/60 flex items-center gap-1.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                              {activeLesson.videoUrl?.includes(".m3u8") ? "Tự động (Luồng HLS)" : "Tự động (Chất lượng gốc MP4)"}
-                            </span>
-                          )}
-                        </div>
+                                
+                                {videoQualities.map((quality) => (
+                                  <button
+                                    key={quality.index}
+                                    onClick={() => {
+                                      const video = document.getElementById("main-video-player");
+                                      if (video && video.hlsInstance) {
+                                        video.hlsInstance.currentLevel = quality.index;
+                                        setCurrentQualityIndex(quality.index);
+                                      }
+                                    }}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 ${
+                                      currentQualityIndex === quality.index
+                                        ? "bg-blue-600 text-white shadow-sm"
+                                        : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+                                    }`}
+                                  >
+                                    {quality.height}p
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-xs font-semibold text-slate-500 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800/60 flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                {activeLesson.videoUrl?.includes(".m3u8") ? "Tự động (Luồng HLS)" : "Tự động (Chất lượng gốc MP4)"}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
-                ) ) : (
+                ) ) : course?.type === "zoom" ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center space-y-5 bg-slate-950/60 backdrop-blur-md">
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-450 animate-pulse">
+                      <span className="text-3xl">🟢</span>
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="text-xl font-bold text-white">Lớp học Trực tuyến qua Google Meet</h3>
+                      <p className="text-slate-400 text-sm max-w-md mx-auto">
+                        Bài học "{activeLesson.title}" đang hoặc sắp được giảng dạy trực tiếp qua Google Meet. Nhấp vào nút dưới đây để truy cập phòng học trực tiếp.
+                      </p>
+                    </div>
+                    {course?.meetLink ? (
+                      <a
+                        href={course.meetLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-650 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md active:scale-95 hover:scale-[1.02]"
+                      >
+                        <span>Tham gia lớp học qua Google Meet</span>
+                      </a>
+                    ) : (
+                      <div className="bg-slate-800/80 px-4 py-2.5 rounded-lg border border-slate-700/50 text-slate-400 text-xs font-semibold max-w-xs mx-auto">
+                        Liên kết Google Meet chưa được giảng viên cập nhật. Vui lòng liên hệ giảng viên!
+                      </div>
+                    )}
+                    <div className="text-xs text-slate-500 border-t border-slate-800/80 pt-3 w-full max-w-sm mx-auto">
+                      📅 <b>Lịch học:</b> {course?.schedule || "Chưa có lịch"}
+                    </div>
+                  </div>
+                ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center space-y-4">
                     <div className="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mb-2">
                       <FileText className="text-slate-500" size={32} />
@@ -1571,7 +1613,7 @@ const CourseLearningPage = () => {
                                   )}
                                   <span className="text-xs text-slate-500">
                                     {(lesson.type === "video" || lesson.lessonType === "video") ? (
-                                      "Video bài giảng"
+                                      course?.type === "zoom" ? "Lớp học Google Meet" : "Video bài giảng"
                                     ) : (lesson.type === "quiz" || lesson.lessonType === "quiz") ? (
                                       "Bài tập trắc nghiệm"
                                     ) : (
