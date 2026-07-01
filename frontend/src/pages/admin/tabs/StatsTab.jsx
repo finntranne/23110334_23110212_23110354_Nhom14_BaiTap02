@@ -191,7 +191,7 @@ export default function StatsTab() {
           <h3 className="text-base font-bold text-gray-800 mb-4">📋 Chi tiết dòng tiền</h3>
           <div className="space-y-2 max-h-52 overflow-y-auto">
             {cashflow
-              .filter(item => item.status !== "preparing" && item.status !== "shipping")
+              .filter(item => STATUS_LABELS[item.status])
               .map(item => (
                 <div key={item.status} className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-gray-50">
                   <div className="flex items-center gap-2">
