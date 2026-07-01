@@ -15,6 +15,7 @@ async function seed() {
     console.log("🧹 Cleaning old data...");
     await Promise.all([
       db.User.deleteMany({}),
+      db.Role.deleteMany({}),
       Category.deleteMany({}),
       db.Course.deleteMany({}),
       db.Section.deleteMany({}),
@@ -30,14 +31,21 @@ async function seed() {
     // 2. Hash default password
     const defaultHashedPassword = await hashPassword("Password123!");
 
-    // 3. Create Users
+    // 3. Create Roles
+    console.log("🔑 Creating roles...");
+    const roleAdmin = await db.Role.create({ name: "Admin" });
+    const roleTeacher = await db.Role.create({ name: "Teacher" });
+    const roleUser = await db.Role.create({ name: "User" });
+    console.log("✓ Roles created.");
+
+    // 4. Create Users
     console.log("👥 Creating users...");
     const adminUser = await db.User.create({
       fullName: "Đoàn Admin UTE Tech",
       email: "admin@utetech.edu.vn",
       password: defaultHashedPassword,
-      role: "admin",
-      status: "active",
+      roleId: roleAdmin._id,
+      isVerified: true,
       image: "https://api.dicebear.com/7.x/adventurer/svg?seed=admin"
     });
 
@@ -45,8 +53,8 @@ async function seed() {
       fullName: "TS. Nguyễn Văn A",
       email: "teacher1@utetech.edu.vn",
       password: defaultHashedPassword,
-      role: "teacher",
-      status: "active",
+      roleId: roleTeacher._id,
+      isVerified: true,
       image: "https://api.dicebear.com/7.x/adventurer/svg?seed=teacher1"
     });
 
@@ -54,8 +62,8 @@ async function seed() {
       fullName: "ThS. Trần Thị B",
       email: "teacher2@utetech.edu.vn",
       password: defaultHashedPassword,
-      role: "teacher",
-      status: "active",
+      roleId: roleTeacher._id,
+      isVerified: true,
       image: "https://api.dicebear.com/7.x/adventurer/svg?seed=teacher2"
     });
 
@@ -63,8 +71,8 @@ async function seed() {
       fullName: "Lê Văn Học Viên 1",
       email: "student1@utetech.edu.vn",
       password: defaultHashedPassword,
-      role: "student",
-      status: "active",
+      roleId: roleUser._id,
+      isVerified: true,
       image: "https://api.dicebear.com/7.x/adventurer/svg?seed=student1"
     });
 
@@ -72,8 +80,8 @@ async function seed() {
       fullName: "Phạm Thị Học Viên 2",
       email: "student2@utetech.edu.vn",
       password: defaultHashedPassword,
-      role: "student",
-      status: "active",
+      roleId: roleUser._id,
+      isVerified: true,
       image: "https://api.dicebear.com/7.x/adventurer/svg?seed=student2"
     });
     console.log("✓ Users created.");
@@ -92,6 +100,7 @@ async function seed() {
       {
         title: "Khóa học React.js Pro toàn diện từ cơ bản đến nâng cao",
         description: "Làm chủ React 18, React Hooks, Redux Toolkit, React Router v6 và xây dựng 3 dự án thực tế cực khủng.",
+        slug: "reactjs-pro-toan-dien",
         originalPrice: 1200000,
         discountPercent: 20,
         teacherId: teacher1._id,
@@ -99,7 +108,7 @@ async function seed() {
         level: "All levels",
         type: "video",
         approvalStatus: "approved",
-        status: "active",
+        status: "published",
         views: 125,
         sales: 24,
         thumbnail: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&auto=format&fit=crop&q=60"
@@ -107,6 +116,7 @@ async function seed() {
       {
         title: "Xây dựng Web API Restful chuyên nghiệp với Node.js & Express",
         description: "Học thiết kế hệ thống API bảo mật, xác thực JWT, tối ưu MongoDB, caching Redis và triển khai Docker.",
+        slug: "web-api-restful-nodejs-express",
         originalPrice: 1500000,
         discountPercent: 15,
         teacherId: teacher1._id,
@@ -114,7 +124,7 @@ async function seed() {
         level: "Intermediate",
         type: "video",
         approvalStatus: "approved",
-        status: "active",
+        status: "published",
         views: 240,
         sales: 42,
         thumbnail: "https://images.unsplash.com/photo-1510915228340-29c85a43dcfe?w=800&auto=format&fit=crop&q=60"
@@ -122,6 +132,7 @@ async function seed() {
       {
         title: "Lập trình di động đa nền tảng Flutter toàn tập 2026",
         description: "Học Dart, thiết kế UI/UX đẹp mắt với Flutter, kết nối Firebase, quản lý State với Bloc và phát hành lên Google Play/App Store.",
+        slug: "lap-trinh-di-dong-flutter",
         originalPrice: 1800000,
         discountPercent: 30,
         teacherId: teacher2._id,
@@ -129,7 +140,7 @@ async function seed() {
         level: "All levels",
         type: "video",
         approvalStatus: "approved",
-        status: "active",
+        status: "published",
         views: 310,
         sales: 18,
         thumbnail: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&auto=format&fit=crop&q=60"
@@ -137,6 +148,7 @@ async function seed() {
       {
         title: "Khoa học Dữ liệu & Học máy Python thực chiến",
         description: "Làm chủ Numpy, Pandas, Matplotlib, Seaborn, xây dựng các mô hình Machine Learning với Scikit-learn và Deep Learning cơ bản.",
+        slug: "khoa-hoc-du-lieu-python",
         originalPrice: 2200000,
         discountPercent: 25,
         teacherId: teacher2._id,
@@ -144,7 +156,7 @@ async function seed() {
         level: "Advanced",
         type: "video",
         approvalStatus: "approved",
-        status: "active",
+        status: "published",
         views: 95,
         sales: 8,
         thumbnail: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=60"
