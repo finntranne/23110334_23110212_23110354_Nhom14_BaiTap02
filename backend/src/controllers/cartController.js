@@ -122,6 +122,12 @@ const addToCart = async (req, res) => {
       return res.status(400).json({ success: false, message: "ID khóa học không hợp lệ" });
     }
 
+    // Kiểm tra xem người dùng đã sở hữu khóa học này chưa
+    const isEnrolled = await db.Enrollment.exists({ userId, courseId });
+    if (isEnrolled) {
+      return res.status(400).json({ success: false, message: "Bạn đã sở hữu khóa học này rồi" });
+    }
+
     let cart = await Cart.findOne({ userId });
     if (!cart) {
       cart = await Cart.create({ userId });

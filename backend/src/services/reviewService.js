@@ -6,6 +6,14 @@ class ReviewService {
     if (!courseId || !userId || !rating) {
       throw new Error("Course ID, User ID, and rating are required");
     }
+    
+    // Kiểm tra xem học viên đã sở hữu khóa học này chưa
+    const db = require("../models");
+    const isEnrolled = await db.Enrollment.exists({ userId, courseId });
+    if (!isEnrolled) {
+      throw new Error("Bạn phải đăng ký khóa học này mới được quyền đánh giá");
+    }
+
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       throw new Error("Rating must be an integer between 1 and 5");
     }
