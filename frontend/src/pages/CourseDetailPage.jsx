@@ -102,6 +102,7 @@ const CourseDetailPage = () => {
   const dispatch = useDispatch();
   const { slug } = useParams();
   const navigate = useNavigate();
+  const previewVideoRef = useRef(null);
 
   // Reset video loading state when preview lesson changes
   useEffect(() => {
@@ -120,41 +121,50 @@ const CourseDetailPage = () => {
   // Handle HLS Streaming (.m3u8) dynamically using hls.js in preview modal
   useEffect(() => {
     if (!previewLesson || !previewLesson.videoUrl) return;
-    const video = document.getElementById("preview-video-player");
+    const video = previewVideoRef.current;
     if (!video) return;
 
     const isHlsUrl = previewLesson.videoUrl.includes(".m3u8");
     const resolvedVideoUrl = getFileUrl(previewLesson.videoUrl);
+    let scriptElement = null;
+    let handleScriptLoad = null;
+    const videoElement = video; // Closure reference for cleanup
 
     if (isHlsUrl) {
-      const loadHls = () => {
-        if (window.Hls) {
-          initHls(window.Hls, video, resolvedVideoUrl);
-        } else {
-          const script = document.createElement("script");
+      if (window.Hls) {
+        initHls(window.Hls, videoElement, resolvedVideoUrl);
+      } else {
+        const scriptId = "hls-js-script";
+        let script = document.getElementById(scriptId);
+        if (!script) {
+          script = document.createElement("script");
+          script.id = scriptId;
           script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
-          script.onload = () => {
-            if (window.Hls) {
-              initHls(window.Hls, video, resolvedVideoUrl);
-            }
-          };
           document.head.appendChild(script);
         }
-      };
+        scriptElement = script;
 
-      loadHls();
-    } else {
-      if (video.hlsInstance) {
-        video.hlsInstance.destroy();
-        video.hlsInstance = null;
+        handleScriptLoad = () => {
+          if (window.Hls && videoElement) {
+            initHls(window.Hls, videoElement, resolvedVideoUrl);
+          }
+        };
+        script.addEventListener("load", handleScriptLoad);
       }
-      video.src = resolvedVideoUrl;
+    } else {
+      if (videoElement.hlsInstance) {
+        videoElement.hlsInstance.destroy();
+        videoElement.hlsInstance = null;
+      }
     }
 
     return () => {
-      if (video.hlsInstance) {
-        video.hlsInstance.destroy();
-        video.hlsInstance = null;
+      if (scriptElement && handleScriptLoad) {
+        scriptElement.removeEventListener("load", handleScriptLoad);
+      }
+      if (videoElement && videoElement.hlsInstance) {
+        videoElement.hlsInstance.destroy();
+        videoElement.hlsInstance = null;
       }
     };
   }, [previewLesson]);
@@ -1340,6 +1350,7 @@ const CourseDetailPage = () => {
                   }
                   return (
                     <video
+                      ref={previewVideoRef}
                       id="preview-video-player"
                       src={previewLesson.videoUrl.includes(".m3u8") ? undefined : getFileUrl(previewLesson.videoUrl)}
                       controls

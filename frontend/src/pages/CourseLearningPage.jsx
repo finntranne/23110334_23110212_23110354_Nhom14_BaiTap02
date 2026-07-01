@@ -57,6 +57,7 @@ const CourseLearningPage = () => {
   const userId = user?.id || user?._id || "guest";
 
   const prevActiveLessonIdRef = useRef(null);
+  const videoRef = useRef(null);
 
   const [course, setCourse] = useState(null);
   const [sections, setSections] = useState([]);
@@ -764,7 +765,7 @@ const CourseLearningPage = () => {
 
   const handleContinueVideo = () => {
     setCurrentVideoQuiz(null);
-    const video = document.getElementById("main-video-player");
+    const video = videoRef.current;
     if (video) {
       video.play().catch(() => {});
     }
@@ -790,17 +791,18 @@ const CourseLearningPage = () => {
   // Handle HLS Streaming (.m3u8) dynamically using hls.js
   useEffect(() => {
     if (!activeLesson || !activeLesson.videoUrl) return;
-    const video = document.getElementById("main-video-player");
+    const video = videoRef.current;
     if (!video) return;
 
     const isHlsUrl = activeLesson.videoUrl.includes(".m3u8");
     const resolvedVideoUrl = getFileUrl(activeLesson.videoUrl);
     let scriptElement = null;
     let handleScriptLoad = null;
+    const videoElement = video; // Closure reference for cleanup
 
     if (isHlsUrl) {
       if (window.Hls) {
-        initHls(window.Hls, video, resolvedVideoUrl);
+        initHls(window.Hls, videoElement, resolvedVideoUrl);
       } else {
         const scriptId = "hls-js-script";
         let script = document.getElementById(scriptId);
@@ -813,19 +815,18 @@ const CourseLearningPage = () => {
         scriptElement = script;
 
         handleScriptLoad = () => {
-          if (window.Hls && video) {
-            initHls(window.Hls, video, resolvedVideoUrl);
+          if (window.Hls && videoElement) {
+            initHls(window.Hls, videoElement, resolvedVideoUrl);
           }
         };
         script.addEventListener("load", handleScriptLoad);
       }
     } else {
-      if (video.hlsInstance) {
-        video.hlsInstance.destroy();
-        video.hlsInstance = null;
+      if (videoElement.hlsInstance) {
+        videoElement.hlsInstance.destroy();
+        videoElement.hlsInstance = null;
       }
-      video.src = resolvedVideoUrl;
-      video.playbackRate = playbackSpeed;
+      videoElement.playbackRate = playbackSpeed;
       setVideoQualities([]);
       setCurrentQualityIndex(-1);
     }
@@ -834,9 +835,9 @@ const CourseLearningPage = () => {
       if (scriptElement && handleScriptLoad) {
         scriptElement.removeEventListener("load", handleScriptLoad);
       }
-      if (video && video.hlsInstance) {
-        video.hlsInstance.destroy();
-        video.hlsInstance = null;
+      if (videoElement && videoElement.hlsInstance) {
+        videoElement.hlsInstance.destroy();
+        videoElement.hlsInstance = null;
       }
     };
   }, [activeLesson]);
@@ -1215,6 +1216,7 @@ const CourseLearningPage = () => {
                     <div className="w-full h-full flex flex-col justify-between">
                       <div className="flex-1 bg-black relative flex items-center justify-center min-h-0">
                         <video 
+                          ref={videoRef}
                           id="main-video-player"
                           src={activeLesson.videoUrl.includes(".m3u8") ? undefined : getFileUrl(activeLesson.videoUrl)} 
                           controls 
@@ -1365,7 +1367,7 @@ const CourseLearningPage = () => {
                                     const lessonId = activeLesson.id || activeLesson._id;
                                     localStorage.removeItem(`prompted_${userId}_${courseId}_${lessonId}`);
                                     localStorage.removeItem(`answers_${userId}_${courseId}_${lessonId}`);
-                                    const video = document.getElementById("main-video-player");
+                                    const video = videoRef.current;
                                     if (video) {
                                       video.currentTime = 0;
                                       video.play().catch(() => {});
@@ -1440,7 +1442,7 @@ const CourseLearningPage = () => {
                               <div className="flex bg-slate-950 p-0.5 rounded-xl border border-slate-800/80">
                                 <button
                                   onClick={() => {
-                                    const video = document.getElementById("main-video-player");
+                                    const video = videoRef.current;
                                     if (video && video.hlsInstance) {
                                       video.hlsInstance.currentLevel = -1;
                                       setCurrentQualityIndex(-1);
@@ -1459,7 +1461,7 @@ const CourseLearningPage = () => {
                                   <button
                                     key={quality.index}
                                     onClick={() => {
-                                      const video = document.getElementById("main-video-player");
+                                      const video = videoRef.current;
                                       if (video && video.hlsInstance) {
                                         video.hlsInstance.currentLevel = quality.index;
                                         setCurrentQualityIndex(quality.index);
