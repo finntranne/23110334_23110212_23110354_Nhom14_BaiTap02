@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { fetchAdminOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder } from "../../../services/adminAPI";
+import { fetchAdminOrders, updateOrderStatus } from "../../../services/adminAPI";
 
 const STATUS_CONFIG = {
   pending: { label: "Chờ thanh toán", color: "bg-amber-100 text-amber-700", dot: "bg-amber-500" },
@@ -7,7 +7,6 @@ const STATUS_CONFIG = {
   completed: { label: "Đã thanh toán", color: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
   cancelled: { label: "Đã hủy", color: "bg-red-100 text-red-600", dot: "bg-red-500" },
   failed: { label: "Thất bại", color: "bg-red-100 text-red-600", dot: "bg-red-500" },
-  cancel_requested: { label: "Yêu cầu hoàn tiền", color: "bg-indigo-100 text-indigo-700", dot: "bg-indigo-500" },
 };
 
 const NEXT_STATUSES = {
@@ -16,7 +15,6 @@ const NEXT_STATUSES = {
   completed: [],
   cancelled: [],
   failed: [],
-  cancel_requested: [],
 };
 
 const ALL_FILTER_TABS = [
@@ -38,10 +36,6 @@ export default function OrdersTab() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("all");
-  const [viewReason, setViewReason] = useState(null);
-  const [rejectModal, setRejectModal] = useState(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -59,27 +53,6 @@ export default function OrdersTab() {
       await updateOrderStatus(id, status);
       loadOrders();
     } catch (e) { alert("Lỗi: " + (e.response?.data?.message || e.message)); }
-  };
-
-  const handleApproveCancel = async (id) => {
-    setSubmitting(true);
-    try {
-      await approveCancelOrder(id);
-      loadOrders();
-    } catch (e) { alert("Lỗi: " + (e.response?.data?.message || e.message)); }
-    setSubmitting(false);
-  };
-
-  const handleRejectCancel = async () => {
-    if (!rejectReason.trim()) { alert("Vui lòng nhập lý do từ chối"); return; }
-    setSubmitting(true);
-    try {
-      await rejectCancelOrder(rejectModal._id, rejectReason);
-      setRejectModal(null);
-      setRejectReason("");
-      loadOrders();
-    } catch (e) { alert("Lỗi: " + (e.response?.data?.message || e.message)); }
-    setSubmitting(false);
   };
 
   const shortId = (id) => id ? id.toString().slice(-8).toUpperCase() : "—";
@@ -118,11 +91,9 @@ export default function OrdersTab() {
               ) : orders.length === 0 ? (
                 <tr><td colSpan={6} className="text-center py-12 text-gray-400">Không có đơn hàng nào</td></tr>
               ) : orders.map(order => {
-                const isCancelReq = order.status === "cancel_requested";
                 const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
                 return (
-                  <tr key={order._id}
-                    className={`border-b border-gray-50 transition-colors ${isCancelReq ? "bg-amber-50" : "hover:bg-indigo-50/20"}`}>
+                  <tr key={order._id} className="border-b border-gray-50 transition-colors hover:bg-indigo-50/20">
                     <td className="px-5 py-3">
                       <span className="font-mono font-semibold text-indigo-700">#{shortId(order._id)}</span>
                     </td>
@@ -140,8 +111,7 @@ export default function OrdersTab() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5 justify-center flex-wrap">
-                        {/* Normal order status change */}
-                        {!isCancelReq && NEXT_STATUSES[order.status]?.length > 0 && (
+                        {NEXT_STATUSES[order.status]?.length > 0 && (
                           <select
                             value=""
                             onChange={e => { if (e.target.value) handleStatusChange(order._id, e.target.value); }}
@@ -152,7 +122,6 @@ export default function OrdersTab() {
                             ))}
                           </select>
                         )}
-                        {/* Chức năng duyệt hoàn tiền từ yêu cầu hủy đã được gỡ bỏ */}
                         {order.status === "completed" && (
                           <span className="text-emerald-600 text-xs font-semibold">✓ Hoàn thành</span>
                         )}
@@ -168,50 +137,6 @@ export default function OrdersTab() {
           </table>
         </div>
       </div>
-
-      {/* View Cancel Reason Modal */}
-      {viewReason && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4">
-            <h3 className="text-lg font-bold text-gray-800 mb-3">💬 Lý do yêu cầu hoàn tiền</h3>
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5">
-              <p className="text-sm text-amber-800">{viewReason.cancelReason || "Học viên không để lại lý do."}</p>
-            </div>
-            <div className="text-sm text-gray-500 mb-5">
-              <p><span className="font-semibold text-gray-700">Học viên:</span> {viewReason.userId?.fullName || "—"}</p>
-              <p><span className="font-semibold text-gray-700">Email:</span> {viewReason.userId?.email || "—"}</p>
-              <p><span className="font-semibold text-gray-700">Giá trị đơn:</span> {formatVND(viewReason.amount)}</p>
-            </div>
-            <button onClick={() => setViewReason(null)}
-              className="w-full py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200 transition-colors">
-              Đóng
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Reject Cancel Modal */}
-      {rejectModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4">
-            <h3 className="text-lg font-bold text-gray-800 mb-2">Từ chối yêu cầu hoàn tiền</h3>
-            <p className="text-sm text-gray-500 mb-4">Nhập lý do từ chối để gửi phản hồi tới học viên <strong>{rejectModal.userId?.fullName}</strong></p>
-            <textarea
-              value={rejectReason} onChange={e => setRejectReason(e.target.value)}
-              placeholder="Nhập lý do từ chối hoàn tiền..."
-              rows={4}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none mb-5" />
-            <div className="flex gap-3">
-              <button onClick={() => setRejectModal(null)}
-                className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50">Hủy</button>
-              <button onClick={handleRejectCancel} disabled={submitting}
-                className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60">
-                {submitting ? "Đang gửi..." : "Gửi phản hồi"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

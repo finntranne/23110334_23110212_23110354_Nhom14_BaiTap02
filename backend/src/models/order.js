@@ -22,7 +22,7 @@ const OrderSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["pending", "confirmed", "completed", "failed", "cancelled", "cancel_requested"],
+    enum: ["pending", "confirmed", "completed", "failed", "cancelled"],
     default: "pending"
   },
   cancelReason: { type: String, default: null },

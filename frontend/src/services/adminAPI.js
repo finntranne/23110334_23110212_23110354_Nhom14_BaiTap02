@@ -31,8 +31,6 @@ export const deleteCoupon = (id) => api.delete(`/admin/coupons/${id}`);
 // =======================================
 export const fetchAdminOrders = (params) => api.get("/admin/orders", { params });
 export const updateOrderStatus = (id, status) => api.put(`/admin/orders/${id}/status`, { status });
-export const approveCancelOrder = (id) => api.put(`/admin/orders/${id}/cancel-approve`);
-export const rejectCancelOrder = (id, reason) => api.put(`/admin/orders/${id}/cancel-reject`, { reason });
 
 // =======================================
 // USERS
@@ -61,7 +59,7 @@ export default {
   fetchTopProducts, fetchNotificationsSummary,
   fetchAdminCourses, createAdminCourse, updateAdminCourse, deleteAdminCourse,
   fetchCoupons, createCoupon, updateCoupon, deleteCoupon,
-  fetchAdminOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder,
+  fetchAdminOrders, updateOrderStatus,
   fetchAdminUsers, banUser, unbanUser,
   fetchAdminCategories, createAdminCategory, updateAdminCategory, deleteAdminCategory,
   fetchAdminReviews, deleteAdminReview, warnAdminReviewUser,

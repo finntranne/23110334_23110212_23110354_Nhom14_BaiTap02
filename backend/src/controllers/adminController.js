@@ -154,7 +154,7 @@ const getRevenueChart = async (req, res) => {
 // =======================================
 const getCashflow = async (req, res) => {
   try {
-    const statuses = ["completed", "shipping", "confirmed", "preparing", "pending", "cancelled", "cancel_requested"];
+    const statuses = ["completed", "shipping", "confirmed", "preparing", "pending", "cancelled"];
     const results = await Promise.all(statuses.map(async (s) => {
       const orders = await Order.find({ status: s }).lean();
       return {
@@ -249,14 +249,13 @@ const getTopProducts = async (req, res) => {
 const getNotificationsSummary = async (req, res) => {
   try {
     const newOrders = await Order.countDocuments({ status: "confirmed" });
-    const cancelRequests = await Order.countDocuments({ status: "cancel_requested" });
     const newReviews = await Review.countDocuments({
       createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
     });
     const pendingCourses = await Course.countDocuments({ approvalStatus: "pending" });
 
     // Recent notifications list
-    const recentOrders = await Order.find({ status: { $in: ["confirmed", "cancel_requested"] } })
+    const recentOrders = await Order.find({ status: "confirmed" })
       .sort({ updatedAt: -1 }).limit(5)
       .populate("userId", "fullName email")
       .lean();
@@ -272,10 +271,8 @@ const getNotificationsSummary = async (req, res) => {
     const notifications = [
       ...recentOrders.map(o => ({
         id: o._id,
-        type: o.status === "cancel_requested" ? "cancel" : "order",
-        message: o.status === "cancel_requested"
-          ? `Yêu cầu hủy đơn từ ${o.userId?.fullName || "Khách hàng"}`
-          : `Đơn hàng mới từ ${o.userId?.fullName || "Khách hàng"}`,
+        type: "order",
+        message: `Đơn hàng mới từ ${o.userId?.fullName || "Khách hàng"}`,
         time: o.updatedAt
       })),
       ...recentReviews.map(r => ({
@@ -505,61 +502,6 @@ const updateOrderStatus = async (req, res) => {
       }
     }
 
-    return res.json({ success: true, data: order });
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-};
-
-const approveCancelOrder = async (req, res) => {
-  try {
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: "cancelled", updatedAt: Date.now() },
-      { new: true }
-    ).populate('userId');
-    if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
-    
-    // Remove enrollment (hủy bỏ quyền truy cập khóa học)
-    await Enrollment.deleteMany({
-      userId: order.userId._id,
-      courseId: { $in: order.courseIds }
-    });
-    
-    // Create notification for user
-    await Notification.create({
-      userId: order.userId._id,
-      title: "Yêu cầu hủy đơn hàng được phê duyệt",
-      message: `Yêu cầu hủy đơn hàng #${order._id.toString().slice(-8).toUpperCase()} của bạn đã được phê duyệt. Số tiền ${order.amount.toLocaleString("vi-VN")}đ sẽ được hoàn trả trong 3-5 ngày làm việc.`,
-      type: "order",
-      isRead: false
-    });
-    
-    return res.json({ success: true, data: order });
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-};
-
-const rejectCancelOrder = async (req, res) => {
-  try {
-    const { reason } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: "confirmed", cancelRejectReason: reason, updatedAt: Date.now() },
-      { new: true }
-    ).populate('userId');
-    if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
-    
-    // Create notification for user
-    await Notification.create({
-      userId: order.userId._id,
-      title: "Yêu cầu hủy đơn hàng bị từ chối",
-      message: `Yêu cầu hủy đơn hàng #${order._id.toString().slice(-8).toUpperCase()} của bạn đã bị từ chối. Lý do: ${reason}`,
-      type: "order",
-      isRead: false
-    });
-    
     return res.json({ success: true, data: order });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -796,7 +738,7 @@ module.exports = {
   getNotificationsSummary,
   getCourses, createCourse, updateCourse, deleteCourse,
   getCoupons, createCoupon, updateCoupon, deleteCoupon,
-  getOrders, updateOrderStatus, approveCancelOrder, rejectCancelOrder,
+  getOrders, updateOrderStatus,
   getUsers, banUser, unbanUser, getChatMessages,
   getCategories, createCategory, updateCategory, deleteCategory,
   getAdminReviews, deleteAdminReview, warnReviewUser,

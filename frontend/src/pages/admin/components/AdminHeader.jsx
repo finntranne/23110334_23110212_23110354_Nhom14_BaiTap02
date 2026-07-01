@@ -66,7 +66,7 @@ export default function AdminHeader() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const totalBadge = summary ? (summary.newOrders + summary.cancelRequests + summary.newReviews + (summary.pendingCourses || 0)) : 0;
+  const totalBadge = summary ? (summary.newOrders + summary.newReviews + (summary.pendingCourses || 0)) : 0;
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between px-8 py-4 bg-white border-b border-gray-100"
@@ -105,14 +105,10 @@ export default function AdminHeader() {
               {/* Summary Stats */}
               <div className="px-5 py-4 bg-gradient-to-r from-indigo-600 to-violet-600">
                 <p className="text-white font-bold text-sm mb-3">📋 Tổng quan thông báo</p>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <div className="bg-white/20 rounded-xl px-2 py-1.5 text-center">
                     <p className="text-white text-base font-bold">{summary?.newOrders || 0}</p>
                     <p className="text-white/80 text-[10px]">Đơn mới</p>
-                  </div>
-                  <div className="bg-white/20 rounded-xl px-2 py-1.5 text-center">
-                    <p className="text-white text-base font-bold">{summary?.cancelRequests || 0}</p>
-                    <p className="text-white/80 text-[10px]">Yêu cầu hủy</p>
                   </div>
                   <div className="bg-white/20 rounded-xl px-2 py-1.5 text-center">
                     <p className="text-white text-base font-bold">{summary?.newReviews || 0}</p>
