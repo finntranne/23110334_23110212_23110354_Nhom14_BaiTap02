@@ -43,15 +43,13 @@ const RANGE_OPTIONS = [
 
 const STATUS_LABELS = {
   completed: "Đã nhận ví",
-  shipping: "Đang giao",
   confirmed: "Đã xác nhận",
-  preparing: "Đang chuẩn bị",
   pending: "Chờ xử lý",
-  cancelled: "Đã hủy",
 };
 const STATUS_COLORS = {
-  completed: "#10b981", shipping: "#6366f1", confirmed: "#3b82f6",
-  preparing: "#f59e0b", pending: "#94a3b8", cancelled: "#ef4444"
+  completed: "#10b981",
+  confirmed: "#3b82f6",
+  pending: "#94a3b8",
 };
 
 export default function StatsTab() {

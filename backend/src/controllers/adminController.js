@@ -154,7 +154,7 @@ const getRevenueChart = async (req, res) => {
 // =======================================
 const getCashflow = async (req, res) => {
   try {
-    const statuses = ["completed", "shipping", "confirmed", "preparing", "pending", "cancelled"];
+    const statuses = ["completed", "confirmed", "pending"];
     const results = await Promise.all(statuses.map(async (s) => {
       const orders = await Order.find({ status: s }).lean();
       return {
