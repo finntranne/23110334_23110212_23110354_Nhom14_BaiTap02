@@ -36,6 +36,7 @@ const CourseSchema = new mongoose.Schema({
   isNew: { type: Boolean, default: false },
   isBestSeller: { type: Boolean, default: false },
   views: { type: Number, default: 0 },
+  sales: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 }, { suppressReservedKeysWarning: true });
