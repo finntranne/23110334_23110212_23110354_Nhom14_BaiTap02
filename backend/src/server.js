@@ -234,11 +234,14 @@ io.on("connection", (socket) => {
   // User sends message to admin
   socket.on("user_send_message", async ({ userId, message, userName }) => {
     try {
+      const student = await db.User.findById(userId).select("fullName").lean();
+      const resolvedStudentName = student?.fullName || userName || "Khách hàng";
+
       const dbMsg = await db.Message.create({
         userId,
         from: "user",
         fromId: userId,
-        fromName: userName || "Khách hàng",
+        fromName: resolvedStudentName,
         text: message
       });
 
@@ -251,7 +254,7 @@ io.on("connection", (socket) => {
         time: dbMsg.createdAt
       };
 
-      io.to("admin_room").emit("receive_user_message", { userId, msg: msgPayload });
+      io.to("admin_room").emit("receive_user_message", { userId, userName: resolvedStudentName, msg: msgPayload });
       // Echo back to sender
       socket.emit("message_sent_confirm", msgPayload);
 
@@ -299,7 +302,7 @@ io.on("connection", (socket) => {
           // Push response to student
           socket.emit("receive_message", botPayload);
           // Sync response to admin dashboard
-          io.to("admin_room").emit("receive_user_message", { userId, msg: botPayload });
+          io.to("admin_room").emit("receive_user_message", { userId, userName: resolvedStudentName, msg: botPayload });
         } catch (error) {
           console.error("AI support assistant failed:", error);
           socket.emit("bot_typing", { isTyping: false });
@@ -347,16 +350,20 @@ io.on("connection", (socket) => {
         }
       ]);
 
-      const chatUsers = latestMessages.map((item) => ({
-        userId: item._id.toString(),
-        lastMessage: {
-          id: item.lastMessageId,
-          from: item.lastMessageFrom,
-          fromName: item.lastMessageFromName,
-          text: item.lastMessageText,
-          time: item.lastMessageTime
-        },
-        messageCount: 0
+      const chatUsers = await Promise.all(latestMessages.map(async (item) => {
+        const student = await db.User.findById(item._id).select("fullName").lean();
+        return {
+          userId: item._id.toString(),
+          userName: student?.fullName || item.lastMessageFromName || "Khách hàng",
+          lastMessage: {
+            id: item.lastMessageId,
+            from: item.lastMessageFrom,
+            fromName: item.lastMessageFromName,
+            text: item.lastMessageText,
+            time: item.lastMessageTime
+          },
+          messageCount: 0
+        };
       }));
 
       socket.emit("chat_users_list", chatUsers);

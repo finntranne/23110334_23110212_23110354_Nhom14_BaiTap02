@@ -52,18 +52,18 @@ export default function ChatTab() {
       }));
     });
 
-    s.on("receive_user_message", ({ userId, msg }) => {
+    s.on("receive_user_message", ({ userId, userName, msg }) => {
       const isCurrent = selectedUserRef.current?.userId === userId;
 
       setChatUsers(prev => {
         const existing = prev.find(u => u.userId === userId);
         if (existing) {
           return prev.map(u => u.userId === userId
-            ? { ...u, lastMessage: msg, messageCount: isCurrent ? 0 : u.messageCount + 1 }
+            ? { ...u, userName: userName || u.userName, lastMessage: msg, messageCount: isCurrent ? 0 : u.messageCount + 1 }
             : u
           );
         }
-        return [{ userId, lastMessage: msg, messageCount: isCurrent ? 0 : 1 }, ...prev];
+        return [{ userId, userName, lastMessage: msg, messageCount: isCurrent ? 0 : 1 }, ...prev];
       });
       setMessages(prev => {
         if (selectedUserRef.current?.userId === userId) return [...prev, msg];
@@ -75,6 +75,12 @@ export default function ChatTab() {
       setMessages(prev => {
         if (selectedUserRef.current?.userId === toUserId) return [...prev, msg];
         return prev;
+      });
+      setChatUsers(prev => {
+        return prev.map(u => u.userId === toUserId
+          ? { ...u, lastMessage: msg }
+          : u
+        );
       });
     });
 
@@ -145,10 +151,10 @@ export default function ChatTab() {
               className={`w-full text-left px-4 py-3.5 border-b border-gray-50 transition-all ${selectedUser?.userId === u.userId ? "bg-indigo-50 border-l-4 border-l-indigo-500" : "hover:bg-gray-50"}`}>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                  {(u.lastMessage?.fromName || u.userId || "?")[0].toUpperCase()}
+                  {(u.userName || u.lastMessage?.fromName || u.userId || "?")[0].toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-gray-800 truncate">{u.lastMessage?.fromName || `User ${u.userId?.slice(-6)}`}</p>
+                  <p className="text-sm font-semibold text-gray-800 truncate">{u.userName || u.lastMessage?.fromName || `User ${u.userId?.slice(-6)}`}</p>
                   <p className="text-xs text-gray-400 truncate">{u.lastMessage?.text || "—"}</p>
                 </div>
                 <div className="text-right flex-shrink-0">
@@ -180,10 +186,10 @@ export default function ChatTab() {
             {/* Chat Header */}
             <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3 bg-gradient-to-r from-indigo-50 to-violet-50">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 flex items-center justify-center text-white font-bold">
-                {(selectedUser.lastMessage?.fromName || selectedUser.userId || "?")[0].toUpperCase()}
+                {(selectedUser.userName || selectedUser.lastMessage?.fromName || selectedUser.userId || "?")[0].toUpperCase()}
               </div>
               <div>
-                <p className="font-bold text-gray-800">{selectedUser.lastMessage?.fromName || `Khách hàng ${selectedUser.userId?.slice(-6)}`}</p>
+                <p className="font-bold text-gray-800">{selectedUser.userName || selectedUser.lastMessage?.fromName || `Khách hàng ${selectedUser.userId?.slice(-6)}`}</p>
                 <p className="text-xs text-gray-500">ID: {selectedUser.userId?.slice(-12)}</p>
               </div>
             </div>
