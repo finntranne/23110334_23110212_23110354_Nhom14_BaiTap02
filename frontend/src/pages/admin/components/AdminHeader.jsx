@@ -8,6 +8,9 @@ const TAB_TITLES = {
   coupons: "🎟️ Quản lý khuyến mãi",
   orders: "💳 Quản lý giao dịch",
   chat: "💬 Hỗ trợ học viên",
+  comments: "⭐ Quản lý đánh giá",
+  users: "👤 Quản lý người dùng",
+
 };
 
 function timeAgo(date) {
