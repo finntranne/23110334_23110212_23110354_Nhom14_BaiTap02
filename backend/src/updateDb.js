@@ -156,7 +156,7 @@ async function updateDb() {
         status: "published",
         views: 310,
         sales: 19,
-        thumbnail: "https://images.unsplash.com/photo-1677442136019-21780efad99a?w=800&auto=format&fit=crop&q=60"
+        thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60"
       },
       {
         title: "Lập trình Vue.js 3 thực chiến & Composition API",
@@ -188,7 +188,7 @@ async function updateDb() {
         status: "published",
         views: 290,
         sales: 58,
-        thumbnail: "https://images.unsplash.com/photo-1541462608141-2ff01dd914e0?w=800&auto=format&fit=crop&q=60"
+        thumbnail: "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=60"
       },
       {
         title: "Lập trình Angular từ cơ bản đến xây dựng Enterprise App",
@@ -329,10 +329,40 @@ async function updateDb() {
       }
     ];
 
+    const { uploadToR2 } = require("./services/uploadService");
+
+    async function uploadExternalImageToR2(url, index) {
+      try {
+        console.log(`📥 Downloading image for course ${index}...`);
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const arrayBuffer = await response.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        
+        const fileName = `course-thumbnail-${index}-${Date.now()}.jpg`;
+        const uploadResult = await uploadToR2(buffer, fileName, "image/jpeg", "courses", true);
+        if (uploadResult.success) {
+          console.log(`✓ Uploaded thumbnail ${index} to R2:`, uploadResult.fileName);
+          return uploadResult.fileName; // Save key/filename in the database
+        } else {
+          console.error(`❌ Failed to upload thumbnail ${index} to R2:`, uploadResult.error);
+          return url; // Fallback to Unsplash URL
+        }
+      } catch (error) {
+        console.error(`❌ Error processing thumbnail ${index}:`, error.message);
+        return url; // Fallback to Unsplash URL
+      }
+    }
+
     let newInserted = 0;
-    for (const c of newCourses) {
+    for (let i = 0; i < newCourses.length; i++) {
+      const c = newCourses[i];
       const exists = await db.Course.findOne({ title: c.title });
       if (!exists) {
+        if (c.thumbnail && c.thumbnail.startsWith("http")) {
+          const r2Key = await uploadExternalImageToR2(c.thumbnail, i + 1);
+          c.thumbnail = r2Key;
+        }
         const course = await db.Course.create(c);
         newInserted++;
         console.log(`✓ Added new course: "${c.title}"`);

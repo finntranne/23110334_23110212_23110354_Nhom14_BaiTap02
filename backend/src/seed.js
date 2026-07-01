@@ -163,8 +163,38 @@ async function seed() {
       }
     ];
 
+    const { uploadToR2 } = require("./services/uploadService");
+
+    async function uploadExternalImageToR2(url, index) {
+      try {
+        console.log(`📥 Downloading image for course ${index}...`);
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const arrayBuffer = await response.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        
+        const fileName = `course-thumbnail-${index}-${Date.now()}.jpg`;
+        const uploadResult = await uploadToR2(buffer, fileName, "image/jpeg", "courses", true);
+        if (uploadResult.success) {
+          console.log(`✓ Uploaded thumbnail ${index} to R2:`, uploadResult.fileName);
+          return uploadResult.fileName; // Save key/filename in the database
+        } else {
+          console.error(`❌ Failed to upload thumbnail ${index} to R2:`, uploadResult.error);
+          return url; // Fallback to Unsplash URL
+        }
+      } catch (error) {
+        console.error(`❌ Error processing thumbnail ${index}:`, error.message);
+        return url; // Fallback to Unsplash URL
+      }
+    }
+
     const createdCourses = [];
-    for (const c of coursesData) {
+    for (let i = 0; i < coursesData.length; i++) {
+      const c = coursesData[i];
+      if (c.thumbnail && c.thumbnail.startsWith("http")) {
+        const r2Key = await uploadExternalImageToR2(c.thumbnail, i + 1);
+        c.thumbnail = r2Key;
+      }
       const course = await db.Course.create(c);
       createdCourses.push(course);
     }
