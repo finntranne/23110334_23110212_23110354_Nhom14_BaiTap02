@@ -85,7 +85,26 @@ class CouponService {
    * @param {string} creatorId - User ID of creator
    */
   async createCoupon(couponData, creatorId) {
-    const validatedData = this.validateCouponData(couponData);
+    const cleanIdArray = (arr) => {
+      if (!arr) return [];
+      return arr.map(x => {
+        if (!x) return "";
+        if (typeof x === "object") {
+          return (x._id || x).toString();
+        }
+        return x.toString();
+      }).filter(Boolean);
+    };
+
+    const cleanedData = {
+      ...couponData,
+      courseIds: cleanIdArray(couponData.courseIds),
+      categoryIds: cleanIdArray(couponData.categoryIds),
+      teacherIds: cleanIdArray(couponData.teacherIds),
+      userIds: cleanIdArray(couponData.userIds)
+    };
+
+    const validatedData = this.validateCouponData(cleanedData);
     
     // Check if coupon code already exists
     const existing = await CouponRepository.getCouponByCode(validatedData.code);
@@ -95,12 +114,12 @@ class CouponService {
 
     const dataToSave = {
       ...validatedData,
-      applicableType: couponData.applicableType || "all",
-      courseIds: couponData.applicableType === "course" ? (couponData.courseIds || []) : [],
-      categoryIds: couponData.applicableType === "category" ? (couponData.categoryIds || []) : [],
-      teacherIds: couponData.applicableType === "teacher" ? (couponData.teacherIds || []) : [],
+      applicableType: cleanedData.applicableType || "all",
+      courseIds: cleanedData.applicableType === "course" ? cleanedData.courseIds : [],
+      categoryIds: cleanedData.applicableType === "category" ? cleanedData.categoryIds : [],
+      teacherIds: cleanedData.applicableType === "teacher" ? cleanedData.teacherIds : [],
       scope: validatedData.scope || "all",
-      userIds: validatedData.scope === "specific" ? (validatedData.userIds || []) : [],
+      userIds: validatedData.scope === "specific" ? cleanedData.userIds : [],
       createdBy: creatorId
     };
 
@@ -127,10 +146,25 @@ class CouponService {
       }
     }
 
-    // Merge existing and updates for validation
+    const cleanIdArray = (arr) => {
+      if (!arr) return [];
+      return arr.map(x => {
+        if (!x) return "";
+        if (typeof x === "object") {
+          return (x._id || x).toString();
+        }
+        return x.toString();
+      }).filter(Boolean);
+    };
+
+    // Clean merged data arrays to plain string arrays for Joi validation
     const mergedData = {
       ...existing,
-      ...couponData
+      ...couponData,
+      courseIds: cleanIdArray(couponData.courseIds !== undefined ? couponData.courseIds : existing.courseIds),
+      categoryIds: cleanIdArray(couponData.categoryIds !== undefined ? couponData.categoryIds : existing.categoryIds),
+      teacherIds: cleanIdArray(couponData.teacherIds !== undefined ? couponData.teacherIds : existing.teacherIds),
+      userIds: cleanIdArray(couponData.userIds !== undefined ? couponData.userIds : existing.userIds)
     };
     const validatedData = this.validateCouponData(mergedData);
 
@@ -145,18 +179,18 @@ class CouponService {
     // Pick only fields that can be updated to prevent overwriting metadata/createdBy
     const resolvedApplicableType = couponData.applicableType !== undefined ? couponData.applicableType : (existing.applicableType || "all");
     const resolvedCourseIds = resolvedApplicableType === "course"
-      ? (couponData.courseIds !== undefined ? couponData.courseIds : (existing.courseIds || []))
+      ? cleanIdArray(couponData.courseIds !== undefined ? couponData.courseIds : existing.courseIds)
       : [];
     const resolvedCategoryIds = resolvedApplicableType === "category"
-      ? (couponData.categoryIds !== undefined ? couponData.categoryIds : (existing.categoryIds || []))
+      ? cleanIdArray(couponData.categoryIds !== undefined ? couponData.categoryIds : existing.categoryIds)
       : [];
     const resolvedTeacherIds = resolvedApplicableType === "teacher"
-      ? (couponData.teacherIds !== undefined ? couponData.teacherIds : (existing.teacherIds || []))
+      ? cleanIdArray(couponData.teacherIds !== undefined ? couponData.teacherIds : existing.teacherIds)
       : [];
 
     const resolvedScope = couponData.scope !== undefined ? couponData.scope : (existing.scope || "all");
     const resolvedUserIds = resolvedScope === "specific"
-      ? (couponData.userIds !== undefined ? couponData.userIds : (existing.userIds || []))
+      ? cleanIdArray(couponData.userIds !== undefined ? couponData.userIds : existing.userIds)
       : [];
 
     const updatePayload = {
