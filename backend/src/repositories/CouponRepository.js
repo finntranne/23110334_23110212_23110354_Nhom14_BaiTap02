@@ -8,22 +8,34 @@ class CouponRepository {
    * @returns {Promise<Array>} - List of coupons
    */
   async getCoupons(filter = {}) {
-    return await Coupon.find(filter)
+    const coupons = await Coupon.find(filter)
       .sort({ createdAt: -1 })
       .populate("courseIds", "title")
       .populate("categoryIds", "name")
       .populate("teacherIds", "fullName email")
+      .populate("userIds", "fullName email")
       .populate("createdBy", "fullName email")
       .lean();
+
+    return coupons.map(c => ({
+      ...c,
+      userIds: (c.userIds || []).filter(Boolean)
+    }));
   }
 
   async getCouponById(id) {
-    return await Coupon.findById(id)
+    const coupon = await Coupon.findById(id)
       .populate("courseIds", "title")
       .populate("categoryIds", "name")
       .populate("teacherIds", "fullName email")
+      .populate("userIds", "fullName email")
       .populate("createdBy", "fullName email")
       .lean();
+
+    if (coupon) {
+      coupon.userIds = (coupon.userIds || []).filter(Boolean);
+    }
+    return coupon;
   }
 
   /**
