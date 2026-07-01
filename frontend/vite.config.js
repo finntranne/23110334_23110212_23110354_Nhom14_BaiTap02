@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
-    allowedHosts: true, // Allow all hosts, including ngrok tunnels, to prevent "Blocked request" errors.
+    allowedHosts: 'all', // Allow all hosts, including ngrok tunnels, to prevent "Blocked request" errors.
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
