@@ -9,6 +9,7 @@ import { fetchProfile } from "./redux/slices/profileSlice";
 import { Toaster } from "react-hot-toast";
 import { useSocketNotifications } from "./hooks/useSocketNotifications";
 import { ChatBubble } from "./components/common";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 
 import Login from "./pages/Login";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -110,19 +111,23 @@ function App() {
         <Route path="/courses" element={<CoursesPage />} />
 
         {/* Admin */}
-        <Route path="/admin" element={<Navigate to="/admin/stats" replace />} />
-        <Route path="/admin/products/new" element={<AdminCourseFormPage />} />
-        <Route path="/admin/products/edit/:slug" element={<AdminCourseFormPage />} />
-        <Route path="/admin/:tab" element={<AdminPage />} />
+        <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+          <Route path="/admin" element={<Navigate to="/admin/stats" replace />} />
+          <Route path="/admin/products/new" element={<AdminCourseFormPage />} />
+          <Route path="/admin/products/edit/:slug" element={<AdminCourseFormPage />} />
+          <Route path="/admin/:tab" element={<AdminPage />} />
+        </Route>
 
         {/* Teacher */}
-        <Route path="/teacher" element={<Navigate to="/teacher/stats" replace />} />
-        <Route path="/teacher/courses/new" element={<TeacherCourseInfoPage />} />
-        <Route path="/teacher/courses/edit/:slug" element={<TeacherCourseInfoPage />} />
-        <Route path="/teacher/courses/:slug/content" element={<TeacherCourseContentPage />} />
-        <Route path="/teacher/blogs/new" element={<AdminBlogFormPage />} />
-        <Route path="/teacher/blogs/edit/:id" element={<AdminBlogFormPage />} />
-        <Route path="/teacher/:tab" element={<TeacherPage />} />
+        <Route element={<ProtectedRoute allowedRoles={["teacher", "admin"]} />}>
+          <Route path="/teacher" element={<Navigate to="/teacher/stats" replace />} />
+          <Route path="/teacher/courses/new" element={<TeacherCourseInfoPage />} />
+          <Route path="/teacher/courses/edit/:slug" element={<TeacherCourseInfoPage />} />
+          <Route path="/teacher/courses/:slug/content" element={<TeacherCourseContentPage />} />
+          <Route path="/teacher/blogs/new" element={<AdminBlogFormPage />} />
+          <Route path="/teacher/blogs/edit/:id" element={<AdminBlogFormPage />} />
+          <Route path="/teacher/:tab" element={<TeacherPage />} />
+        </Route>
 
         {/* Default Route */}
         <Route path="*" element={<Navigate to="/" replace />} />

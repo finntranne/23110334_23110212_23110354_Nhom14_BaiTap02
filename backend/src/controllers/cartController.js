@@ -4,6 +4,7 @@ const CartItem = db.CartItem;
 const Course = db.Course;
 const redisService = require("../services/redisService");
 const mongoose = require("mongoose");
+const { createAndSendNotification } = require("../services/notificationService");
 
 const getCart = async (req, res) => {
   try {
@@ -329,14 +330,17 @@ const checkout = async (req, res) => {
     // Xóa key Redis sau khi thanh toán thành công
     await redisService.deleteCart(userId);
 
-    // Tạo thông báo đặt hàng thành công ghi rõ tên khóa học
-    await db.Notification.create({
+    // Tạo thông báo đặt hàng thành công ghi rõ tên khóa học và gửi qua Socket.io realtime
+    await createAndSendNotification({
       userId: userId,
       title: "Đặt hàng thành công",
       message: `Bạn đã thanh toán và đăng ký thành công các khóa học: ${courseNames}. Chúc bạn học tốt!`,
-      type: "order",
-      isRead: false
+      type: "order"
     });
+
+    if (global.io) {
+      global.io.to("admin_room").emit("admin_notification_update");
+    }
 
     return res.status(200).json({ success: true, message: "Checkout successful" });
   } catch (error) {

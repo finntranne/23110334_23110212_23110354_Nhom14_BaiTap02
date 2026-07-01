@@ -373,6 +373,10 @@ class CourseService {
       teacherId: new mongoose.Types.ObjectId(teacherId)
     });
 
+    if (global.io) {
+      global.io.to("admin_room").emit("admin_notification_update");
+    }
+
     const courseId = course._id;
 
     await Promise.all([

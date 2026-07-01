@@ -16,6 +16,7 @@ const Submission = db.Submission;
 const Notification = db.Notification;
 const couponService = require("../services/couponService");
 const { uploadToR2, deleteFromR2, extractFileNameFromUrl } = require("../services/uploadService");
+const { createAndSendNotification } = require("../services/notificationService");
 const { transcodeAndUploadHLS } = require("../services/videoService");
 
 // Helper to calculate course sale price
@@ -721,13 +722,12 @@ const getStudents = async (req, res) => {
 const notifyStudent = async (req, res) => {
   try {
     const { userId, title, message } = req.body;
-    // Create notification
-    const notification = await Notification.create({
+    // Create notification and send via Socket.io
+    const notification = await createAndSendNotification({
       userId,
       title: title || "Thông báo từ Giảng viên",
       message,
-      type: "info",
-      isRead: false
+      type: "info"
     });
     return res.json({ success: true, data: notification });
   } catch (err) {

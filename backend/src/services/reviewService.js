@@ -11,12 +11,16 @@ class ReviewService {
     if (!comment || comment.trim() === "") {
       throw new Error("Comment content cannot be empty");
     }
-    return await ReviewRepository.createReview(
+    const review = await ReviewRepository.createReview(
       courseId,
       userId,
       rating,
       comment.trim(),
     );
+    if (global.io) {
+      global.io.to("admin_room").emit("admin_notification_update");
+    }
+    return review;
   }
 
   async getReviewsByCourseId(courseId) {

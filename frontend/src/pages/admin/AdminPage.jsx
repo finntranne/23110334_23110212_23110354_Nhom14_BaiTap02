@@ -1,5 +1,4 @@
 import React from "react";
-import { useSelector } from "react-redux";
 import { Navigate, useParams, useNavigate } from "react-router-dom";
 import AdminSidebar from "./components/AdminSidebar";
 import AdminHeader from "./components/AdminHeader";
@@ -22,17 +21,8 @@ const TAB_COMPONENTS = {
 };
 
 export default function AdminPage() {
-  const { user, isAuthenticated } = useSelector(state => state.auth);
   const { tab } = useParams();
   const navigate = useNavigate();
-
-  // Guard: must be authenticated and admin
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-  if (user && user.role?.toLowerCase() !== "admin") {
-    return <Navigate to="/" replace />;
-  }
 
   // Redirect unknown tabs to stats
   const validTabs = Object.keys(TAB_COMPONENTS);

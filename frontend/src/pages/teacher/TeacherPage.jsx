@@ -19,31 +19,20 @@ const TAB_COMPONENTS = {
 };
 
 export default function TeacherPage() {
-  const { user, isAuthenticated } = useSelector((state) => state.auth);
+  const { user } = useSelector((state) => state.auth);
   const { tab } = useParams();
   const navigate = useNavigate();
 
   // Chặn nếu bị ban và hiển thị thông báo
   useEffect(() => {
-    if (isAuthenticated && user?.isBanned) {
+    if (user?.isBanned) {
       toast.error("Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ", {
         id: "teacher-banned-toast",
         duration: 4000,
       });
       navigate("/", { replace: true });
     }
-  }, [isAuthenticated, user, navigate]);
-
-  // Guard: must be authenticated
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  // Guard: must be teacher or admin
-  const role = user?.role?.toLowerCase();
-  if (role !== "teacher" && role !== "admin") {
-    return <Navigate to="/" replace />;
-  }
+  }, [user, navigate]);
 
   if (user?.isBanned) {
     return null; // Tránh render giao diện khi đang redirect

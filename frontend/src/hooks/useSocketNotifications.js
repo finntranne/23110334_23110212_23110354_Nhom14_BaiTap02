@@ -15,6 +15,19 @@ export const useSocketNotifications = () => {
 
     console.log("🔌 useSocketNotifications initialized for user:", user.id);
 
+    const handleJoinRooms = () => {
+      if (socketRef.current && socketRef.current.connected) {
+        console.log("📡 Emitting join_user_room...");
+        socketRef.current.emit('join_user_room', user.id);
+        console.log(`✅ Joined room: user_${user.id}`);
+
+        if (user.role?.toLowerCase() === "admin") {
+          socketRef.current.emit("join_admin_room");
+          console.log("👑 Joined admin_room");
+        }
+      }
+    };
+
     // Connect to socket.io if not already connected
     if (!socketRef.current || !socketRef.current.connected) {
       console.log("📡 Connecting to Socket.IO at:", SOCKET_URL);
@@ -25,9 +38,8 @@ export const useSocketNotifications = () => {
 
       // Join user room for receiving notifications
       socketRef.current.on('connect', () => {
-        console.log("✅ Socket connected! Emitting join_user_room...");
-        socketRef.current.emit('join_user_room', user.id);
-        console.log(`✅ Joined room: user_${user.id}`);
+        console.log("✅ Socket connected!");
+        handleJoinRooms();
       });
 
       // Listen for real-time notifications
@@ -44,6 +56,12 @@ export const useSocketNotifications = () => {
         }
       });
 
+      // Listen for admin real-time notification updates
+      socketRef.current.on('admin_notification_update', () => {
+        console.log("🔔 Received admin_notification_update event from server");
+        window.dispatchEvent(new Event("admin-notification-update"));
+      });
+
       socketRef.current.on('disconnect', () => {
         console.log('❌ Socket disconnected');
       });
@@ -51,15 +69,19 @@ export const useSocketNotifications = () => {
       socketRef.current.on('connect_error', (error) => {
         console.error('❌ Socket connection error:', error);
       });
+    } else {
+      // If socket is already connected, make sure we join rooms for the updated user
+      handleJoinRooms();
     }
 
     return () => {
       if (socketRef.current) {
         socketRef.current.off('receive_notification');
+        socketRef.current.off('admin_notification_update');
         socketRef.current.off('disconnect');
         socketRef.current.off('connect_error');
       }
     };
-  }, [user?.id, dispatch]);
+  }, [user?.id, user?.role, dispatch]);
 };
 

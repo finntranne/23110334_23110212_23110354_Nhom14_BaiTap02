@@ -6,6 +6,7 @@ const Cart = db.Cart;
 const CartItem = db.CartItem;
 const Notification = db.Notification;
 const paymentContext = require("../services/payment/PaymentContext");
+const { createAndSendNotification } = require("../services/notificationService");
 
 /**
  * Helper to process successful payment enrollment and cart clearing
@@ -52,14 +53,17 @@ async function processSuccessfulOrder(order, paymentInfo = {}) {
     await redisService.deleteCart(order.userId.toString());
   }
 
-  // 5. Send order success notification
-  await Notification.create({
+  // 5. Send order success notification and emit via Socket.io
+  await createAndSendNotification({
     userId: order.userId,
     title: "Thanh toán thành công",
     message: `Bạn đã thanh toán ${order.amount.toLocaleString("vi-VN")}đ qua ${order.paymentMethod.toUpperCase()} và đăng ký thành công các khóa học: ${courseNames}. Chúc bạn học tốt!`,
-    type: "order",
-    isRead: false
+    type: "order"
   });
+
+  if (global.io) {
+    global.io.to("admin_room").emit("admin_notification_update");
+  }
 }
 
 /**
@@ -71,13 +75,12 @@ async function processFailedOrder(order, paymentInfo = {}) {
   order.updatedAt = Date.now();
   await order.save();
 
-  // Send failure notification
-  await Notification.create({
+  // Send failure notification and emit via Socket.io
+  await createAndSendNotification({
     userId: order.userId,
     title: "Thanh toán thất bại",
     message: `Giao dịch thanh toán ${order.amount.toLocaleString("vi-VN")}đ qua ${order.paymentMethod.toUpperCase()} thất bại. Quý khách vui lòng thử lại!`,
-    type: "order",
-    isRead: false
+    type: "order"
   });
 }
 

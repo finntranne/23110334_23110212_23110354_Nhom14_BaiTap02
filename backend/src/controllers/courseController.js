@@ -146,6 +146,10 @@ const updateCourse = async (req, res) => {
       .populate("teacherId", "fullName email")
       .lean();
 
+    if (!updatedCourse) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy khóa học sau khi cập nhật" });
+    }
+
     return res.json({ success: true, data: { ...updatedCourse, id: updatedCourse._id.toString() } });
   } catch (err) {
     console.error("Error updating course:", err);

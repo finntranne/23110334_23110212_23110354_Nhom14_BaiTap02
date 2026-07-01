@@ -375,16 +375,8 @@ io.on("connection", (socket) => {
 });
 
 // ========== ERROR HANDLING ==========
-app.use((err, req, res, next) => {
-  console.error("Error:", err);
-  const status = err.status || 500;
-  const message = err.message || "Lỗi server nội bộ";
-  res.status(status).json({
-    success: false,
-    message: message,
-    ...(process.env.NODE_ENV === "development" && { error: err.message }),
-  });
-});
+const errorHandler = require("./middlewares/errorHandler");
+app.use(errorHandler);
 
 // 404 handler
 app.use((req, res) => {

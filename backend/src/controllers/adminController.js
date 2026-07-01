@@ -8,6 +8,7 @@ const Coupon = db.Coupon;
 const Notification = db.Notification;
 const Category = require("../models/category");
 const couponService = require("../services/couponService");
+const { createAndSendNotification } = require("../services/notificationService");
 
 // =======================================
 // HELPER
@@ -248,14 +249,15 @@ const getTopProducts = async (req, res) => {
 // =======================================
 const getNotificationsSummary = async (req, res) => {
   try {
-    const newOrders = await Order.countDocuments({ status: "confirmed" });
+    const newOrders = await Order.countDocuments({ status: { $in: ["confirmed", "completed"] } });
+    const cancelRequests = await Order.countDocuments({ status: "cancelled" });
     const newReviews = await Review.countDocuments({
       createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
     });
     const pendingCourses = await Course.countDocuments({ approvalStatus: "pending" });
 
     // Recent notifications list
-    const recentOrders = await Order.find({ status: "confirmed" })
+    const recentOrders = await Order.find({ status: { $in: ["confirmed", "completed"] } })
       .sort({ updatedAt: -1 }).limit(5)
       .populate("userId", "fullName email")
       .lean();
@@ -391,7 +393,7 @@ const updateCourse = async (req, res) => {
       }
       
       if (title) {
-        await db.Notification.create({
+        await createAndSendNotification({
           userId: course.teacherId._id || course.teacherId,
           title,
           message,
@@ -549,13 +551,12 @@ const banUser = async (req, res) => {
     user.updatedAt = new Date();
     await user.save();
 
-    // Gửi thông báo cho user
-    await Notification.create({
+    // Gửi thông báo cho user và phát qua Socket.io realtime
+    await createAndSendNotification({
       userId: user._id,
       title: "🔒 Tài khoản bị khóa",
       message: "Tài khoản của bạn đã bị khóa vui lòng liên hệ quản trị viên để hỗ trợ",
-      type: "warning",
-      isRead: false
+      type: "warning"
     });
 
     return res.json({ success: true, message: "Đã khóa tài khoản người dùng", data: { id, isBanned: true } });
@@ -575,13 +576,12 @@ const unbanUser = async (req, res) => {
     user.updatedAt = new Date();
     await user.save();
 
-    // Gửi thông báo mở khóa cho user
-    await Notification.create({
+    // Gửi thông báo mở khóa cho user và phát qua Socket.io realtime
+    await createAndSendNotification({
       userId: user._id,
       title: "✅ Tài khoản đã được mở khóa",
       message: "Tài khoản của bạn đã được mở khóa. Bạn có thể tiếp tục sử dụng các tính năng của hệ thống.",
-      type: "info",
-      isRead: false
+      type: "info"
     });
 
     return res.json({ success: true, message: "Đã mở khóa tài khoản người dùng", data: { id, isBanned: false } });
@@ -716,12 +716,12 @@ const warnReviewUser = async (req, res) => {
     const warningMessage = reason ||
       `Đánh giá của bạn trong khóa học "${review.courseId?.title || "không xác định"}" đã bị xóa vì vi phạm quy định cộng đồng. Vui lòng đánh giá trung thực và tôn trọng khi tham gia.`;
 
-    // Gửi thông báo cảnh báo tới người dùng
-    await Notification.create({
+    // Gửi thông báo cảnh báo tới người dùng và phát qua Socket.io realtime
+    await createAndSendNotification({
       userId: review.userId,
       title: "⚠️ Cảnh báo vi phạm nội quy",
       message: warningMessage,
-      type: "warning",
+      type: "warning"
     });
 
     // Xóa đánh giá
