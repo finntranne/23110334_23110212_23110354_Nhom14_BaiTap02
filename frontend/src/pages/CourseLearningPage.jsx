@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { 
@@ -56,6 +56,8 @@ const CourseLearningPage = () => {
   const { user } = useSelector((state) => state.auth);
   const userId = user?.id || user?._id || "guest";
 
+  const prevActiveLessonIdRef = useRef(null);
+
   const [course, setCourse] = useState(null);
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -80,6 +82,7 @@ const CourseLearningPage = () => {
   const [currentVideoQuiz, setCurrentVideoQuiz] = useState(null); // { index, question, options, correctAnswer, explanation, selectedOption, isSubmitted }
   const [videoQuizAnswers, setVideoQuizAnswers] = useState({}); // { questionIndex: { answerIndex, isCorrect } }
   const [videoQuizEnded, setVideoQuizEnded] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(false);
   const [lessonProgressDetails, setLessonProgressDetails] = useState([]);
   const [totalStudyHours, setTotalStudyHours] = useState(0);
 
@@ -99,28 +102,68 @@ const CourseLearningPage = () => {
 
   // Reset video loading state and setup quiz when lesson changes
   useEffect(() => {
-    setVideoLoading(false);
-    setCurrentVideoQuiz(null);
-    setPromptedQuestions({});
-    setVideoQuizAnswers({});
-    setVideoQuizEnded(false);
-    
-    if (activeLesson && (activeLesson.lessonType === "quiz" || activeLesson.type === "quiz")) {
-      setQuizState("intro");
-      setStudentAnswers({});
-      setCurrentQuestionIdx(0);
-      setQuizScore(null);
-      let parsed = [];
-      if (activeLesson.content) {
-        try {
-          parsed = JSON.parse(activeLesson.content);
-        } catch (e) {
-          console.error("Failed to parse quiz questions:", e);
+    const lessonId = activeLesson?.id || activeLesson?._id;
+    const isNewLesson = prevActiveLessonIdRef.current !== lessonId;
+    prevActiveLessonIdRef.current = lessonId;
+
+    if (isNewLesson) {
+      setVideoLoading(false);
+      setCurrentVideoQuiz(null);
+      setVideoQuizEnded(false);
+      setIsReviewing(false); // Reset review mode
+      
+      if (activeLesson && (activeLesson.lessonType === "quiz" || activeLesson.type === "quiz")) {
+        setQuizState("intro");
+        setStudentAnswers({});
+        setCurrentQuestionIdx(0);
+        setQuizScore(null);
+        let parsed = [];
+        if (activeLesson.content) {
+          try {
+            parsed = JSON.parse(activeLesson.content);
+          } catch (e) {
+            console.error("Failed to parse quiz questions:", e);
+          }
         }
+        setQuizQuestions(parsed);
       }
-      setQuizQuestions(parsed);
     }
-  }, [activeLesson]);
+    
+    // Auto complete article lessons when viewed
+    if (activeLesson && (activeLesson.lessonType === "article" || activeLesson.type === "article")) {
+      if (lessonId && !completedLessons.includes(lessonId)) {
+        handleToggleCompleteWithScore(lessonId, 3, 0, 0);
+      }
+    }
+  }, [activeLesson, completedLessons]);
+
+  // Load prompted questions and video quiz answers from localStorage or completed status
+  useEffect(() => {
+    if (activeLesson) {
+      const lessonId = activeLesson.id || activeLesson._id;
+      const isCompleted = completedLessons.includes(lessonId);
+      
+      if (isCompleted && !isReviewing) {
+        const allPrompted = {};
+        const questions = activeLesson.videoQuestions || [];
+        questions.forEach((_, idx) => {
+          allPrompted[idx] = true;
+        });
+        setPromptedQuestions(allPrompted);
+        setVideoQuizAnswers({});
+      } else {
+        const promptedKey = `prompted_${userId}_${courseId}_${lessonId}`;
+        const answersKey = `answers_${userId}_${courseId}_${lessonId}`;
+        const savedPrompted = localStorage.getItem(promptedKey);
+        const savedAnswers = localStorage.getItem(answersKey);
+        setPromptedQuestions(savedPrompted ? JSON.parse(savedPrompted) : {});
+        setVideoQuizAnswers(savedAnswers ? JSON.parse(savedAnswers) : {});
+      }
+    } else {
+      setPromptedQuestions({});
+      setVideoQuizAnswers({});
+    }
+  }, [activeLesson, userId, courseId, completedLessons, isReviewing]);
 
   // Calculate total study hours when lesson progress details change
   useEffect(() => {
@@ -251,7 +294,8 @@ const CourseLearningPage = () => {
 
       // Auto mark completed if score is passing (>= 50%)
       if (scorePercent >= 50 && !completedLessons.includes(activeLesson.id || activeLesson._id)) {
-        await handleToggleComplete(activeLesson.id || activeLesson._id);
+        const quizStars = scorePercent === 100 ? 3 : (scorePercent >= 75 ? 2 : 1);
+        await handleToggleCompleteWithScore(activeLesson.id || activeLesson._id, quizStars, correctCount, quizQuestions.length);
         toast.success(`Chúc mừng! Bạn đã hoàn thành bài quiz với điểm số ${scorePercent}%!`);
       } else {
         toast.success("Đã ghi nhận kết quả bài làm!");
@@ -276,6 +320,39 @@ const CourseLearningPage = () => {
     }
 
     if (quizState === "intro") {
+      const lessonId = activeLesson.id || activeLesson._id;
+      const isCompleted = completedLessons.includes(lessonId);
+      const detail = lessonProgressDetails.find(d => d.lessonId === lessonId);
+
+      if (isCompleted) {
+        const scorePercent = detail ? Math.round((detail.correctAnswers / (detail.totalQuestions || 1)) * 100) : 100;
+        return (
+          <div className="flex flex-col items-center justify-center p-8 text-center min-h-[350px] space-y-6">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-3xl text-emerald-400">
+              🎉
+            </div>
+            <div>
+              <h3 className="text-2xl font-bold text-white">Bạn đã hoàn thành bài tập này!</h3>
+              {detail && detail.totalQuestions > 0 ? (
+                <p className="text-slate-300 text-sm mt-2 max-w-md">
+                  Kết quả: <strong className="text-emerald-400">{detail.correctAnswers}/{detail.totalQuestions}</strong> câu đúng ({scorePercent}%).
+                </p>
+              ) : (
+                <p className="text-slate-300 text-sm mt-2 max-w-md">
+                  Bài tập đã được đánh dấu hoàn thành.
+                </p>
+              )}
+            </div>
+            <button
+              onClick={() => setQuizState("playing")}
+              className="px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition shadow-lg active:scale-95 text-sm"
+            >
+              Làm lại bài kiểm tra
+            </button>
+          </div>
+        );
+      }
+
       return (
         <div className="flex flex-col items-center justify-center p-8 text-center min-h-[350px] space-y-6">
           <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center text-3xl text-blue-400">
@@ -283,7 +360,7 @@ const CourseLearningPage = () => {
           </div>
           <div>
             <h3 className="text-2xl font-bold text-white">{activeLesson.title}</h3>
-            <p className="text-slate-455 text-sm mt-2 max-w-md">
+            <p className="text-slate-400 text-sm mt-2 max-w-md">
               Bài kiểm tra trắc nghiệm gồm có <strong className="text-blue-400">{quizQuestions.length} câu hỏi</strong> giúp bạn ôn tập và đánh giá mức độ tiếp thu kiến thức bài học.
             </p>
             <p className="text-slate-500 text-xs mt-1">Đạt tối thiểu 50% số điểm để hoàn thành bài tập này.</p>
@@ -636,7 +713,8 @@ const CourseLearningPage = () => {
   const handleVideoTimeUpdate = (e) => {
     if (activeLesson) {
       const currentTime = e.target.currentTime;
-      const localKey = `video_time_${userId}_${courseId}_${activeLesson.id}`;
+      const lessonId = activeLesson.id || activeLesson._id;
+      const localKey = `video_time_${userId}_${courseId}_${lessonId}`;
       localStorage.setItem(localKey, currentTime.toString());
 
       // Interactive video questions check
@@ -652,7 +730,11 @@ const CourseLearningPage = () => {
               selectedOption: null,
               isSubmitted: false
             });
-            setPromptedQuestions(prev => ({ ...prev, [i]: true }));
+            setPromptedQuestions(prev => {
+              const updated = { ...prev, [i]: true };
+              localStorage.setItem(`prompted_${userId}_${courseId}_${lessonId}`, JSON.stringify(updated));
+              return updated;
+            });
             break;
           }
         }
@@ -669,10 +751,15 @@ const CourseLearningPage = () => {
     }));
 
     const isCorrect = optionIdx === currentVideoQuiz.correctAnswer;
-    setVideoQuizAnswers(prev => ({
-      ...prev,
-      [currentVideoQuiz.index]: { answerIndex: optionIdx, isCorrect }
-    }));
+    setVideoQuizAnswers(prev => {
+      const updated = {
+        ...prev,
+        [currentVideoQuiz.index]: { answerIndex: optionIdx, isCorrect }
+      };
+      const lessonId = activeLesson.id || activeLesson._id;
+      localStorage.setItem(`answers_${userId}_${courseId}_${lessonId}`, JSON.stringify(updated));
+      return updated;
+    });
   };
 
   const handleContinueVideo = () => {
@@ -1263,8 +1350,12 @@ const CourseLearningPage = () => {
                                 <button
                                   onClick={() => {
                                     setVideoQuizEnded(false);
+                                    setIsReviewing(true);
                                     setPromptedQuestions({});
                                     setVideoQuizAnswers({});
+                                    const lessonId = activeLesson.id || activeLesson._id;
+                                    localStorage.removeItem(`prompted_${userId}_${courseId}_${lessonId}`);
+                                    localStorage.removeItem(`answers_${userId}_${courseId}_${lessonId}`);
                                     const video = document.getElementById("main-video-player");
                                     if (video) {
                                       video.currentTime = 0;
@@ -1464,26 +1555,17 @@ const CourseLearningPage = () => {
 
                   {course?.isEnrolled && (
                     <>
-                      <button
-                        onClick={() => handleToggleComplete(activeLesson.id)}
-                        className={`flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border transition-all text-sm shrink-0 active:scale-95 ${
-                          completedLessons.includes(activeLesson.id)
-                            ? "bg-emerald-500/10 text-emerald-450 border-emerald-500/30 hover:bg-emerald-500/20"
-                            : "bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800"
-                        }`}
-                      >
-                        {completedLessons.includes(activeLesson.id) ? (
-                          <>
-                            <CheckCircle2 size={16} className="text-emerald-500" />
-                            <span>Đã hoàn thành</span>
-                          </>
-                        ) : (
-                          <>
-                            <PlayCircle size={16} />
-                            <span>Đánh dấu hoàn thành</span>
-                          </>
-                        )}
-                      </button>
+                      {completedLessons.includes(activeLesson.id) ? (
+                        <div className="flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border bg-emerald-500/10 text-emerald-455 border-emerald-500/30 text-sm select-none">
+                          <CheckCircle2 size={16} className="text-emerald-500" />
+                          <span>Đã hoàn thành</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 font-bold py-2.5 px-5 rounded-xl border bg-slate-950 text-slate-500 border-slate-900/60 text-sm select-none" title="Hoàn thành tự động theo tiến độ bài học">
+                          <PlayCircle size={16} className="text-slate-500 animate-pulse" />
+                          <span>Chưa hoàn thành</span>
+                        </div>
+                      )}
 
                       <button
                         onClick={() => {
@@ -1584,19 +1666,11 @@ const CourseLearningPage = () => {
                             <div className="flex gap-3 items-start pr-3">
                               {/* Complete Checkbox */}
                               {course?.isEnrolled ? (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleToggleComplete(lesson.id);
-                                  }}
-                                  className="p-0.5 hover:bg-slate-800 rounded transition-all mt-0.5 shrink-0"
-                                >
-                                  {isCompleted ? (
-                                    <CheckSquare size={16} className="text-emerald-500 fill-emerald-500/10" />
-                                  ) : (
-                                    <Square size={16} className="text-slate-500" />
-                                  )}
-                                </button>
+                                isCompleted ? (
+                                  <CheckSquare size={16} className="text-emerald-500 fill-emerald-500/10 mt-0.5 shrink-0 select-none" />
+                                ) : (
+                                  <Square size={16} className="text-slate-500 mt-0.5 shrink-0 select-none" />
+                                )
                               ) : (
                                 <PlayCircle size={16} className={`mt-0.5 shrink-0 ${isActive ? "text-blue-500" : "text-slate-500"}`} />
                               )}
