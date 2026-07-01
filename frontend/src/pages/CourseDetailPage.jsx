@@ -467,7 +467,9 @@ const CourseDetailPage = () => {
             <div className="flex flex-wrap gap-6 text-sm mb-8">
               <div className="flex items-center gap-2">
                 <Star size={18} className="text-yellow-400 fill-yellow-400" />
-                <span>{courseDetail.rating || 5} ★ ({courseDetail.reviewCount || 0} đánh giá)</span>
+                <span>
+                  {courseDetail.reviewCount > 0 ? courseDetail.rating : 0} ★ ({courseDetail.reviewCount || 0} đánh giá)
+                </span>
               </div>
 
               <div className="flex items-center gap-2">

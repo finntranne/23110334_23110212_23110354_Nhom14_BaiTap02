@@ -66,7 +66,11 @@ const HorizontalCourseSlider = ({ title, courses = [], type = "sales", loading =
   // Split courses into pages
   const pages = [];
   for (let i = 0; i < courses.length; i += itemsPerPage) {
-    pages.push(courses.slice(i, i + itemsPerPage));
+    if (i + itemsPerPage > courses.length && courses.length > itemsPerPage) {
+      pages.push(courses.slice(courses.length - itemsPerPage));
+    } else {
+      pages.push(courses.slice(i, i + itemsPerPage));
+    }
   }
 
   return (

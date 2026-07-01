@@ -19,18 +19,7 @@ export const verifyVNPayResult = async (queryParams) => {
   return response.data;
 };
 
-/**
- * Verify Mock checkout result (MoMo/ZaloPay)
- * @param {string} txnRef - Unique transaction reference code
- * @param {string} method - 'momo' or 'zalopay'
- * @param {boolean} isSuccess - Status flag
- */
-export const verifyMockPayment = async (txnRef, method, isSuccess) => {
-  const response = await api.get("/payment/verify-mock", {
-    params: { txnRef, method, isSuccess: isSuccess ? "1" : "0" }
-  });
-  return response.data;
-};
+
 
 /**
  * Get all orders of current user

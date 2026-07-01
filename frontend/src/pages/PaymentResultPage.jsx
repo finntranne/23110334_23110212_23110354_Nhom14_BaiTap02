@@ -3,7 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { fetchCart } from "../redux/slices/cartSlice";
 import { CheckCircle2, XCircle, Loader2, ArrowRight, BookOpen, CreditCard, Calendar, ShoppingBag } from "lucide-react";
-import { verifyVNPayResult, verifyMockPayment, getVietQRConfig, verifyPayOSResult } from "../services/paymentAPI";
+import { verifyVNPayResult, getVietQRConfig, verifyPayOSResult } from "../services/paymentAPI";
 import { Navbar, Footer } from "../components/common";
 import toast from "react-hot-toast";
 
@@ -110,24 +110,7 @@ const PaymentResultPage = () => {
             setErrorMsg(response.message || "Giao dịch thanh toán thất bại.");
           }
         }
-        // Case 2: MoMo/ZaloPay mock checkout simulation
-        else if (queryParams.orderId || queryParams.apptransid) {
-          const txnRef = queryParams.orderId || queryParams.apptransid;
-          const method = queryParams.orderId ? "momo" : "zalopay";
-          const isSuccess = queryParams.resultCode === "0" || queryParams.status === "success" || queryParams.status === "1";
-
-          const response = await verifyMockPayment(txnRef, method, isSuccess);
-          if (response.success) {
-            setSuccess(true);
-            setOrder(response.data);
-            toast.success("Thanh toán thành công (Mock)!");
-            dispatch(fetchCart());
-          } else {
-            setSuccess(false);
-            setErrorMsg(response.message || "Giao dịch thanh toán thất bại.");
-          }
-        }
-        // Case 3: No parameters found (Accessing directly)
+        // Case 2: No parameters found (Accessing directly)
         else {
           setLoading(false);
           setErrorMsg("Không tìm thấy thông tin giao dịch.");

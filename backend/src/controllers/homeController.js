@@ -327,12 +327,8 @@ const getFeaturedCourses = async (req, res) => {
       const idStr = course._id.toString();
       const mockSeed = parseInt(idStr.substring(idStr.length - 6), 16) || 1;
 
-      const dbSales = course.sales !== undefined && course.sales !== null ? course.sales : 0;
-      const dbViews = course.views !== undefined && course.views !== null ? course.views : 0;
-
-      // If database values are 0 (unseeded) or missing, fallback to rich mock data
-      const sales = dbSales > 0 ? dbSales : (15 - (mockSeed % 12)) * 18 + (mockSeed * 5) % 25;
-      const views = dbViews > 0 ? dbViews : (mockSeed % 7 + 1) * 142 + (mockSeed * 8) % 45;
+      const sales = course.sales !== undefined && course.sales !== null ? course.sales : 0;
+      const views = course.views !== undefined && course.views !== null ? course.views : 0;
 
       return {
         ...course,

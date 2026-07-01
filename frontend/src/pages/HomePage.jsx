@@ -425,32 +425,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ── HORIZONTAL CONSULTATION BANNER ── */}
-      <section className="mx-16 max-md:mx-8 max-sm:mx-6 bg-sky-50 rounded-2xl p-8 border border-sky-100/80 mb-12">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-8 max-md:flex-col max-md:text-center">
-          <div>
-            <h3 className="text-[20px] font-extrabold text-[#032b53] mb-1">Gửi yêu cầu tư vấn miễn phí</h3>
-            <p className="text-[14px] text-slate-500">Chúng tôi sẽ gọi lại và tư vấn lộ trình học phù hợp nhất cho bạn.</p>
-          </div>
-          <form onSubmit={handleConsultSubmit} className="flex items-center gap-3 w-full max-w-[420px] max-sm:flex-col">
-            <input
-              type="tel"
-              required
-              placeholder="Nhập số điện thoại của bạn..."
-              value={consultPhone}
-              onChange={(e) => setConsultPhone(e.target.value)}
-              className="flex-grow w-full px-4 py-3 rounded-xl border border-slate-200 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#ff4f5a]/20 focus:border-[#ff4f5a] bg-white text-[#0f172a]"
-            />
-            <button
-              type="submit"
-              disabled={isSubmittingConsult}
-              className="bg-gradient-to-r from-[#ff4f5a] to-[#ff7e86] hover:brightness-110 text-white font-bold px-6 py-3 rounded-xl border-none cursor-pointer text-[14px] shadow-md transition-all whitespace-nowrap"
-            >
-              {isSubmittingConsult ? "Đang gửi..." : "Gửi ngay"}
-            </button>
-          </form>
-        </div>
-      </section>
+
 
       {/* ── TESTIMONIALS (Ý KIẾN HỌC VIÊN) ── */}
       <section className="px-16 py-20 max-md:px-8 max-sm:px-6 bg-[#f1f5f9] border-t border-slate-200/50">
@@ -482,18 +457,7 @@ const HomePage = () => {
         )}
       </section>
 
-      {/* ── STATISTICS SECTION (THỐNG KÊ SỐ LIỆU) ── */}
-      <section className="px-16 py-12 max-md:px-8 max-sm:px-6 bg-white border-t border-b border-slate-200/40">
-        <div className="max-w-6xl mx-auto grid grid-cols-4 max-md:grid-cols-2 max-sm:grid-cols-1 gap-8 text-center">
-          {MOCK_STATS.map((stat) => (
-            <div key={stat.id} className="p-6 rounded-2xl hover:bg-slate-50 transition-all duration-300">
-              <div className="text-[36px] mb-2">{stat.icon}</div>
-              <div className="text-[36px] font-extrabold text-[#ff4f5a] leading-tight mb-1">{stat.num}</div>
-              <div className="text-[13px] font-semibold text-[#64748b] uppercase tracking-wider">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+
 
       {/* ── BOTTOM LARGE CONSULTATION BANNER ── */}
       <section className="px-16 py-16 max-md:px-8 max-sm:px-6 bg-[#0f172a] text-white text-center relative overflow-hidden">

@@ -94,8 +94,6 @@ const Navbar = () => {
           >
             Blog
           </Link>
-          <a href="#tutorial" className="text-white/90 text-[14.5px] font-medium no-underline hover:text-white transition-colors">Tutorial</a>
-          <a href="http://oj.28tech.com.vn/" target="_blank" rel="noreferrer" className="text-white/90 text-[14.5px] font-medium no-underline hover:text-white transition-colors">Web Chấm Bài</a>
         </div>
 
         <div className="home-user-nav-tw flex items-center gap-4 relative">

@@ -15,8 +15,7 @@ router.get("/vnpay-ipn", paymentController.handleVNPayIpn);
 // VNPay synchronous redirect verification (Public - called by Frontend page loading)
 router.get("/vnpay-return", paymentController.handleVNPayReturn);
 
-// Mock payment verification (Public - called by Frontend for MoMo/ZaloPay simulation)
-router.get("/verify-mock", paymentController.verifyMockPayment);
+
 
 // PayOS asynchronous webhook callback (Public - called by PayOS server)
 router.post("/payos-webhook", paymentController.handlePayOSWebhook);

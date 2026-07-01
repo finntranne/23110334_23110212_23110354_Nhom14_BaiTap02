@@ -26,7 +26,6 @@ const Footer = () => {
           <Link to="/courses" className="text-[13px] text-[#94a3b8] no-underline hover:text-white hover:pl-1 transition-all">Khóa học Zoom</Link>
           <Link to="/courses" className="text-[13px] text-[#94a3b8] no-underline hover:text-white hover:pl-1 transition-all">Khóa học Video</Link>
           <Link to="/blogs" className="text-[13px] text-[#94a3b8] no-underline hover:text-white hover:pl-1 transition-all">Blog Lập Trình</Link>
-          <a href="#tutorial" className="text-[13px] text-[#94a3b8] no-underline hover:text-white hover:pl-1 transition-all">Tutorial</a>
         </div>
         <div className="flex flex-col gap-3">
           <h4 className="text-white text-[13.5px] font-bold uppercase tracking-[0.5px] mb-2">Hỗ Trợ</h4>

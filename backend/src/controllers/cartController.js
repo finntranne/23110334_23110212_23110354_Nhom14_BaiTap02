@@ -318,6 +318,8 @@ const checkout = async (req, res) => {
       const existing = await Enrollment.findOne({ userId, courseId });
       if (!existing) {
         await Enrollment.create({ userId, courseId, progress: 0, completedLessons: 0 });
+        // Increment sales count in database
+        await db.Course.findByIdAndUpdate(courseId, { $inc: { sales: 1 } });
       }
     }
 

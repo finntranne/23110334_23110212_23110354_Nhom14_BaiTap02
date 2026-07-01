@@ -38,6 +38,8 @@ async function processSuccessfulOrder(order, paymentInfo = {}) {
         progress: 0,
         completedLessons: 0
       });
+      // Increment sales count in database
+      await Course.findByIdAndUpdate(courseId, { $inc: { sales: 1 } });
     }
   }
 

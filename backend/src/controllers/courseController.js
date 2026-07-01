@@ -173,10 +173,34 @@ const getCategories = async (req, res) => {
   }
 };
 
+const recentViews = new Map();
+
 const getCourseDetail = async (req, res, next) => {
   try {
     const { id } = req.params;
     const result = await courseService.getCourseDetail(id);
+
+    // Deduplicate views increment within 10 seconds per IP address
+    const clientIp = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    const resolvedId = (result.id || result._id || id).toString();
+    const cacheKey = `${clientIp}_${resolvedId}`;
+    const now = Date.now();
+    const lastViewed = recentViews.get(cacheKey);
+
+    if (!lastViewed || (now - lastViewed > 10000)) {
+      recentViews.set(cacheKey, now);
+      
+      // Clean up old cache entries
+      for (const [key, value] of recentViews.entries()) {
+        if (now - value > 10000) {
+          recentViews.delete(key);
+        }
+      }
+
+      // Increment views count in database
+      await db.Course.updateOne({ _id: resolvedId }, { $inc: { views: 1 } });
+      result.views = (result.views || 0) + 1;
+    }
 
     let isEnrolled = false;
     const authHeader = req.headers.authorization;
@@ -187,9 +211,7 @@ const getCourseDetail = async (req, res, next) => {
         const decoded = verifyToken(token);
         const userId = decoded.id;
 
-        const db = require("../models");
         const mongoose = require("mongoose");
-        let resolvedId = result.id || result._id;
         if (mongoose.Types.ObjectId.isValid(resolvedId)) {
           const uId = new mongoose.Types.ObjectId(userId);
           const cId = new mongoose.Types.ObjectId(resolvedId);

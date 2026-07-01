@@ -95,6 +95,8 @@ class CourseService {
       throw new Error("Course not found");
     }
 
+
+
     const [objectives, outcomes, targets, reasons] = await Promise.all([
       courseObjectiveRepository.getObjectivesByCourseId(course.id),
       courseOutcomeRepository.getOutcomesByCourseId(course.id),
