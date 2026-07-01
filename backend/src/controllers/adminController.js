@@ -504,6 +504,8 @@ const updateOrderStatus = async (req, res) => {
           await Course.findByIdAndUpdate(courseId, { $inc: { sales: 1 } });
         }
       }
+      const redisService = require("../services/redisService");
+      await redisService.deleteHomepageCache();
     }
 
     return res.json({ success: true, data: order });

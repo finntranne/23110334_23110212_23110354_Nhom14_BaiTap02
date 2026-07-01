@@ -50,9 +50,10 @@ async function processSuccessfulOrder(order, paymentInfo = {}) {
       cartId: cart._id,
       courseId: { $in: order.courseIds }
     });
-    // Xóa cache Redis của người dùng sau khi thanh toán thành công
+    // Xóa cache Redis của người dùng sau khi thanh toán thành công và xóa cache trang chủ
     const redisService = require("../services/redisService");
     await redisService.deleteCart(order.userId.toString());
+    await redisService.deleteHomepageCache();
   }
 
   // 5. Send order success notification and emit via Socket.io

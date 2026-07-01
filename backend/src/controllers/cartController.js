@@ -329,8 +329,9 @@ const checkout = async (req, res) => {
       courseId: { $in: courseIds }
     });
 
-    // Xóa key Redis sau khi thanh toán thành công
+    // Xóa key Redis sau khi thanh toán thành công và xóa cache trang chủ
     await redisService.deleteCart(userId);
+    await redisService.deleteHomepageCache();
 
     // Tạo thông báo đặt hàng thành công ghi rõ tên khóa học và gửi qua Socket.io realtime
     await createAndSendNotification({

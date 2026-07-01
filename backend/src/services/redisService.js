@@ -157,11 +157,67 @@ const renewCartTTL = async (userId) => {
   }
 };
 
+/**
+ * Read cached homepage data from Redis
+ */
+const getHomepageData = async () => {
+  try {
+    if (!client || !client.isOpen) {
+      await connectRedis();
+    }
+    const data = await client.get("homepage_data");
+    if (data) {
+      console.log("[Redis Cache Hit] Homepage data retrieved from Redis.");
+      return JSON.parse(data);
+    }
+    console.log("[Redis Cache Miss] Homepage data not found in cache.");
+    return null;
+  } catch (err) {
+    console.error("Lỗi khi đọc homepage data từ Redis:", err);
+    return null;
+  }
+};
+
+/**
+ * Cache homepage data in Redis with a 5-minute TTL (300s)
+ */
+const setHomepageData = async (data) => {
+  try {
+    if (!client || !client.isOpen) {
+      await connectRedis();
+    }
+    await client.set("homepage_data", JSON.stringify(data), {
+      EX: 300 // 5 minutes TTL
+    });
+    console.log("[Redis Cache Set] Homepage data cached in Redis (5 min TTL).");
+  } catch (err) {
+    console.error("Lỗi khi lưu homepage data vào Redis:", err);
+  }
+};
+
+/**
+ * Invalidate homepage data cache
+ */
+const deleteHomepageCache = async () => {
+  try {
+    if (!client || !client.isOpen) {
+      await connectRedis();
+    }
+    await client.del("homepage_data");
+    console.log("[Redis Cache Del] Invalidated homepage data cache.");
+  } catch (err) {
+    console.error("Lỗi khi xóa homepage data cache khỏi Redis:", err);
+  }
+};
+
 module.exports = {
   connectRedis,
   getCart,
   setCart,
   deleteCart,
   renewCartTTL,
+  getHomepageData,
+  setHomepageData,
+  deleteHomepageCache,
   getClient: () => client
 };

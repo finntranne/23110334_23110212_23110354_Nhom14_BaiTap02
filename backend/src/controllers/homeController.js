@@ -4,9 +4,19 @@ const db = {
   User: require("../models/user")
 };
 const CategoryModel = require("../models/category");
+const redisService = require("../services/redisService");
 
 const getHomePageData = async (req, res) => {
   try {
+    // Check Redis cache first
+    const cachedData = await redisService.getHomepageData();
+    if (cachedData) {
+      return res.status(200).json({
+        success: true,
+        data: cachedData
+      });
+    }
+
     const rawCourses = await db.Course.aggregate([
       { $match: { approvalStatus: { $nin: ['pending', 'rejected'] }, status: { $ne: 'hidden' } } },
       { $limit: 8 },
@@ -101,12 +111,17 @@ const getHomePageData = async (req, res) => {
       } : null;
     });
 
+    const resultData = {
+      courses,
+      reviews
+    };
+
+    // Cache homepage data in Redis
+    await redisService.setHomepageData(resultData);
+
     return res.status(200).json({
       success: true,
-      data: {
-        courses,
-        reviews
-      }
+      data: resultData
     });
   } catch (error) {
     console.error("Error getting homepage data:", error);

@@ -1,4 +1,5 @@
 const ReviewRepository = require("../repositories/ReviewRepository");
+const redisService = require("./redisService");
 
 class ReviewService {
   async createReview(courseId, userId, rating, comment) {
@@ -20,6 +21,7 @@ class ReviewService {
     if (global.io) {
       global.io.to("admin_room").emit("admin_notification_update");
     }
+    await redisService.deleteHomepageCache();
     return review;
   }
 
@@ -35,6 +37,7 @@ class ReviewService {
       throw new Error("Review ID and rating are required");
     }
     await ReviewRepository.updateReview(reviewId, rating, comment);
+    await redisService.deleteHomepageCache();
   }
 
   async deleteReview(reviewId) {
@@ -43,6 +46,7 @@ class ReviewService {
     }
 
     await ReviewRepository.deleteReview(reviewId);
+    await redisService.deleteHomepageCache();
   }
 }
 
