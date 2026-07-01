@@ -4,7 +4,8 @@ import { fetchCoupons, createCoupon, updateCoupon, deleteCoupon, fetchAdminUsers
 const EMPTY_FORM = {
   code: "", type: "percent", value: "", minOrderAmount: "",
   maxUsage: "", expiresAt: "", isActive: true,
-  applicableType: "all", courseIds: [], categoryIds: [], teacherIds: []
+  applicableType: "all", courseIds: [], categoryIds: [], teacherIds: [],
+  scope: "all", userIds: []
 };
 
 function Switch({ checked, onChange }) {
@@ -33,6 +34,8 @@ export default function CouponsTab() {
   const [courses, setCourses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [teachers, setTeachers] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [studentSearch, setStudentSearch] = useState("");
 
   const loadCoupons = async () => {
     setLoading(true);
@@ -54,6 +57,7 @@ export default function CouponsTab() {
       setCategories(catsRes.data.data || []);
       const allUsers = usersRes.data.data || [];
       setTeachers(allUsers.filter(u => u.role?.toLowerCase() === "teacher"));
+      setStudents(allUsers.filter(u => u.role?.toLowerCase() === "student" || u.role?.toLowerCase() === "user" || !u.role));
     } catch (e) {
       console.error("Lỗi khi load dữ liệu trợ giúp:", e);
     }
@@ -77,8 +81,11 @@ export default function CouponsTab() {
       applicableType: c.applicableType || "all",
       courseIds: (c.courseIds || []).map(x => x._id || x),
       categoryIds: (c.categoryIds || []).map(x => x._id || x),
-      teacherIds: (c.teacherIds || []).map(x => x._id || x)
+      teacherIds: (c.teacherIds || []).map(x => x._id || x),
+      scope: c.scope || "all",
+      userIds: (c.userIds || []).map(x => x._id || x)
     });
+    setStudentSearch("");
     setShowModal(true);
   };
 
@@ -133,6 +140,10 @@ export default function CouponsTab() {
       alert("Vui lòng chọn ít nhất một giảng viên áp dụng");
       return;
     }
+    if (form.scope === "specific" && (!form.userIds || form.userIds.length === 0)) {
+      alert("Vui lòng chọn ít nhất một học viên áp dụng");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -140,7 +151,8 @@ export default function CouponsTab() {
         ...form,
         value: form.value === "" ? 0 : Number(form.value),
         minOrderAmount: form.minOrderAmount === "" ? 0 : Number(form.minOrderAmount),
-        maxUsage: form.maxUsage === "" ? null : Number(form.maxUsage)
+        maxUsage: form.maxUsage === "" ? null : Number(form.maxUsage),
+        userIds: form.scope === "specific" ? form.userIds : []
       };
       if (editCoupon) {
         await updateCoupon(editCoupon._id, payload);
@@ -183,6 +195,13 @@ export default function CouponsTab() {
     setForm(f => ({
       ...f,
       teacherIds: f.teacherIds.includes(id) ? f.teacherIds.filter(x => x !== id) : [...f.teacherIds, id]
+    }));
+  };
+
+  const toggleUserId = (id) => {
+    setForm(f => ({
+      ...f,
+      userIds: f.userIds.includes(id) ? f.userIds.filter(x => x !== id) : [...f.userIds, id]
     }));
   };
 
@@ -241,19 +260,26 @@ export default function CouponsTab() {
                   </td>
                   <td className="px-4 py-3 text-center text-gray-600">{formatExpiry(c.expiresAt)}</td>
                   <td className="px-4 py-3 text-center">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      c.applicableType === "course" ? "bg-purple-100 text-purple-700" :
-                      c.applicableType === "category" ? "bg-teal-100 text-teal-700" :
-                      c.applicableType === "teacher" ? "bg-orange-100 text-orange-700" :
-                      "bg-gray-100 text-gray-700"
-                    }`}>
-                      {
-                        c.applicableType === "course" ? `Khóa học (${c.courseIds?.length || 0})` :
-                        c.applicableType === "category" ? `Danh mục (${c.categoryIds?.length || 0})` :
-                        c.applicableType === "teacher" ? `Giảng viên (${c.teacherIds?.length || 0})` :
-                        "Tất cả khóa học"
-                      }
-                    </span>
+                    <div className="flex flex-col gap-1 items-center">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        c.scope === "specific" ? "bg-amber-100 text-amber-700 border border-amber-200" : "bg-blue-100 text-blue-700 border border-blue-200"
+                      }`}>
+                        {c.scope === "specific" ? `Học viên (${c.userIds?.length || 0})` : "Tất cả học viên"}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                        c.applicableType === "course" ? "bg-purple-100 text-purple-700" :
+                        c.applicableType === "category" ? "bg-teal-100 text-teal-700" :
+                        c.applicableType === "teacher" ? "bg-orange-100 text-orange-700" :
+                        "bg-gray-100 text-gray-700"
+                      }`}>
+                        {
+                          c.applicableType === "course" ? `Khóa học (${c.courseIds?.length || 0})` :
+                          c.applicableType === "category" ? `Danh mục (${c.categoryIds?.length || 0})` :
+                          c.applicableType === "teacher" ? `Giảng viên (${c.teacherIds?.length || 0})` :
+                          "Tất cả khóa học"
+                        }
+                      </span>
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-center">
                     <Switch checked={c.isActive !== false} onChange={v => handleToggle(c, v)} />
@@ -407,7 +433,58 @@ export default function CouponsTab() {
                 </div>
               )}
 
-              <div className="flex items-center gap-3">
+              {/* User Scope Targets */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Đối tượng áp dụng</label>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+                    <input type="radio" name="scope" checked={form.scope === "all" || !form.scope}
+                      onChange={() => setForm(f => ({ ...f, scope: "all" }))}
+                      className="w-4 h-4 accent-indigo-600 cursor-pointer" />
+                    <span>Tất cả học viên</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+                    <input type="radio" name="scope" checked={form.scope === "specific"}
+                      onChange={() => setForm(f => ({ ...f, scope: "specific" }))}
+                      className="w-4 h-4 accent-indigo-600 cursor-pointer" />
+                    <span>Học viên cụ thể</span>
+                  </label>
+                </div>
+              </div>
+
+              {form.scope === "specific" && (
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-semibold text-gray-700">Chọn học viên áp dụng</label>
+                  <input type="text" placeholder="🔍 Tìm kiếm học viên theo tên hoặc email..." value={studentSearch}
+                    onChange={e => setStudentSearch(e.target.value)}
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+                  <div className="border border-gray-200 rounded-xl max-h-40 overflow-y-auto p-2 space-y-1 bg-gray-50">
+                    {students.filter(s =>
+                      s.fullName?.toLowerCase().includes(studentSearch.toLowerCase()) ||
+                      s.email?.toLowerCase().includes(studentSearch.toLowerCase())
+                    ).map(s => (
+                      <label key={s._id} className="flex items-center gap-3 px-3 py-2 hover:bg-indigo-50 rounded-lg cursor-pointer">
+                        <input type="checkbox" checked={form.userIds.includes(s._id)}
+                          onChange={() => toggleUserId(s._id)}
+                          className="w-4 h-4 rounded accent-indigo-600" />
+                        <div>
+                          <p className="text-xs font-semibold text-gray-800">{s.fullName || "—"}</p>
+                          <p className="text-[10px] text-gray-500">{s.email}</p>
+                        </div>
+                      </label>
+                    ))}
+                    {students.filter(s =>
+                      s.fullName?.toLowerCase().includes(studentSearch.toLowerCase()) ||
+                      s.email?.toLowerCase().includes(studentSearch.toLowerCase())
+                    ).length === 0 && <p className="text-center py-4 text-xs text-gray-400">Không tìm thấy học viên nào</p>}
+                  </div>
+                  {form.userIds.length > 0 && (
+                    <p className="text-xs text-indigo-600 font-semibold">✓ Đã chọn {form.userIds.length} học viên</p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center gap-3 pt-2">
                 <Switch checked={form.isActive} onChange={v => setForm(f => ({ ...f, isActive: v }))} />
                 <span className="text-sm font-medium text-gray-700">Kích hoạt mã ngay</span>
               </div>

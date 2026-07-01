@@ -31,7 +31,11 @@ const couponValidationSchema = Joi.object({
   applicableType: Joi.string().valid("all", "course", "category", "teacher").default("all"),
   courseIds: Joi.array().items(Joi.string()).default([]),
   categoryIds: Joi.array().items(Joi.string()).default([]),
-  teacherIds: Joi.array().items(Joi.string()).default([])
+  teacherIds: Joi.array().items(Joi.string()).default([]),
+
+  // User scope fields:
+  scope: Joi.string().valid("all", "specific").default("all"),
+  userIds: Joi.array().items(Joi.string()).default([])
 });
 
 class CouponService {
@@ -95,6 +99,8 @@ class CouponService {
       courseIds: couponData.applicableType === "course" ? (couponData.courseIds || []) : [],
       categoryIds: couponData.applicableType === "category" ? (couponData.categoryIds || []) : [],
       teacherIds: couponData.applicableType === "teacher" ? (couponData.teacherIds || []) : [],
+      scope: validatedData.scope || "all",
+      userIds: validatedData.scope === "specific" ? (validatedData.userIds || []) : [],
       createdBy: creatorId
     };
 
@@ -148,6 +154,11 @@ class CouponService {
       ? (couponData.teacherIds !== undefined ? couponData.teacherIds : (existing.teacherIds || []))
       : [];
 
+    const resolvedScope = couponData.scope !== undefined ? couponData.scope : (existing.scope || "all");
+    const resolvedUserIds = resolvedScope === "specific"
+      ? (couponData.userIds !== undefined ? couponData.userIds : (existing.userIds || []))
+      : [];
+
     const updatePayload = {
       code: validatedData.code,
       type: validatedData.type,
@@ -159,7 +170,9 @@ class CouponService {
       applicableType: resolvedApplicableType,
       courseIds: resolvedCourseIds,
       categoryIds: resolvedCategoryIds,
-      teacherIds: resolvedTeacherIds
+      teacherIds: resolvedTeacherIds,
+      scope: resolvedScope,
+      userIds: resolvedUserIds
     };
 
     return await CouponRepository.updateCoupon(couponId, updatePayload);
