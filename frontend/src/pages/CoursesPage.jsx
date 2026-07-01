@@ -189,7 +189,7 @@ const CoursesPage = () => {
               <div className="flex flex-col gap-2.5">
                 {[
                   { label: "Tất cả hình thức", value: "Tất cả" },
-                  { label: "Khóa học Zoom Live", value: "zoom" },
+                  { label: "Khóa học Google Meet Live", value: "zoom" },
                   { label: "Khóa học Video (Tự học)", value: "video" }
                 ].map((item) => (
                   <label key={item.value} className="flex items-center gap-2.5 text-[13.5px] font-medium text-slate-600 cursor-pointer select-none">

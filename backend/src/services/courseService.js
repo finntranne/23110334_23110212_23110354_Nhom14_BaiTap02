@@ -330,7 +330,7 @@ class CourseService {
     if (type === "zoom") {
       if (!startDate || !endDate || !schedule) {
         throw new Error(
-          "Khóa học Zoom phải có ngày bắt đầu, ngày kết thúc và lịch học"
+          "Khóa học Google Meet phải có ngày bắt đầu, ngày kết thúc và lịch học"
         );
       }
     }

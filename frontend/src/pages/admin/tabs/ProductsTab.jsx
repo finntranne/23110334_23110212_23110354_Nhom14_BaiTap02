@@ -207,7 +207,7 @@ export default function ProductsTab() {
                       )}
                       <div>
                         <p className="font-medium text-gray-800 line-clamp-1">{c.title}</p>
-                        <p className="text-xs text-gray-400">{c.type === "zoom" ? "🎥 Zoom Live" : "📹 Video"}</p>
+                        <p className="text-xs text-gray-400">{c.type === "zoom" ? "🎥 Google Meet Live" : "📹 Video"}</p>
                       </div>
                     </div>
                   </td>
@@ -385,7 +385,7 @@ export default function ProductsTab() {
                        detailedCourse.approvalStatus === "rejected" ? "Bị từ chối" : "Chờ duyệt"}
                     </span>
                     <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">
-                      {detailedCourse.type === "zoom" ? "🎥 Live Zoom" : "📹 Video có sẵn"}
+                      {detailedCourse.type === "zoom" ? "🎥 Google Meet Live" : "📹 Video có sẵn"}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-4 pt-1">

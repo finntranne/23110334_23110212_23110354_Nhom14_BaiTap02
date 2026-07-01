@@ -479,7 +479,7 @@ const CourseDetailPage = () => {
 
               <div className="flex items-center gap-2">
                 <Clock3 size={18} />
-                <span>Hình thức: {courseDetail.type === 'zoom' ? 'Zoom Live' : 'Video tự học'}</span>
+                <span>Hình thức: {courseDetail.type === 'zoom' ? 'Google Meet Live' : 'Video tự học'}</span>
               </div>
             </div>
 
@@ -579,7 +579,7 @@ const CourseDetailPage = () => {
 
                   <div className="flex justify-between">
                     <span className="text-slate-500">Hình thức</span>
-                    <span className="font-medium">{courseDetail.type === 'zoom' ? 'Zoom Live' : 'Video tự học'}</span>
+                    <span className="font-medium">{courseDetail.type === 'zoom' ? 'Google Meet Live' : 'Video tự học'}</span>
                   </div>
 
                   {courseDetail.category && (

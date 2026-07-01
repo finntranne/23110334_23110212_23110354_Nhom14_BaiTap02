@@ -202,7 +202,7 @@ const MyCoursesPage = () => {
                             <Clock3 size={12} /> {course.lastAccessed}
                           </span>
                           <span className="text-xs font-medium bg-[#F4F6FA] text-[#4A5568] px-2 py-1 rounded">
-                            {course.type === 'video' ? 'VIDEO' : 'ZOOM'}
+                            {course.type === 'video' ? 'VIDEO' : 'GOOGLE MEET'}
                           </span>
                         </div>
 

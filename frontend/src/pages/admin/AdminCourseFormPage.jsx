@@ -330,7 +330,7 @@ export default function AdminCourseFormPage() {
                             onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
                             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50/30">
                             <option value="video">📹 Video có sẵn</option>
-                            <option value="zoom">🎥 Zoom Live</option>
+                            <option value="zoom">🎥 Google Meet Live</option>
                           </select>
                         </div>
                       </div>
