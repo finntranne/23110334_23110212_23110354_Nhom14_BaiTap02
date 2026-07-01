@@ -583,7 +583,7 @@ const deleteSection = async (req, res) => {
 const createLesson = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
-    const { sectionId, title, type, videoUrl, content, orderIndex, videoQuestions, duration } = req.body;
+    const { sectionId, title, type, videoUrl, content, orderIndex, videoQuestions, duration, isPreview } = req.body;
 
     const section = await Section.findById(sectionId);
     if (!section) {
@@ -603,7 +603,8 @@ const createLesson = async (req, res) => {
       videoQuestions: videoQuestions || [],
       content: content || "",
       orderIndex: orderIndex || 0,
-      duration: duration || ""
+      duration: duration || "",
+      isPreview: isPreview || false
     });
 
     return res.status(201).json({ success: true, data: lesson });
@@ -616,7 +617,7 @@ const updateLesson = async (req, res) => {
   try {
     const teacherId = new mongoose.Types.ObjectId(req.user.id);
     const { id } = req.params;
-    const { title, type, videoUrl, content, orderIndex, videoQuestions, duration } = req.body;
+    const { title, type, videoUrl, content, orderIndex, videoQuestions, duration, isPreview } = req.body;
 
     const lesson = await Lesson.findById(id);
     if (!lesson) {
@@ -637,6 +638,7 @@ const updateLesson = async (req, res) => {
     if (orderIndex !== undefined) updates.orderIndex = orderIndex;
     if (videoQuestions !== undefined) updates.videoQuestions = videoQuestions;
     if (duration !== undefined) updates.duration = duration;
+    if (isPreview !== undefined) updates.isPreview = isPreview;
 
     const updatedLesson = await Lesson.findByIdAndUpdate(id, updates, { new: true });
     return res.json({ success: true, data: updatedLesson });
