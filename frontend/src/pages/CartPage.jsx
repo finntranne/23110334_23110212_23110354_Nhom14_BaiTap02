@@ -486,28 +486,6 @@ const CartPage = () => {
                   <p className="text-xs text-slate-500 mt-1">Thanh toán bằng mã QR ngân hàng hoặc chuyển khoản nhanh 24/7</p>
                 </div>
               </label>
-
-              {/* Fast Test / Auto Success Option */}
-              <label
-                className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all hover:bg-slate-50 ${paymentMethod === "test" ? "border-emerald-550 bg-emerald-50/20" : "border-slate-200"
-                  }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="test"
-                  checked={paymentMethod === "test"}
-                  onChange={() => setPaymentMethod("test")}
-                  className="w-5 h-5 text-[#072B59] focus:ring-[#072B59] border-slate-300 mt-0.5 shrink-0"
-                />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-800">Thanh toán dùng thử</span>
-
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">Mặc định thành công để kiểm tra tính năng nhanh chóng</p>
-                </div>
-              </label>
             </div>
 
             <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-6">

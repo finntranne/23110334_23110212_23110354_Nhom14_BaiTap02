@@ -35,7 +35,6 @@ const PaymentResultPage = () => {
   const handleCancelVietQR = async () => {
     setLoading(true);
     try {
-      await verifyMockPayment(vietqrInfo.orderId, "vietqr", false);
       setSuccess(false);
       setErrorMsg("Giao dịch đã bị hủy bỏ bởi người dùng.");
       setVietqrPending(false);
