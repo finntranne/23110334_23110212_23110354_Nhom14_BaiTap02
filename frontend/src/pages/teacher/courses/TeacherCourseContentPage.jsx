@@ -18,13 +18,13 @@ export default function TeacherCourseContentPage() {
   const [loading, setLoading] = useState(true);
   const [expandedChapter, setExpandedChapter] = useState(null);
   const [showAddLesson, setShowAddLesson] = useState(null);
-  const [newLesson, setNewLesson] = useState({ title: "", type: "video", questions: [], videoQuestions: [], duration: "" });
+  const [newLesson, setNewLesson] = useState({ title: "", type: "video", questions: [], videoQuestions: [], duration: "", isPreview: false });
 
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
 
   const [editingLessonId, setEditingLessonId] = useState(null);
-  const [editLessonForm, setEditLessonForm] = useState({ title: "", type: "video", questions: [], videoQuestions: [], duration: "" });
+  const [editLessonForm, setEditLessonForm] = useState({ title: "", type: "video", questions: [], videoQuestions: [], duration: "", isPreview: false });
 
   const [showQuizModal, setShowQuizModal] = useState(false);
   const [quizModalTarget, setQuizModalTarget] = useState(null); // 'new' | 'edit'
@@ -99,6 +99,7 @@ export default function TeacherCourseContentPage() {
         sectionId,
         title: newLesson.title,
         type: newLesson.type,
+        isPreview: newLesson.isPreview || false,
       };
 
       if (newLesson.type === "video") {
@@ -143,6 +144,7 @@ export default function TeacherCourseContentPage() {
       questions: questions,
       videoQuestions: lesson.videoQuestions || [],
       duration: lesson.duration || "",
+      isPreview: lesson.isPreview || false,
     });
     setSelectedFile(null);
   };
@@ -421,6 +423,17 @@ export default function TeacherCourseContentPage() {
                                   </div>
                                 )}
 
+                                 <div className="flex items-center gap-2 text-xs py-1">
+                                   <input
+                                     type="checkbox"
+                                     id={`edit-preview-${lesson.id}`}
+                                     checked={editLessonForm.isPreview || false}
+                                     onChange={(e) => setEditLessonForm({ ...editLessonForm, isPreview: e.target.checked })}
+                                     className="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 cursor-pointer"
+                                   />
+                                   <label htmlFor={`edit-preview-${lesson.id}`} className="font-semibold text-gray-700 cursor-pointer select-none">Cho phép học thử (Preview)</label>
+                                 </div>
+
                                 <div className="flex gap-2 justify-end">
                                   <button
                                     onClick={() => setEditingLessonId(null)}
@@ -451,7 +464,12 @@ export default function TeacherCourseContentPage() {
                               <div className="flex items-center gap-3 px-5 py-3 hover:bg-cyan-50/30 transition border-b border-gray-50 last:border-0">
                                 <span className="text-gray-400 text-xs w-5 text-center">{li + 1}</span>
                                 <span className="text-lg">{TYPE_ICON[lesson.type] || "📄"}</span>
-                                <span className="flex-1 text-sm text-gray-700">{lesson.title}</span>
+                                <span className="flex-1 text-sm text-gray-700 flex items-center gap-2 flex-wrap">
+                                  {lesson.title}
+                                  {lesson.isPreview && (
+                                    <span className="text-[10px] text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider scale-90 select-none">Học thử</span>
+                                  )}
+                                </span>
                                 <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">
                                   {lesson.type === "article" ? "Tài liệu" : lesson.type}
                                 </span>
@@ -561,6 +579,17 @@ export default function TeacherCourseContentPage() {
                                 </button>
                               </div>
                             )}
+
+                             <div className="flex items-center gap-2 text-xs bg-white p-3 rounded-lg border border-gray-100 w-full">
+                               <input
+                                 type="checkbox"
+                                 id="new-preview"
+                                 checked={newLesson.isPreview || false}
+                                 onChange={(e) => setNewLesson({ ...newLesson, isPreview: e.target.checked })}
+                                 className="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 cursor-pointer"
+                               />
+                               <label htmlFor="new-preview" className="font-semibold text-gray-700 cursor-pointer select-none">Cho phép học thử (Preview)</label>
+                             </div>
 
                             <div className="flex gap-2 justify-end mt-1">
                               <button
