@@ -10,7 +10,6 @@ import OrdersTab from "./tabs/OrdersTab";
 import ChatTab from "./tabs/ChatTab";
 import CommentsTab from "./tabs/CommentsTab";
 import UsersTab from "./tabs/UsersTab";
-import BlogsTab from "./tabs/BlogsTab";
 
 const TAB_COMPONENTS = {
   stats: StatsTab,
@@ -20,7 +19,6 @@ const TAB_COMPONENTS = {
   orders: OrdersTab,
   chat: ChatTab,
   comments: CommentsTab,
-  blogs: BlogsTab,
 };
 
 export default function AdminPage() {

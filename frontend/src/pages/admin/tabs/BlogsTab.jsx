@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { fetchBlogs, deleteBlogAPI } from "../../../services/blogAPI";
 import { Plus, Edit2, Trash2, BookOpen } from "lucide-react";
 import toast from "react-hot-toast";
@@ -9,6 +10,10 @@ export default function BlogsTab() {
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
+
+  const isTeacher = user?.role?.toLowerCase() === "teacher";
+  const pathPrefix = isTeacher ? "/teacher/blogs" : "/admin/blogs";
 
   const loadBlogs = async () => {
     setLoading(true);
@@ -54,7 +59,7 @@ export default function BlogsTab() {
         </div>
         
         <button
-          onClick={() => navigate("/admin/blogs/new")}
+          onClick={() => navigate(`${pathPrefix}/new`)}
           className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer shadow-sm border-0 transition-all"
         >
           <Plus className="w-4 h-4" />
@@ -117,7 +122,7 @@ export default function BlogsTab() {
                   <td className="py-4 px-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
-                        onClick={() => navigate(`/admin/blogs/edit/${b.slug}`)}
+                        onClick={() => navigate(`${pathPrefix}/edit/${b.slug}`)}
                         className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors border-0 cursor-pointer"
                         title="Sửa bài viết"
                       >

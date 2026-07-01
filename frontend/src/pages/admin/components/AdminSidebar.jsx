@@ -10,7 +10,6 @@ const NAV_ITEMS = [
   { key: "coupons", icon: "🎟️", label: "Quản lý khuyến mãi" },
   { key: "orders", icon: "💳", label: "Quản lý giao dịch" },
   { key: "comments", icon: "⭐", label: "Quản lý đánh giá" },
-  { key: "blogs", icon: "✍️", label: "Quản lý bài viết Blog" },
   { key: "chat", icon: "🎧", label: "Hỗ trợ học viên" },
 ];
 

@@ -8,12 +8,14 @@ import TeacherCoursesTab from "./tabs/course/TeacherCoursesTab";
 import StudentsTab from "./tabs/StudentsTab";
 import InteractionTab from "./tabs/InteractionTab";
 import toast from "react-hot-toast";
+import BlogsTab from "../admin/tabs/BlogsTab";
 
 const TAB_COMPONENTS = {
   stats: TeacherStatsTab,
   courses: TeacherCoursesTab,
   students: StudentsTab,
   interaction: InteractionTab,
+  blogs: BlogsTab,
 };
 
 export default function TeacherPage() {

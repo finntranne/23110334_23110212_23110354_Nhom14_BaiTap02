@@ -65,21 +65,22 @@ export default function BlogsPage() {
         {/* Search and Filters Bar */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-12 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
           
-          {/* Categories Tab */}
-          <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-thin scrollbar-thumb-slate-200">
-            {categories.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap border cursor-pointer ${
-                  selectedCategory === cat
-                    ? "bg-[#0f172a] text-white border-transparent"
-                    : "bg-slate-50 text-slate-600 border-slate-200/60 hover:bg-slate-100"
-                }`}
-              >
-                {cat === "all" ? "Tất cả" : cat}
-              </button>
-            ))}
+          {/* Categories Select Dropdown */}
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap max-sm:hidden">
+              Lọc theo danh mục:
+            </span>
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#ff4f5a]/20 focus:border-[#ff4f5a] cursor-pointer"
+            >
+              {categories.map(cat => (
+                <option key={cat} value={cat}>
+                  {cat === "all" ? "Tất cả danh mục" : cat}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Search Input */}

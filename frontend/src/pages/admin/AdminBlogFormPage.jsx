@@ -3,7 +3,8 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Navigate } from "react-router-dom";
 import AdminSidebar from "./components/AdminSidebar";
-import { fetchBlogBySlug, createBlogAPI, updateBlogAPI } from "../../services/blogAPI";
+import TeacherSidebar from "../teacher/components/TeacherSidebar";
+import { fetchBlogBySlug, createBlogAPI, updateBlogAPI, fetchBlogs } from "../../services/blogAPI";
 import { getImageUrl } from "../../util/imageUrl";
 import api from "../../services/api";
 import {
@@ -26,6 +27,8 @@ export default function AdminBlogFormPage() {
   const [thumbnailFile, setThumbnailFile] = useState(null);
   const [content, setContent] = useState("");
   const [exercises, setExercises] = useState([]);
+  const [existingCategories, setExistingCategories] = useState([]);
+  const [categoryLowerMap, setCategoryLowerMap] = useState(new Map());
 
   // UI states
   const [activeWriteTab, setActiveWriteTab] = useState("write"); // "write" or "preview"
@@ -37,7 +40,40 @@ export default function AdminBlogFormPage() {
 
   // Guard
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (user && user.role?.toLowerCase() !== "admin") return <Navigate to="/" replace />;
+  const role = user?.role?.toLowerCase();
+  if (role !== "teacher" && role !== "admin") return <Navigate to="/" replace />;
+
+  const isTeacher = role === "teacher";
+  const redirectPath = isTeacher ? "/teacher/blogs" : "/admin/blogs";
+
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const res = await fetchBlogs();
+        if (res.success && res.data) {
+          const categoriesSet = new Set();
+          const lowerMap = new Map();
+          res.data.forEach(blog => {
+            if (blog.category) {
+              const cleaned = blog.category.trim().replace(/\s+/g, ' ');
+              if (cleaned) {
+                const lower = cleaned.toLowerCase();
+                if (!lowerMap.has(lower)) {
+                  lowerMap.set(lower, cleaned);
+                }
+                categoriesSet.add(cleaned);
+              }
+            }
+          });
+          setExistingCategories(Array.from(categoriesSet).sort());
+          setCategoryLowerMap(lowerMap);
+        }
+      } catch (err) {
+        console.error("Lỗi khi tải danh mục:", err);
+      }
+    };
+    loadCategories();
+  }, []);
 
   useEffect(() => {
     const loadBlogData = async () => {
@@ -57,7 +93,7 @@ export default function AdminBlogFormPage() {
       } catch (err) {
         console.error(err);
         toast.error("Không thể tải thông tin bài viết");
-        navigate("/admin/blogs");
+        navigate(redirectPath);
       } finally {
         setLoading(false);
       }
@@ -247,9 +283,13 @@ export default function AdminBlogFormPage() {
     }
 
     setSaving(true);
+    const cleanedCategory = category.trim().replace(/\s+/g, ' ');
+    const lowerCategory = cleanedCategory.toLowerCase();
+    const finalCategory = categoryLowerMap.has(lowerCategory) ? categoryLowerMap.get(lowerCategory) : cleanedCategory;
+
     const payload = {
       title,
-      category,
+      category: finalCategory || "Lập trình",
       thumbnail,
       content,
       exercises
@@ -265,7 +305,7 @@ export default function AdminBlogFormPage() {
 
       if (res.success) {
         toast.success(isEdit ? "Cập nhật bài viết thành công!" : "Tạo bài viết thành công!");
-        navigate("/admin/blogs");
+        navigate(redirectPath);
       }
     } catch (err) {
       console.error(err);
@@ -278,7 +318,11 @@ export default function AdminBlogFormPage() {
   return (
     <div className="flex min-h-screen bg-gray-50 font-[Be_Vietnam_Pro,sans-serif]">
       {/* Sidebar */}
-      <AdminSidebar activeTab="blogs" />
+      {isTeacher ? (
+        <TeacherSidebar activeTab="blogs" />
+      ) : (
+        <AdminSidebar activeTab="blogs" />
+      )}
 
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0">
@@ -287,7 +331,7 @@ export default function AdminBlogFormPage() {
         <header className="sticky top-0 z-30 flex items-center justify-between px-8 py-4 bg-white border-b border-gray-150 shadow-sm">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => navigate("/admin/blogs")}
+              onClick={() => navigate(redirectPath)}
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition border-0 cursor-pointer text-sm font-semibold"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -306,7 +350,7 @@ export default function AdminBlogFormPage() {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate("/admin/blogs")}
+              onClick={() => navigate(redirectPath)}
               className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 bg-white text-sm font-bold hover:bg-slate-50 transition cursor-pointer"
             >
               Hủy
@@ -343,7 +387,7 @@ export default function AdminBlogFormPage() {
 
               {/* Breadcrumb */}
               <div className="flex items-center gap-2 text-xs text-slate-400 mb-6">
-                <Link to="/admin/blogs" className="hover:text-indigo-600 no-underline text-inherit">
+                <Link to={redirectPath} className="hover:text-indigo-600 no-underline text-inherit">
                   ✍️ Quản lý bài viết Blog
                 </Link>
                 <span>›</span>
@@ -385,12 +429,18 @@ export default function AdminBlogFormPage() {
                         </label>
                         <input
                           type="text"
+                          list="categories-list"
                           required
                           value={category}
                           onChange={(e) => setCategory(e.target.value)}
                           placeholder="Ví dụ: C++, Cấu trúc dữ liệu, Thuật toán"
                           className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50/10 transition"
                         />
+                        <datalist id="categories-list">
+                          {existingCategories.map((cat) => (
+                            <option key={cat} value={cat} />
+                          ))}
+                        </datalist>
                       </div>
                     </div>
                   </div>

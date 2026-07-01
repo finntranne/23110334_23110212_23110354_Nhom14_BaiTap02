@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { key: "courses", icon: "📚", label: "Quản lý khóa học" },
   { key: "students", icon: "👨‍🎓", label: "Quản lý học viên" },
   { key: "interaction", icon: "💬", label: "Tương tác & Hỗ trợ" },
+  { key: "blogs", icon: "✍️", label: "Quản lý bài viết Blog" },
 ];
 
 export default function TeacherSidebar({ activeTab }) {

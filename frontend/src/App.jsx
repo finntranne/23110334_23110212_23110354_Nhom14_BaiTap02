@@ -113,8 +113,6 @@ function App() {
         <Route path="/admin" element={<Navigate to="/admin/stats" replace />} />
         <Route path="/admin/products/new" element={<AdminCourseFormPage />} />
         <Route path="/admin/products/edit/:slug" element={<AdminCourseFormPage />} />
-        <Route path="/admin/blogs/new" element={<AdminBlogFormPage />} />
-        <Route path="/admin/blogs/edit/:id" element={<AdminBlogFormPage />} />
         <Route path="/admin/:tab" element={<AdminPage />} />
 
         {/* Teacher */}
@@ -122,6 +120,8 @@ function App() {
         <Route path="/teacher/courses/new" element={<TeacherCourseInfoPage />} />
         <Route path="/teacher/courses/edit/:slug" element={<TeacherCourseInfoPage />} />
         <Route path="/teacher/courses/:slug/content" element={<TeacherCourseContentPage />} />
+        <Route path="/teacher/blogs/new" element={<AdminBlogFormPage />} />
+        <Route path="/teacher/blogs/edit/:id" element={<AdminBlogFormPage />} />
         <Route path="/teacher/:tab" element={<TeacherPage />} />
 
         {/* Default Route */}
