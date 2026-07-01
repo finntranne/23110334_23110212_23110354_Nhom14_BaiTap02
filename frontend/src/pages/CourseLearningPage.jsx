@@ -795,24 +795,30 @@ const CourseLearningPage = () => {
 
     const isHlsUrl = activeLesson.videoUrl.includes(".m3u8");
     const resolvedVideoUrl = getFileUrl(activeLesson.videoUrl);
+    let scriptElement = null;
+    let handleScriptLoad = null;
 
     if (isHlsUrl) {
-      const loadHls = () => {
-        if (window.Hls) {
-          initHls(window.Hls, video, resolvedVideoUrl);
-        } else {
-          const script = document.createElement("script");
+      if (window.Hls) {
+        initHls(window.Hls, video, resolvedVideoUrl);
+      } else {
+        const scriptId = "hls-js-script";
+        let script = document.getElementById(scriptId);
+        if (!script) {
+          script = document.createElement("script");
+          script.id = scriptId;
           script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
-          script.onload = () => {
-            if (window.Hls) {
-              initHls(window.Hls, video, resolvedVideoUrl);
-            }
-          };
           document.head.appendChild(script);
         }
-      };
+        scriptElement = script;
 
-      loadHls();
+        handleScriptLoad = () => {
+          if (window.Hls && video) {
+            initHls(window.Hls, video, resolvedVideoUrl);
+          }
+        };
+        script.addEventListener("load", handleScriptLoad);
+      }
     } else {
       if (video.hlsInstance) {
         video.hlsInstance.destroy();
@@ -825,7 +831,10 @@ const CourseLearningPage = () => {
     }
 
     return () => {
-      if (video.hlsInstance) {
+      if (scriptElement && handleScriptLoad) {
+        scriptElement.removeEventListener("load", handleScriptLoad);
+      }
+      if (video && video.hlsInstance) {
         video.hlsInstance.destroy();
         video.hlsInstance = null;
       }
