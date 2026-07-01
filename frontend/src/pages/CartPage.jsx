@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { createPaymentUrl } from '../services/paymentAPI';
 import { applyCouponAPI } from '../services/couponAPI';
 import { getImageUrl } from '../util/imageUrl';
+import { Navbar, Footer } from '../components/common';
 
 const CartPage = () => {
   const dispatch = useDispatch();
@@ -166,21 +167,16 @@ const CartPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-10">
-      {/* Header section with primary color */}
-      <div className="bg-[#072B59] text-white py-8">
-        <div className="container mx-auto px-4 max-w-5xl">
-          <Link to="/" className="inline-flex items-center gap-2 text-slate-300 hover:text-white transition-colors mb-4">
-            <ArrowLeft size={18} />
-            <span>Quay về trang chủ</span>
-          </Link>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <ShoppingCart size={32} /> Giỏ hàng của bạn
-          </h1>
-        </div>
-      </div>
+    <div className="font-[Be_Vietnam_Pro,sans-serif] bg-[#f8fafc] text-[#1e293b] w-full min-h-screen flex flex-col justify-between">
+      <div>
+        <Navbar />
 
-      <div className="container mx-auto px-4 max-w-5xl mt-8">
+        <div className="container mx-auto px-4 max-w-5xl mt-8 mb-16">
+          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3 mb-6">
+            <ShoppingCart size={28} className="text-[#072B59]" /> Giỏ hàng của bạn
+          </h1>
+
+
         {(!items || items.length === 0) ? (
           <div className="text-center py-16 bg-white rounded-2xl shadow-sm border border-slate-100">
             <ShoppingCart size={64} className="mx-auto text-slate-300 mb-4" />
@@ -556,6 +552,8 @@ const CartPage = () => {
           </div>
         </div>
       )}
+      </div>
+      <Footer />
     </div>
   );
 };
