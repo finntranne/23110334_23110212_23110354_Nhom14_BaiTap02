@@ -413,9 +413,15 @@ const deleteCourse = async (req, res) => {
   try {
     const { id } = req.params;
     const course = await Course.findByIdAndDelete(id);
-    if (course && course.thumbnail) {
-      const uploadService = require("../services/uploadService");
-      await uploadService.deleteFromR2(course.thumbnail);
+    if (course) {
+      if (course.thumbnail) {
+        const uploadService = require("../services/uploadService");
+        await uploadService.deleteFromR2(course.thumbnail);
+      }
+
+      // Cascading cleanup of all associated sections, lessons (including HLS videos), and student enrollments/reviews/QA/targets
+      const { cleanupCourseResources } = require("../services/courseCleanupService");
+      await cleanupCourseResources(course._id);
     }
     return res.json({ success: true, message: "Đã xóa khóa học" });
   } catch (err) {

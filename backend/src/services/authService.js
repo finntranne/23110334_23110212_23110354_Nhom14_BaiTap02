@@ -174,6 +174,13 @@ const handleUserLogin = async (email, password) => {
       };
     }
 
+    if (user.isBanned) {
+      return {
+        errCode: 8,
+        message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
+      };
+    }
+
     if (!user.password) {
       return {
         errCode: 3,
@@ -398,6 +405,13 @@ const handleGoogleLogin = async (idToken) => {
           roleId: userRole ? userRole._id : null,
         });
       }
+    }
+
+    if (user.isBanned) {
+      return {
+        errCode: 8,
+        message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
+      };
     }
 
     // Find user's role name to return

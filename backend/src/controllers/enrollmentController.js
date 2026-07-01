@@ -74,6 +74,12 @@ const submitQuiz = async (req, res) => {
       return res.status(400).json({ success: false, message: "Thiếu tiêu đề Quiz" });
     }
 
+    // Verify student is actually enrolled in this course
+    const isEnrolled = await Enrollment.exists({ userId, courseId });
+    if (!isEnrolled) {
+      return res.status(403).json({ success: false, message: "Bạn chưa đăng ký học khóa này" });
+    }
+
     const submission = await db.Submission.create({
       userId,
       courseId,

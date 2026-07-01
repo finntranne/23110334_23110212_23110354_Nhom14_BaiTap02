@@ -75,6 +75,55 @@ const deleteFromR2 = async (fileName) => {
 };
 
 /**
+ * Delete all files matching a prefix in R2
+ * @param {String} prefix - Prefix/folder to delete (e.g. "videos/hls-12345/")
+ * @returns {Promise<{success: boolean, error?: string}>}
+ */
+const deletePrefixFromR2 = async (prefix) => {
+  try {
+    if (!prefix) return { success: true };
+    const { ListObjectsV2Command, DeleteObjectsCommand } = require("@aws-sdk/client-s3");
+    
+    // 1. List all objects with this prefix
+    const listParams = {
+      Bucket: process.env.R2_BUCKET,
+      Prefix: prefix,
+    };
+    
+    const listCommand = new ListObjectsV2Command(listParams);
+    const listedObjects = await s3.send(listCommand);
+    
+    if (!listedObjects.Contents || listedObjects.Contents.length === 0) {
+      return { success: true };
+    }
+    
+    // 2. Prepare objects for delete operation
+    const deleteParams = {
+      Bucket: process.env.R2_BUCKET,
+      Delete: {
+        Objects: listedObjects.Contents.map(({ Key }) => ({ Key })),
+      },
+    };
+    
+    const deleteCommand = new DeleteObjectsCommand(deleteParams);
+    await s3.send(deleteCommand);
+    
+    // 3. If there are more objects (pagination), delete recursively
+    if (listedObjects.IsTruncated) {
+      await deletePrefixFromR2(prefix);
+    }
+    
+    return { success: true };
+  } catch (error) {
+    console.error("R2 Delete Prefix Error:", error);
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+};
+
+/**
  * Extract file name/key from R2 URL
  * @param {String} fileUrl - Full R2 file URL
  * @returns {String} File name or key (e.g. "avatars/171822...-avatar.png")
@@ -110,5 +159,6 @@ const extractFileNameFromUrl = (fileUrl) => {
 module.exports = {
   uploadToR2,
   deleteFromR2,
+  deletePrefixFromR2,
   extractFileNameFromUrl,
 };

@@ -86,29 +86,21 @@ function App() {
         <Route path="/forgot-password/verify-otp" element={<VerifyOTPPage flow="forgot-password" />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-        {/* Profile */}
-        <Route path="/profile" element={<ProfilePage />} />
-
-        {/* My Courses */}
-        <Route path="/my-courses" element={<MyCoursesPage />} />
-
-        {/* Course Learn workspace */}
-        <Route path="/learn/:courseId" element={<CourseLearningPage />} />
-
-        {/* Course Detail */}
-        <Route path="/course/:slug" element={<CourseDetailPage />} />
-
-        {/* Cart */}
-        <Route path="/cart" element={<CartPage />} />
-
-        {/* Payment Result */}
-        <Route path="/payment-result" element={<PaymentResultPage />} />
+        {/* Protected User Routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/my-courses" element={<MyCoursesPage />} />
+          <Route path="/learn/:courseId" element={<CourseLearningPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/payment-result" element={<PaymentResultPage />} />
+        </Route>
 
         {/* Blogs */}
         <Route path="/blogs" element={<BlogsPage />} />
         <Route path="/blog/:slug" element={<BlogDetailPage />} />
 
         <Route path="/courses" element={<CoursesPage />} />
+        <Route path="/course/:slug" element={<CourseDetailPage />} />
 
         {/* Admin */}
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>

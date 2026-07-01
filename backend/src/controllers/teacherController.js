@@ -481,6 +481,10 @@ const deleteCourse = async (req, res) => {
       await uploadService.deleteFromR2(course.thumbnail);
     }
 
+    // Cascading cleanup of all associated sections, lessons (including HLS videos), and student enrollments/reviews/QA/targets
+    const { cleanupCourseResources } = require("../services/courseCleanupService");
+    await cleanupCourseResources(course._id);
+
     return res.json({ success: true, message: "Deleted successfully" });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -800,6 +804,12 @@ const createQA = async (req, res) => {
       return res.status(400).json({ success: false, message: "courseId và question không được để trống" });
     }
 
+    // Verify student is enrolled in this course
+    const isEnrolled = await Enrollment.exists({ userId, courseId });
+    if (!isEnrolled) {
+      return res.status(403).json({ success: false, message: "Bạn chưa đăng ký học khóa này" });
+    }
+
     const qa = await QA.create({
       courseId,
       lessonId: lessonId || null,
@@ -827,6 +837,15 @@ const getQAByCourse = async (req, res) => {
     const { courseId } = req.params;
     const { lessonId } = req.query;
     const userId = req.user.id;
+    const userRole = req.user.role?.toLowerCase();
+
+    // Verify student is enrolled (teachers/admins are allowed to view)
+    if (userRole !== "admin" && userRole !== "teacher") {
+      const isEnrolled = await Enrollment.exists({ userId, courseId });
+      if (!isEnrolled) {
+        return res.status(403).json({ success: false, message: "Bạn chưa đăng ký học khóa này" });
+      }
+    }
 
     // Build filter: always filter by courseId, optionally filter by lessonId
     const filter = { courseId };
