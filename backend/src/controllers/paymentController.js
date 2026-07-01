@@ -292,6 +292,135 @@ const getUserOrders = async (req, res) => {
 };
 
 /**
+ * Lazy initializer for PayOS SDK instance
+ */
+let payosInstance = null;
+function getPayOSInstance() {
+  if (!payosInstance) {
+    const { PayOS } = require("@payos/node");
+    const clientId = process.env.PAYOS_CLIENT_ID;
+    const apiKey = process.env.PAYOS_API_KEY;
+    const checksumKey = process.env.PAYOS_CHECKSUM_KEY;
+
+    if (!clientId || !apiKey || !checksumKey) {
+      throw new Error("PayOS credentials are not fully configured in environment variables.");
+    }
+
+    payosInstance = new PayOS({
+      clientId,
+      apiKey,
+      checksumKey
+    });
+  }
+  return payosInstance;
+}
+
+/**
+ * Handle PayOS Webhook (Asynchronous Server-to-Server)
+ */
+const handlePayOSWebhook = async (req, res) => {
+  try {
+    console.log("PayOS Webhook Callback body:", req.body);
+    const payos = getPayOSInstance();
+
+    // Verify webhook signature and extract transaction payload
+    const verifiedData = await payos.webhooks.verify(req.body);
+    console.log("PayOS Webhook Verified Data:", verifiedData);
+
+    // Skip testing webhooks from PayOS dashboard
+    if (verifiedData.description === "Ma giao dich thu nghiem" || verifiedData.orderCode === 0) {
+      console.log("PayOS Webhook test event received and skipped.");
+      return res.status(200).json({ success: true, message: "Webhook test received successfully" });
+    }
+
+    // Find the corresponding order by orderCode
+    const order = await Order.findOne({ orderCode: verifiedData.orderCode });
+    if (!order) {
+      console.warn(`PayOS Webhook: Order with orderCode ${verifiedData.orderCode} not found.`);
+      return res.status(200).json({ success: false, message: "Order not found" });
+    }
+
+    // Process order if it is still pending
+    if (order.status === "pending") {
+      await processSuccessfulOrder(order, verifiedData);
+      console.log(`PayOS Webhook: Order ${order.txnRef} completed and enrolled successfully.`);
+    } else {
+      console.log(`PayOS Webhook: Order ${order.txnRef} was already processed with status: ${order.status}`);
+    }
+
+    return res.status(200).json({ success: true, message: "Confirm success" });
+  } catch (error) {
+    console.error("Error in handlePayOSWebhook:", error);
+    // Return 400 so PayOS retries webhook if signature verification fails
+    return res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Handle PayOS Return (Synchronous client redirect verification)
+ */
+const handlePayOSReturn = async (req, res) => {
+  try {
+    console.log("PayOS Return Query:", req.query);
+    const orderCodeStr = req.query.orderCode;
+    
+    if (!orderCodeStr) {
+      return res.status(400).json({ success: false, message: "Missing orderCode query parameter" });
+    }
+    const orderCode = Number(orderCodeStr);
+
+    // Find corresponding order in DB
+    const order = await Order.findOne({ orderCode });
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
+    }
+
+    // Check if user clicked cancel or status is cancelled
+    if (req.query.cancel === "true" || req.query.status === "CANCELLED") {
+      if (order.status === "pending") {
+        await processFailedOrder(order, { reason: "User cancelled payment link on PayOS" });
+      }
+      const updatedOrder = await Order.findOne({ orderCode }).lean();
+      return res.status(200).json({
+        success: false,
+        message: "Giao dịch đã bị hủy bỏ bởi người dùng.",
+        data: updatedOrder
+      });
+    }
+
+    // Query PayOS directly to confirm current payment status
+    const payos = getPayOSInstance();
+    const paymentLinkInfo = await payos.paymentRequests.get(orderCode);
+    console.log("PayOS Payment Link Information:", paymentLinkInfo);
+
+    if (paymentLinkInfo.status === "PAID") {
+      if (order.status === "pending") {
+        await processSuccessfulOrder(order, paymentLinkInfo);
+      }
+      const updatedOrder = await Order.findOne({ orderCode }).lean();
+      return res.status(200).json({
+        success: true,
+        message: "Thanh toán thành công",
+        data: updatedOrder
+      });
+    } else {
+      if (order.status === "pending" && (paymentLinkInfo.status === "CANCELLED" || paymentLinkInfo.status === "EXPIRED")) {
+        await processFailedOrder(order, paymentLinkInfo);
+      }
+      const updatedOrder = await Order.findOne({ orderCode }).lean();
+      return res.status(200).json({
+        success: false,
+        message: `Giao dịch chưa hoàn tất hoặc thất bại. Trạng thái: ${paymentLinkInfo.status}`,
+        data: updatedOrder
+      });
+    }
+  } catch (error) {
+    console.error("Error in handlePayOSReturn:", error);
+    return res.status(500).json({ success: false, message: error.message || "Internal server error" });
+  }
+};
+
+/**
  * Get VietQR banking configuration from environment variables
  */
 const getVietQRConfig = async (req, res) => {
@@ -318,5 +447,8 @@ module.exports = {
   handleVNPayReturn,
   verifyMockPayment,
   getUserOrders,
-  getVietQRConfig
+  getVietQRConfig,
+  handlePayOSWebhook,
+  handlePayOSReturn
 };
+

@@ -48,3 +48,13 @@ export const getVietQRConfig = async () => {
   return response.data;
 };
 
+/**
+ * Verify PayOS checkout result
+ * @param {Object} queryParams - Query parameters from PayOS return redirect URL
+ */
+export const verifyPayOSResult = async (queryParams) => {
+  const response = await api.get("/payment/payos-return", { params: queryParams });
+  return response.data;
+};
+
+

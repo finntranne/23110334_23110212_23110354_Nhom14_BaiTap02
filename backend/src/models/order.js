@@ -32,6 +32,11 @@ const OrderSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
+  orderCode: {
+    type: Number,
+    unique: true,
+    sparse: true
+  },
   paymentInfo: {
     type: mongoose.Schema.Types.Mixed
   },

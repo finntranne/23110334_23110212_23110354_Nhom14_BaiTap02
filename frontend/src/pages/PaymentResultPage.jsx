@@ -3,7 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { fetchCart } from "../redux/slices/cartSlice";
 import { CheckCircle2, XCircle, Loader2, ArrowRight, BookOpen, CreditCard, Calendar, ShoppingBag } from "lucide-react";
-import { verifyVNPayResult, verifyMockPayment, getVietQRConfig } from "../services/paymentAPI";
+import { verifyVNPayResult, verifyMockPayment, getVietQRConfig, verifyPayOSResult } from "../services/paymentAPI";
 import { Navbar, Footer } from "../components/common";
 import toast from "react-hot-toast";
 
@@ -87,6 +87,19 @@ const PaymentResultPage = () => {
         // Case 1: VNPay checkout redirect
         if (queryParams.vnp_SecureHash) {
           const response = await verifyVNPayResult(queryParams);
+          if (response.success) {
+            setSuccess(true);
+            setOrder(response.data);
+            toast.success("Thanh toán thành công!");
+            dispatch(fetchCart());
+          } else {
+            setSuccess(false);
+            setErrorMsg(response.message || "Giao dịch thanh toán thất bại.");
+          }
+        }
+        // Case 1.5: PayOS checkout redirect return
+        else if (queryParams.orderCode) {
+          const response = await verifyPayOSResult(queryParams);
           if (response.success) {
             setSuccess(true);
             setOrder(response.data);
