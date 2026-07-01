@@ -20,7 +20,12 @@ export default function BlogsTab() {
     try {
       const res = await fetchBlogs();
       if (res.success && res.data) {
-        setBlogs(res.data);
+        if (isTeacher) {
+          const myBlogs = res.data.filter(b => b.authorId === user?.id || b.authorId === user?._id);
+          setBlogs(myBlogs);
+        } else {
+          setBlogs(res.data);
+        }
       }
     } catch (err) {
       console.error(err);

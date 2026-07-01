@@ -8,7 +8,7 @@ const slugify = require("slugify");
  */
 const getBlogs = async (req, res) => {
   try {
-    const blogs = await Blog.find({}, "title slug thumbnail category author exercises createdAt")
+    const blogs = await Blog.find({}, "title slug thumbnail category author authorId exercises createdAt")
       .sort({ createdAt: -1 })
       .lean();
     
@@ -163,6 +163,7 @@ const createBlog = async (req, res) => {
       thumbnail: thumbnail || "",
       category: category || "Lập trình",
       author: req.user.fullName || "Admin",
+      authorId: req.user.id,
       exercises: exercises || []
     });
 
@@ -181,6 +182,16 @@ const updateBlog = async (req, res) => {
     const { id } = req.params;
     const { title, content, thumbnail, category, exercises } = req.body;
 
+    const blog = await Blog.findById(id);
+    if (!blog) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy bài viết" });
+    }
+
+    // Authorization check for teachers
+    if (req.user.role.toLowerCase() === "teacher" && blog.authorId && blog.authorId.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: "Bạn không có quyền chỉnh sửa bài viết này" });
+    }
+
     const updateData = {
       content,
       thumbnail,
@@ -195,12 +206,8 @@ const updateBlog = async (req, res) => {
       updateData.slug = `${baseSlug}-${Date.now()}`;
     }
 
-    const blog = await Blog.findByIdAndUpdate(id, updateData, { new: true });
-    if (!blog) {
-      return res.status(404).json({ success: false, message: "Không tìm thấy bài viết" });
-    }
-
-    return res.status(200).json({ success: true, data: blog });
+    const updatedBlog = await Blog.findByIdAndUpdate(id, updateData, { new: true });
+    return res.status(200).json({ success: true, data: updatedBlog });
   } catch (error) {
     console.error("Error in updateBlog:", error);
     return res.status(500).json({ success: false, message: error.message });
@@ -213,11 +220,17 @@ const updateBlog = async (req, res) => {
 const deleteBlog = async (req, res) => {
   try {
     const { id } = req.params;
-    const blog = await Blog.findByIdAndDelete(id);
+    const blog = await Blog.findById(id);
     if (!blog) {
       return res.status(404).json({ success: false, message: "Không tìm thấy bài viết" });
     }
 
+    // Authorization check for teachers
+    if (req.user.role.toLowerCase() === "teacher" && blog.authorId && blog.authorId.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: "Bạn không có quyền xóa bài viết này" });
+    }
+
+    await Blog.findByIdAndDelete(id);
     // Clean up corresponding submissions
     await BlogSubmission.deleteMany({ blogId: id });
 

@@ -14,6 +14,7 @@ const BlogSchema = new mongoose.Schema({
   thumbnail: { type: String, default: "" },
   category: { type: String, default: "Lập trình" },
   author: { type: String, default: "Admin" },
+  authorId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   exercises: [ExerciseSchema],
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
