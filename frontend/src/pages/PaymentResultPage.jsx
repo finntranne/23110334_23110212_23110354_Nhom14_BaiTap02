@@ -15,6 +15,7 @@ const PaymentResultPage = () => {
   const [order, setOrder] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [vietqrPending, setVietqrPending] = useState(false);
+  const [showPendingConfirm, setShowPendingConfirm] = useState(false);
   const [vietqrInfo, setVietqrInfo] = useState({
     orderId: "",
     amount: 0,
@@ -25,29 +26,10 @@ const PaymentResultPage = () => {
     template: "compact2"
   });
 
-  const handleConfirmVietQR = async () => {
-    setLoading(true);
-    try {
-      const response = await verifyMockPayment(vietqrInfo.orderId, "vietqr", true);
-      if (response.success) {
-        setSuccess(true);
-        setOrder(response.data);
-        setVietqrPending(false);
-        toast.success("Xác nhận chuyển khoản thành công!");
-        dispatch(fetchCart());
-      } else {
-        setSuccess(false);
-        setErrorMsg(response.message || "Xác thực giao dịch chuyển khoản thất bại.");
-        setVietqrPending(false);
-      }
-    } catch (err) {
-      console.error("VietQR verification failed:", err);
-      setSuccess(false);
-      setErrorMsg(err.response?.data?.message || "Có lỗi xảy ra khi xác thực giao dịch.");
-      setVietqrPending(false);
-    } finally {
-      setLoading(false);
-    }
+  const handleConfirmVietQR = () => {
+    setVietqrPending(false);
+    setShowPendingConfirm(true);
+    toast.success("Yêu cầu thanh toán đã được ghi nhận!");
   };
 
   const handleCancelVietQR = async () => {
@@ -238,6 +220,47 @@ const PaymentResultPage = () => {
                 >
                   Hủy giao dịch
                 </button>
+              </div>
+            </div>
+          ) : showPendingConfirm ? (
+            <div className="animate-in fade-in zoom-in-95 duration-300 font-sans">
+              <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Loader2 className="w-12 h-12 text-amber-500 animate-spin" />
+              </div>
+
+              <h2 className="text-2xl font-bold text-slate-800 mb-2">Đang chờ xác nhận...</h2>
+              <p className="text-amber-600 font-semibold mb-6">Giao dịch của bạn đang được Ban quản trị đối soát.</p>
+
+              <div className="bg-slate-50 rounded-2xl p-6 text-left border border-slate-100 mb-8 space-y-4">
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Hệ thống đã ghi nhận yêu cầu thanh toán của đơn hàng <strong className="font-mono text-indigo-700">#{vietqrInfo.orderId.slice(-8).toUpperCase()}</strong>. Khóa học sẽ tự động được mở khóa ngay sau khi Admin xác nhận giao dịch chuyển khoản thành công của bạn.
+                </p>
+                <div className="border-t border-slate-200 pt-3 flex items-center gap-3">
+                  <CreditCard className="text-slate-400 shrink-0" size={32} />
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-700 uppercase tracking-wider">Lưu ý</h4>
+                    <p className="text-xs text-slate-500">
+                      Thời gian đối soát thường diễn ra từ 2 - 15 phút. Nếu sau 15 phút chưa được kích hoạt, vui lòng liên hệ bộ phận hỗ trợ.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link
+                  to="/my-courses"
+                  className="inline-flex items-center justify-center gap-2 bg-[#072B59] hover:bg-blue-900 text-white font-bold py-3.5 px-8 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 text-base border-0"
+                >
+                  <BookOpen size={20} />
+                  <span>Khóa học của tôi</span>
+                  <ArrowRight size={18} />
+                </Link>
+                <Link
+                  to="/"
+                  className="inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 px-6 rounded-xl transition-all active:scale-95 text-base border border-slate-200"
+                >
+                  Về trang chủ
+                </Link>
               </div>
             </div>
           ) : success ? (
