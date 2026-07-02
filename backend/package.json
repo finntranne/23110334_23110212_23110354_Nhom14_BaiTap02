@@ -11,8 +11,8 @@
     "dev": "nodemon --exec babel-node src/server.js",
     "seed": "node src/seed.js",
     "test": "jest --runInBand --detectOpenHandles --forceExit",
-    "test:student": "jest tests/student.test.js --runInBand --detectOpenHandles --forceExit --verbose",
-    "test:admin": "jest tests/admin.test.js --runInBand --detectOpenHandles --forceExit --verbose",
+    "test:student": "jest ../selenium-tests/backend-tests/student.test.js --runInBand --detectOpenHandles --forceExit --verbose",
+    "test:admin": "jest ../selenium-tests/backend-tests/admin.test.js --runInBand --detectOpenHandles --forceExit --verbose",
     "test:coverage": "jest --runInBand --detectOpenHandles --forceExit --coverage"
   },
   "dependencies": {
@@ -50,8 +50,16 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "roots": [
+      "<rootDir>",
+      "<rootDir>/../selenium-tests/backend-tests"
+    ],
     "testMatch": [
-      "**/tests/**/*.test.js"
+      "<rootDir>/../selenium-tests/backend-tests/**/*.test.js"
+    ],
+    "moduleDirectories": [
+      "node_modules",
+      "<rootDir>/node_modules"
     ],
     "testTimeout": 30000,
     "verbose": true

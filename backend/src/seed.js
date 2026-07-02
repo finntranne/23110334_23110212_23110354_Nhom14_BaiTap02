@@ -172,7 +172,7 @@ async function seed() {
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const arrayBuffer = await response.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
-        
+
         const fileName = `course-thumbnail-${index}-${Date.now()}.jpg`;
         const uploadResult = await uploadToR2(buffer, fileName, "image/jpeg", "courses", true);
         if (uploadResult.success) {
@@ -315,7 +315,7 @@ async function seed() {
     console.log(`🔑 Đăng nhập Giáo viên: teacher1@utetech.edu.vn / Password123!`);
     console.log(`🔑 Đăng nhập Học viên: student1@utetech.edu.vn / Password123!`);
     console.log("------------------------------------------");
-    
+
     process.exit(0);
   } catch (error) {
     console.error("🔴 DATABASE SEEDING FAILED:", error);

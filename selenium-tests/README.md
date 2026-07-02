@@ -114,3 +114,23 @@ Hoặc bạn có thể chạy thủ công từng bước:
    ```
    *Lệnh này sẽ khởi động một web server tại cổng `5050` và tự động mở trình duyệt Chrome hiển thị báo cáo Allure.*
 
+---
+
+## 6. Chạy Kiểm Thử Tích Hợp Backend (Jest - 90 testcases)
+
+Các file kiểm thử tích hợp backend (Supertest + Jest) đã được di chuyển từ `backend/tests/` sang thư mục `selenium-tests/backend-tests/` để quy hoạch tập trung.
+
+Bạn có thể chạy các bài test này trực tiếp từ thư mục `selenium-tests/` bằng các câu lệnh sau:
+
+- **Chạy toàn bộ 90 ca kiểm thử backend**:
+  ```bash
+  npm run test:backend
+  ```
+- **Chỉ chạy các ca kiểm thử liên quan đến Học viên (40 testcases)**:
+  ```bash
+  npm run test:backend:student
+  ```
+- **Chỉ chạy các ca kiểm thử liên quan đến Quản trị viên (50 testcases)**:
+  ```bash
+  npm run test:backend:admin
+  ```

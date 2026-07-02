@@ -7,10 +7,10 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-require("dotenv").config({ path: require("path").join(__dirname, "../.env") });
+require("dotenv").config({ path: require("path").join(__dirname, "../../backend/.env") });
 
-const db = require("../src/models");
-const redisService = require("../src/services/redisService");
+const db = require("../../backend/src/models");
+const redisService = require("../../backend/src/services/redisService");
 
 // Mock connectRedis to prevent infinite reconnection logs and open handles during tests
 redisService.connectRedis = async () => {
@@ -59,7 +59,7 @@ const connectTestDB = async () => {
  * Trả về object chứa các IDs và tokens để các test case sử dụng.
  */
 // Lấy Category model (không nằm trong db object, require trực tiếp)
-const Category = mongoose.models.Category || require("../src/models/category");
+const Category = mongoose.models.Category || require("../../backend/src/models/category");
 
 const seedTestData = async () => {
   // Xóa sạch dữ liệu cũ

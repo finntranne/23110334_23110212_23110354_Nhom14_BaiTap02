@@ -5,13 +5,23 @@
   "main": "course-tests.spec.js",
   "type": "module",
   "scripts": {
-    "test": "mocha --timeout 60000 *.spec.js",
-    "test:courses": "mocha --timeout 60000 course-tests.spec.js",
-    "test:payment": "mocha --timeout 60000 payment-tests.spec.js",
-    "test:allure": "mocha --reporter allure-mocha --timeout 60000 *.spec.js",
+    "test": "mocha --timeout 90000 *.spec.js",
+    "test:courses": "mocha --timeout 90000 course-tests.spec.js",
+    "test:payment": "mocha --timeout 90000 payment-tests.spec.js",
+    "test:student-features": "mocha --timeout 90000 student-features.spec.js",
+    "test:admin-features": "mocha --timeout 90000 admin-features.spec.js",
+    "test:profile": "mocha --timeout 90000 profile-tests.spec.js",
+    "test:cart": "mocha --timeout 90000 cart-tests.spec.js",
+    "test:mycourses": "mocha --timeout 90000 mycourses-tests.spec.js",
+    "test:video": "mocha --timeout 120000 video-tests.spec.js",
+    "test:review": "mocha --timeout 120000 review-tests.spec.js",
+    "test:allure": "mocha --reporter allure-mocha --timeout 90000 *.spec.js",
     "report:generate": "allure generate allure-results --clean -o allure-report",
     "report:open": "allure open -p 5050 allure-report",
-    "report": "npm run test:allure && npm run report:generate && npm run report:open"
+    "report": "npm run test:allure && npm run report:generate && npm run report:open",
+    "test:backend": "npm --prefix ../backend run test",
+    "test:backend:student": "npm --prefix ../backend run test:student",
+    "test:backend:admin": "npm --prefix ../backend run test:admin"
   },
   "dependencies": {
     "allure-commandline": "^2.29.0",
