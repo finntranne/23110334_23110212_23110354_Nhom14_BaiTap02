@@ -29,13 +29,17 @@ class ReviewRepository {
     // 1. Kiểm tra enrollment
     const isEnrolled = await db.Enrollment.exists({ userId: uId, courseId: cId });
     if (!isEnrolled) {
-      throw new Error("Bạn phải đăng ký khóa học này mới có thể đánh giá");
+      const error = new Error("Bạn phải đăng ký khóa học này mới có thể đánh giá");
+      error.status = 400;
+      throw error;
     }
 
     // 2. Kiểm tra trùng đánh giá
     const alreadyReviewed = await Review.exists({ userId: uId, courseId: cId });
     if (alreadyReviewed) {
-      throw new Error("Bạn đã đánh giá khóa học này rồi");
+      const error = new Error("Bạn đã đánh giá khóa học này rồi");
+      error.status = 400;
+      throw error;
     }
 
     const newReview = new Review({

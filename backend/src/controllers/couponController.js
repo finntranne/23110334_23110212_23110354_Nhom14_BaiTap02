@@ -5,8 +5,9 @@ const couponService = require("../services/couponService");
 
 const applyCoupon = async (req, res) => {
   try {
-    const { couponCode, courseIds } = req.body;
-    if (!couponCode) {
+    const { couponCode, code, courseIds } = req.body;
+    const resolvedCouponCode = couponCode || code;
+    if (!resolvedCouponCode) {
       return res.status(400).json({ success: false, message: "Mã giảm giá là bắt buộc" });
     }
 
@@ -26,7 +27,7 @@ const applyCoupon = async (req, res) => {
     }
 
     // 2. Gọi couponService để xác thực và tính toán
-    const calculation = await couponService.validateAndCalculateCoupon(couponCode, selectedCourseIds);
+    const calculation = await couponService.validateAndCalculateCoupon(resolvedCouponCode, selectedCourseIds);
 
     return res.status(200).json({
       success: true,

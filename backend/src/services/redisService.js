@@ -56,6 +56,15 @@ const connectRedis = async () => {
   return client;
 };
 
+const ensureRedisClient = async () => {
+  if (!client || !client.isOpen) {
+    const connectFn = module.exports.connectRedis || connectRedis;
+    return connectFn();
+  }
+
+  return client;
+};
+
 // Key format: cart:userId
 const getCartKey = (userId) => `cart:${userId}`;
 
@@ -65,11 +74,9 @@ const getCartKey = (userId) => `cart:${userId}`;
  */
 const getCart = async (userId) => {
   try {
-    if (!client || !client.isOpen) {
-      await connectRedis();
-    }
+    const activeClient = await ensureRedisClient();
     const key = getCartKey(userId);
-    const data = await client.get(key);
+    const data = await activeClient.get(key);
     if (data) {
       // Gia hạn TTL
       await client.expire(key, redisTTL);
@@ -90,13 +97,11 @@ const getCart = async (userId) => {
  */
 const setCart = async (userId, cartId, items) => {
   try {
-    if (!client || !client.isOpen) {
-      await connectRedis();
-    }
+    const activeClient = await ensureRedisClient();
     const key = getCartKey(userId);
     if (!items || items.length === 0) {
       // Không cache giỏ hàng rỗng, xóa key nếu đã tồn tại
-      await client.del(key);
+      await activeClient.del(key);
       console.log(`[Redis Cache] Giỏ hàng của user ${userId} rỗng, đã xóa khỏi cache.`);
       return;
     }
@@ -113,7 +118,7 @@ const setCart = async (userId, cartId, items) => {
       items: minimalItems
     };
 
-    await client.set(key, JSON.stringify(value), {
+    await activeClient.set(key, JSON.stringify(value), {
       EX: redisTTL
     });
     console.log(`[Redis Cache Set] Lưu thành công giỏ hàng của user ${userId} vào Redis với TTL ${redisTTL}s.`);
@@ -127,11 +132,9 @@ const setCart = async (userId, cartId, items) => {
  */
 const deleteCart = async (userId) => {
   try {
-    if (!client || !client.isOpen) {
-      await connectRedis();
-    }
+    const activeClient = await ensureRedisClient();
     const key = getCartKey(userId);
-    await client.del(key);
+    await activeClient.del(key);
     console.log(`[Redis Cache Del] Xóa cache giỏ hàng của user ${userId}.`);
   } catch (err) {
     console.error("Lỗi khi xóa cache giỏ hàng khỏi Redis:", err);
@@ -143,13 +146,11 @@ const deleteCart = async (userId) => {
  */
 const renewCartTTL = async (userId) => {
   try {
-    if (!client || !client.isOpen) {
-      await connectRedis();
-    }
+    const activeClient = await ensureRedisClient();
     const key = getCartKey(userId);
-    const exists = await client.exists(key);
+    const exists = await activeClient.exists(key);
     if (exists) {
-      await client.expire(key, redisTTL);
+      await activeClient.expire(key, redisTTL);
       console.log(`[Redis Cache Extend] Gia hạn TTL cho giỏ hàng của user ${userId}.`);
     }
   } catch (err) {
@@ -162,10 +163,8 @@ const renewCartTTL = async (userId) => {
  */
 const getHomepageData = async () => {
   try {
-    if (!client || !client.isOpen) {
-      await connectRedis();
-    }
-    const data = await client.get("homepage_data");
+    const activeClient = await ensureRedisClient();
+    const data = await activeClient.get("homepage_data");
     if (data) {
       console.log("[Redis Cache Hit] Homepage data retrieved from Redis.");
       return JSON.parse(data);
@@ -183,10 +182,8 @@ const getHomepageData = async () => {
  */
 const setHomepageData = async (data) => {
   try {
-    if (!client || !client.isOpen) {
-      await connectRedis();
-    }
-    await client.set("homepage_data", JSON.stringify(data), {
+    const activeClient = await ensureRedisClient();
+    await activeClient.set("homepage_data", JSON.stringify(data), {
       EX: 300 // 5 minutes TTL
     });
     console.log("[Redis Cache Set] Homepage data cached in Redis (5 min TTL).");
@@ -200,10 +197,8 @@ const setHomepageData = async (data) => {
  */
 const deleteHomepageCache = async () => {
   try {
-    if (!client || !client.isOpen) {
-      await connectRedis();
-    }
-    await client.del("homepage_data");
+    const activeClient = await ensureRedisClient();
+    await activeClient.del("homepage_data");
     console.log("[Redis Cache Del] Invalidated homepage data cache.");
   } catch (err) {
     console.error("Lỗi khi xóa homepage data cache khỏi Redis:", err);
