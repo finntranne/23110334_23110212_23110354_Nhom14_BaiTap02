@@ -3,22 +3,30 @@ const redisService = require("./redisService");
 
 class ReviewService {
   async createReview(courseId, userId, rating, comment) {
-    if (!courseId || !userId || !rating) {
-      throw new Error("Course ID, User ID, and rating are required");
+    if (!courseId || !userId || rating === undefined) {
+      const error = new Error("Course ID, User ID, and rating are required");
+      error.status = 400;
+      throw error;
     }
     
     // Kiểm tra xem học viên đã sở hữu khóa học này chưa
     const db = require("../models");
     const isEnrolled = await db.Enrollment.exists({ userId, courseId });
     if (!isEnrolled) {
-      throw new Error("Bạn phải đăng ký khóa học này mới được quyền đánh giá");
+      const error = new Error("Bạn phải đăng ký khóa học này mới được quyền đánh giá");
+      error.status = 400;
+      throw error;
     }
 
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      throw new Error("Rating must be an integer between 1 and 5");
+      const error = new Error("Rating must be an integer between 1 and 5");
+      error.status = 400;
+      throw error;
     }
-    if (!comment || comment.trim() === "") {
-      throw new Error("Comment content cannot be empty");
+    if (comment === undefined || comment.trim() === "") {
+      const error = new Error("Comment content cannot be empty");
+      error.status = 400;
+      throw error;
     }
     const review = await ReviewRepository.createReview(
       courseId,
@@ -41,8 +49,10 @@ class ReviewService {
   }
 
   async updateReview(reviewId, rating, comment) {
-    if (!reviewId || !rating) {
-      throw new Error("Review ID and rating are required");
+    if (!reviewId || rating === undefined) {
+      const error = new Error("Review ID and rating are required");
+      error.status = 400;
+      throw error;
     }
     await ReviewRepository.updateReview(reviewId, rating, comment);
     await redisService.deleteHomepageCache();
@@ -50,7 +60,9 @@ class ReviewService {
 
   async deleteReview(reviewId) {
     if (!reviewId) {
-      throw new Error("Review ID is required");
+      const error = new Error("Review ID is required");
+      error.status = 400;
+      throw error;
     }
 
     await ReviewRepository.deleteReview(reviewId);

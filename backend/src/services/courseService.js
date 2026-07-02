@@ -92,7 +92,9 @@ class CourseService {
     const course = await courseRepository.getCourseById(courseId);
 
     if (!course) {
-      throw new Error("Course not found");
+      const error = new Error("Course not found");
+      error.status = 404;
+      throw error;
     }
 
 

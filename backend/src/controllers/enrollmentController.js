@@ -45,11 +45,19 @@ const updateProgress = async (req, res) => {
   try {
     const userId = req.user.id;
     const { courseId } = req.params;
-    const { progress, completedLessons, completedLessonDetails } = req.body;
+    const { progress, completedLessons, completedLessonDetails } = req.body || {};
+
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res.status(400).json({ success: false, message: "Thiếu dữ liệu tiến độ" });
+    }
+
+    const normalizedProgress = progress ?? 0;
+    const normalizedCompletedLessons = completedLessons ?? 0;
+    const normalizedCompletedLessonDetails = completedLessonDetails || [];
 
     const enrollment = await Enrollment.findOneAndUpdate(
       { userId, courseId },
-      { $set: { progress, completedLessons, completedLessonDetails, updatedAt: Date.now() } },
+      { $set: { progress: normalizedProgress, completedLessons: normalizedCompletedLessons, completedLessonDetails: normalizedCompletedLessonDetails, updatedAt: Date.now() } },
       { new: true }
     );
 

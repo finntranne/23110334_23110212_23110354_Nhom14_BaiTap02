@@ -417,22 +417,24 @@ const cleanPendingOrdersJob = () => {
   });
 };
 
-httpServer.listen(PORT, () => {
-  console.log(`
-  ╔══════════════════════════════════════════╗
-  ║   API Server đang chạy trên cổng ${PORT}    ║
-  ║   URL: http://localhost:${PORT}          ║
-  ╚══════════════════════════════════════════╝
-  `);
-  console.log("✓ CORS được bật");
-  console.log("✓ JSON parser được kích hoạt");
-  console.log("✓ Socket.io được tích hợp");
-  console.log(`✓ Chế độ: ${process.env.NODE_ENV || "development"}`);
+if (process.env.NODE_ENV !== "test") {
+  httpServer.listen(PORT, () => {
+    console.log(`
+    ╔══════════════════════════════════════════╗
+    ║   API Server đang chạy trên cổng ${PORT}    ║
+    ║   URL: http://localhost:${PORT}          ║
+    ╚══════════════════════════════════════════╝
+    `);
+    console.log("✓ CORS được bật");
+    console.log("✓ JSON parser được kích hoạt");
+    console.log("✓ Socket.io được tích hợp");
+    console.log(`✓ Chế độ: ${process.env.NODE_ENV || "development"}`);
 
-  // Chạy dọn dẹp ngay khi khởi động server
-  cleanPendingOrdersJob();
-  // Chạy định kỳ mỗi 1 giờ
-  setInterval(cleanPendingOrdersJob, 60 * 60 * 1000);
-});
+    // Chạy dọn dẹp ngay khi khởi động server
+    cleanPendingOrdersJob();
+    // Chạy định kỳ mỗi 1 giờ
+    setInterval(cleanPendingOrdersJob, 60 * 60 * 1000);
+  });
+}
 
 module.exports = { app, io };
